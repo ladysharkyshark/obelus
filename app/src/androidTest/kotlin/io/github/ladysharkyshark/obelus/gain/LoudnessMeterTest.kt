@@ -106,6 +106,8 @@ class LoudnessMeterTest {
             format = format.name,
             key = file.path,
             title = asset,
+            album = folder,
+            albumArtist = "Test Artist",
             artist = "Test Artist",
             disc = 1,
             track = 1,
