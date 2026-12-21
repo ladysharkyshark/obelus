@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Obelus</string>
+    <string name="choose_song">Choose a song</string>
+    <string name="play_alongside">Play alongside other apps</string>
+    <string name="play_alongside_summary">Videos and other audio won\'t pause your music. Calls still do.</string>
 </resources>
