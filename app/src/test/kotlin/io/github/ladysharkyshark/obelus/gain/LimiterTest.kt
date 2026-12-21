@@ -10,6 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val RATE = 48000
+private const val FULL_SCALE = 1.00001f // With room for rounding errors.
 
 class LimiterTest {
     private fun limit(input: FloatArray): FloatArray {
@@ -32,15 +33,13 @@ class LimiterTest {
         assertArrayEquals(input, limit(input), 0f)
     }
 
-    /** The limiter ends in a hard clip for rounding errors, which must not do the actual work. */
     @Test
-    fun turnsPeaksDownWithoutClippingThem() {
+    fun turnsLoudPassagesDownSmoothly() {
         val input = sine(RATE) { if (it in 10_000..20_000) 3f else 0.5f }
         val output = limit(input)
         val gains = input.indices.filter { abs(input[it]) > 0.1f }.map { output[it] / input[it] }
 
-        assertTrue(output.all { abs(it) <= 1f })
-        assertTrue(output.count { abs(it) > 0.9999f } < 300)
+        assertTrue(output.all { abs(it) <= FULL_SCALE })
         assertEquals(1f, gains.first(), 0f)
         // Neighbouring samples get nearly the same volume, so the wave keeps its shape.
         assertTrue(gains.zipWithNext { a, b -> abs(a - b) }.max() < 0.05f)
@@ -48,16 +47,14 @@ class LimiterTest {
     }
 
     @Test
-    fun neverNeedsTheHardClip() {
+    fun catchesEveryPeakInNoise() {
         val random = Random(1)
-        val limiter = Limiter(RATE, channels = 2)
-        val inputs = List(RATE) { FloatArray(2) { random.nextFloat() * if (random.nextInt(50) == 0) 8f else 1f } }
-        // Slightly quieter than full scale, so that anything at full scale must have been clipped.
-        val clipped = inputs.count { input ->
-            val frame = input.copyOf()
-            limiter.process(frame)
-            frame.any { it > 1f }
-        }
-        assertEquals(0, clipped)
+        val input =
+            FloatArray(RATE) {
+                val volume = if (random.nextInt(50) == 0) 8f else 1f
+                (random.nextFloat() * 2 - 1) * volume
+            }
+        assertTrue(input.count { abs(it) > 1 } > 500)
+        assertTrue(limit(input).all { abs(it) <= FULL_SCALE })
     }
 }

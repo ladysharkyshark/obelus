@@ -92,7 +92,7 @@ class GainProcessorTest {
         play(4800) { if (it % 200 < 100) 30000 else -30000 }
         end()
         assertEquals(9600, output.size)
-        assertTrue(output.all { abs(it) <= 1f })
+        assertTrue(output.all { abs(it) <= 1.00001f })
         assertTrue(output.drop(1000).all { abs(it) > 0.9f })
     }
 

@@ -145,7 +145,7 @@ interface ListeningDao {
 
     @Insert suspend fun startPlay(play: Play): Long
 
-    @Query("UPDATE Play SET listenedMs = :listenedMs WHERE id = :id")
+    @Query("UPDATE Play SET listenedMs = MAX(listenedMs, :listenedMs) WHERE id = :id")
     suspend fun updatePlay(id: Long, listenedMs: Long)
 
     @Query(

@@ -6,7 +6,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Keeps samples within full scale by turning the volume down smoothly around peaks. Doesn't change
+ * Keeps samples within full scale, give or take rounding errors, by turning the volume down smoothly around peaks. Doesn't change
  * audio that has none.
  *
  * It has to know about peaks before they arrive, so the output is [delayFrames] behind the input.
@@ -47,7 +47,7 @@ class Limiter(sampleRate: Int, private val channels: Int) {
         val oldest = ((frame + 1) % window).toInt()
         for (channel in 0 until channels) {
             delayed[position * channels + channel] = samples[channel]
-            samples[channel] = (delayed[oldest * channels + channel] * average).coerceIn(-1f, 1f)
+            samples[channel] = delayed[oldest * channels + channel] * average
         }
         frame++
     }
