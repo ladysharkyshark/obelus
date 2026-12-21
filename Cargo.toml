@@ -10,9 +10,21 @@ publish = false
 [workspace.dependencies]
 chardetng = "1.0.0"
 clap = "4.6.10"
+ebur128 = "0.1.11"
 encoding_rs = "0.8.44"
 lofty = "0.26.0"
 obelus-core = { path = "crates/obelus-core" }
+symphonia = { version = "0.6.1", default-features = false, features = ["flac", "mp3", "ogg", "vorbis"] }
+symphonia-adapter-libopus = "0.3.0"
 tempfile = "3.27.0"
 uniffi = "0.33.0"
 walkdir = "3.1.1"
+
+# Unoptimized decoders would take the debug app several times as long to measure a song.
+[profile.dev.package]
+ebur128.opt-level = 3
+symphonia-bundle-flac.opt-level = 3
+symphonia-bundle-mp3.opt-level = 3
+symphonia-codec-vorbis.opt-level = 3
+symphonia-core.opt-level = 3
+symphonia-format-ogg.opt-level = 3

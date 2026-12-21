@@ -68,7 +68,7 @@ pub struct MusicBrainz {
 }
 
 /// Loudness tags exactly as found in the file.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, uniffi::Record)]
 pub struct Gain {
     /// In dB, like the album gain.
     pub track: Option<f32>,
@@ -81,7 +81,7 @@ pub struct Gain {
     pub r128_album: Option<i16>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
 pub enum Format {
     Flac,
     Mp3,

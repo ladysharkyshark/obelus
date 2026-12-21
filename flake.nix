@@ -63,6 +63,7 @@
           pkgs.claude-code
           rust
           pkgs.cargo-ndk
+          pkgs.cmake # Builds libopus.
           android.androidsdk
           jdk
           pkgs.gradle_9

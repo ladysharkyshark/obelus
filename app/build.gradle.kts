@@ -37,6 +37,9 @@ android {
         }
     }
 
+    // The phone tests play the same sounds as the Rust tests.
+    sourceSets["androidTest"].assets.directories += "../crates/obelus-core/tests/audio"
+
     buildFeatures { compose = true }
 }
 
@@ -49,11 +52,14 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui.compose.material3)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.coroutines.guava)
 
     // Both are needed by the Kotlin code that UniFFI generates.
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.jna) { artifact { type = "aar" } }
+
+    testImplementation(libs.junit)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
