@@ -4,6 +4,7 @@ import android.os.Process
 import android.util.Log
 import io.github.ladysharkyshark.obelus.core.Format
 import io.github.ladysharkyshark.obelus.core.Gain
+import io.github.ladysharkyshark.obelus.core.GainMode
 import io.github.ladysharkyshark.obelus.core.GainSource
 import io.github.ladysharkyshark.obelus.core.albumLevels
 import io.github.ladysharkyshark.obelus.core.measureAlbum
@@ -58,6 +59,7 @@ class LoudnessMeter(private val dao: LoudnessDao, private val preferences: GainP
     suspend fun measureAlbumIn(folder: String) = measure { listOfNotNull(it[folder]) }
 
     private suspend fun measure(choose: (Map<String, Album>) -> Collection<Album>) {
+        if (preferences.settings.first().mode == GainMode.OFF) return
         val measure = preferences.measure.first()
         if (measure == Measure.NOTHING_NEW) return
         for (album in choose(albums.first())) {

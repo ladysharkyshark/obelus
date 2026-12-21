@@ -7,7 +7,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import io.github.ladysharkyshark.obelus.ObelusApp
+import io.github.ladysharkyshark.obelus.obelus
 
 /**
  * Measures the whole library in the background. Android stops it after some minutes, and starts it
@@ -16,7 +16,7 @@ import io.github.ladysharkyshark.obelus.ObelusApp
 class LoudnessWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        (applicationContext as ObelusApp).loudnessMeter.measureAll()
+        applicationContext.obelus.loudnessMeter.measureAll()
         return Result.success()
     }
 

@@ -51,7 +51,8 @@ private val CHORDS =
 class GainTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
-    private val gain = GainController()
+    private val gain =
+        GainController(GainSettings(GainMode.TRACK, preamp = 0f, preservePeaks = false))
 
     @Test
     fun everyFormatPlaysEquallyLoud() {
@@ -62,7 +63,6 @@ class GainTest {
             val source = GainSource(format, Gain(null, null, null, null, null, null), measured)
             file to SongLevels(name, albumLevels(listOf(source), false).single())
         }
-        gain.settings = GainSettings(GainMode.TRACK, preamp = 0f, preservePeaks = false)
         val loudness = play(songs)
 
         loudness.forEach { assertEquals(loudness.first(), it, 0.2) }
@@ -73,7 +73,7 @@ class GainTest {
         val levels = Levels(track = Level(-3f, 1f), album = Level(-9f, 1f))
         val file = file("chord.opus")
         val songs = listOf("A", "A", "B").map { file to SongLevels(it, levels) }
-        gain.settings = GainSettings(GainMode.AUTOMATIC, preamp = 0f, preservePeaks = false)
+        gain.settings = gain.settings.copy(mode = GainMode.AUTOMATIC)
         val (first, second, other) = play(songs)
 
         assertEquals(first, second, 0.1)

@@ -3,6 +3,7 @@ package io.github.ladysharkyshark.obelus.gain
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.audio.AudioProcessor
@@ -14,20 +15,21 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import io.github.ladysharkyshark.obelus.core.GainSettings
 import io.github.ladysharkyshark.obelus.core.Levels
 import io.github.ladysharkyshark.obelus.core.playbackGain
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /** The levels of a song, and the album it belongs to. */
 data class SongLevels(val album: String, val levels: Levels)
 
 /**
- * Connects ReplayGain to a player: build it with [renderersFactory], and add this as a listener.
+ * Applies ReplayGain to a player that is built with [renderersFactory].
  *
  * The gain of a song is settled when it starts, so that new measurements never change the volume
  * in the middle of it. New [settings] do.
  */
 @OptIn(UnstableApi::class)
-class GainController : Player.Listener {
+class GainController(settings: GainSettings) {
     internal val processor = GainProcessor(::gainOf)
-    @Volatile private var shuffle = false
 
     /** By media ID. Empty until the library has been read. */
     @Volatile
@@ -39,7 +41,7 @@ class GainController : Player.Listener {
         }
 
     @Volatile
-    var settings: GainSettings? = null
+    var settings: GainSettings = settings
         set(value) {
             field = value
             processor.refresh()
@@ -65,12 +67,30 @@ class GainController : Player.Listener {
         override fun getAudioProcessors(): Array<AudioProcessor> = processors
     }
 
-    override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-        shuffle = shuffleModeEnabled
+    /** Follows the settings and measurements, and has the albums measured that play next. */
+    fun start(
+        player: Player,
+        meter: LoudnessMeter,
+        preferences: GainPreferences,
+        scope: CoroutineScope,
+    ) {
+        scope.launch { preferences.settings.collect { settings = it } }
+        scope.launch { meter.levels.collect { songs = it } }
+        player.addListener(
+            object : Player.Listener {
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    val next = player.nextMediaItemIndex
+                    val nextItem = if (next == C.INDEX_UNSET) null else player.getMediaItemAt(next)
+                    val albums = listOfNotNull(mediaItem, nextItem)
+                        .mapNotNull { songs[it.mediaId]?.album }
+                        .distinct()
+                    scope.launch { albums.forEach { meter.measureAlbumIn(it) } }
+                }
+            }
+        )
     }
 
     private fun gainOf(stream: StreamMetadata): Float {
-        val settings = settings ?: return 0f
         val period = stream.periodUid ?: return 0f
         val timeline = stream.timeline
         val index = timeline.getPeriodByUid(period, Timeline.Period()).windowIndex
@@ -80,11 +100,12 @@ class GainController : Player.Listener {
             return songs[timeline.getWindow(index, Timeline.Window()).mediaItem.mediaId]
         }
 
+        // Shuffling reorders the queue itself, so these are also the neighbours in time.
         val song = songAt(index)
         val neighbours =
             listOf(
-                timeline.getPreviousWindowIndex(index, Player.REPEAT_MODE_OFF, shuffle),
-                timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffle),
+                timeline.getPreviousWindowIndex(index, Player.REPEAT_MODE_OFF, false),
+                timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, false),
             )
         val inAlbum = song != null && neighbours.any { songAt(it)?.album == song.album }
         return playbackGain(song?.levels ?: Levels(null, null), settings, inAlbum)

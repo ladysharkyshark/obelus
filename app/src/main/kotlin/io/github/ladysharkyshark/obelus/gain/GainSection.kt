@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.core.GainMode
 import io.github.ladysharkyshark.obelus.core.GainSettings
+import io.github.ladysharkyshark.obelus.obelus
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -39,7 +40,7 @@ private const val MAX_PREAMP = 12f
 @Composable
 fun GainSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val preferences = remember(context) { GainPreferences(context) }
+    val preferences = context.obelus.gainPreferences
     val loaded by preferences.settings.collectAsStateWithLifecycle(initialValue = null)
     val measure by preferences.measure.collectAsStateWithLifecycle(Measure.WHERE_NEEDED)
     val scope = rememberCoroutineScope()
@@ -53,7 +54,10 @@ fun GainSection(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
         Choice(R.string.gain_mode, settings.mode, GainMode.entries, GainMode::label) {
-            scope.launch { preferences.setMode(it) }
+            scope.launch {
+                preferences.setMode(it)
+                LoudnessWorker.schedule(context)
+            }
         }
         if (settings.mode == GainMode.OFF) return@Column
         Preamp(settings) { scope.launch { preferences.setPreamp(it) } }
