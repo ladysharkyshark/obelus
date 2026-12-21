@@ -26,6 +26,7 @@ android {
         versionName = "0.1.0"
         // JNA ships libraries for many ABIs. We only build Rust for this one.
         ndk { abiFilters += "arm64-v8a" }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -43,10 +44,19 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.media3.ui.compose.material3)
+    implementation(libs.kotlinx.coroutines.guava)
 
     // Both are needed by the Kotlin code that UniFFI generates.
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.jna) { artifact { type = "aar" } }
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
 
 /** Builds the Rust core with cargo-ndk, laid out as Android expects: `<abi>/lib*.so`. */
