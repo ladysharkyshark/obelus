@@ -11,6 +11,7 @@ crate-type = ["lib", "cdylib"]
 chardetng.workspace = true
 encoding_rs.workspace = true
 lofty.workspace = true
+unicode-normalization.workspace = true
 uniffi.workspace = true
 walkdir.workspace = true
 

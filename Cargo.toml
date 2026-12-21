@@ -14,5 +14,6 @@ encoding_rs = "0.8.44"
 lofty = "0.26.0"
 obelus-core = { path = "crates/obelus-core" }
 tempfile = "3.27.0"
+unicode-normalization = "0.1.26"
 uniffi = "0.33.0"
 walkdir = "3.1.1"

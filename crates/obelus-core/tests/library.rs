@@ -11,7 +11,10 @@ use lofty::id3::v2::{
 use lofty::ogg::tag::VorbisComments;
 use lofty::picture::{MimeType, Picture, PictureType};
 use lofty::tag::{ItemKey, Tag, TagExt, TagType};
-use obelus_core::library::{Format, Library, Problem, Track, scan};
+use obelus_core::library::{
+    Format, Library, Problem, Track, embedded_lyrics, embedded_picture, find_albums, read_text,
+    scan,
+};
 use tempfile::TempDir;
 
 const FLAC: &[u8] = include_bytes!("audio/silence.flac");
@@ -111,7 +114,7 @@ fn reads_opus_in_ogg() {
     let library = files.scan();
     assert_eq!(problems(&library), [&Problem::NoEmbeddedPicture]);
     let track = only_track(&library);
-    assert_eq!(track.path, song);
+    assert_eq!(track.file.path, song);
     assert_eq!(track.format, Format::Opus);
     assert!(
         (150..300).contains(&track.duration.as_millis()),
@@ -128,7 +131,8 @@ fn reads_opus_in_ogg() {
     assert_eq!((track.disc, track.track), (2, 3));
     assert_eq!(track.date, "2014-02-11");
     assert_eq!(track.original_date.as_deref(), Some("2014-02-10"));
-    assert_eq!(track.genres, ["Alternative Rock, Electronic"]);
+    let genres: Vec<_> = track.genres.iter().map(|genre| &genre.name[..]).collect();
+    assert_eq!(genres, ["Alternative Rock", "Electronic"]);
     assert_eq!(
         (track.gain.r128_track, track.gain.r128_album),
         (Some(-2522), None)
@@ -136,8 +140,10 @@ fn reads_opus_in_ogg() {
     assert_eq!(track.musicbrainz.recording.as_deref(), Some(ID));
     assert_eq!(track.musicbrainz.release_track.as_deref(), Some(OTHER_ID));
     assert!(track.embedded_lyrics && !track.embedded_picture);
-    assert_eq!(track.cover, Some(cover));
-    assert_eq!(track.lyrics, Some(lyrics));
+    assert_eq!(track.file.lyrics, Some(lyrics));
+    let (albums, _) = find_albums(files.0.path()).unwrap();
+    assert_eq!(albums.len(), 1);
+    assert_eq!(albums[0].cover, Some(cover));
 }
 
 #[test]
@@ -197,7 +203,6 @@ fn reads_flac_and_mp3_alike() {
         assert_eq!(track.gain.track_peak, Some(0.988));
         assert_eq!(track.gain.album, Some(1.5));
         assert!(track.embedded_picture);
-        assert!(track.cover.is_some());
     }
 }
 
@@ -405,4 +410,73 @@ fn never_changes_the_library() {
     assert_eq!(fs::read(&path).unwrap(), MP3);
     assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), before);
     assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+}
+
+#[test]
+fn fingerprints_notice_every_change() {
+    let files = Files::new();
+    let fingerprints = || -> Vec<_> {
+        let (albums, _) = find_albums(files.0.path()).unwrap();
+        albums.iter().map(|album| album.fingerprint).collect()
+    };
+    files.add("Artist/(2001) A/01 - Song.mp3", MP3);
+    files.add("Artist/(2002) B/01 - Song.mp3", MP3);
+    let mut before = fingerprints();
+    assert_eq!(before, fingerprints());
+
+    let mut changes_only_a = |what: &str| {
+        let after = fingerprints();
+        assert_ne!(before[0], after[0], "{what}");
+        assert_eq!(before[1], after[1], "{what}");
+        before = after;
+    };
+    files.add("Artist/(2001) A/cover.avif", b"");
+    changes_only_a("new cover");
+    files.add("Artist/(2001) A/01 - Song.lrc", b"");
+    changes_only_a("new lyrics");
+    let song = files.add("Artist/(2001) A/02 - Song.mp3", MP3);
+    changes_only_a("new song");
+    files.add_vorbis("Artist/(2001) A/02 - Song.mp3", FLAC, &[("TITLE", "New")]);
+    changes_only_a("changed song");
+    fs::remove_file(song).unwrap();
+    changes_only_a("removed song");
+}
+
+#[test]
+fn extracts_pictures_and_lyrics() {
+    let files = Files::new();
+    let song = files.add_vorbis("song.ogg", OPUS, &[("lyrics", "[00:01.00]†")]);
+    assert_eq!(embedded_picture(&song), Ok(None));
+    assert_eq!(embedded_lyrics(&song).unwrap(), ["[00:01.00]†"]);
+
+    let mut tag = Tag::new(TagType::VorbisComments);
+    for (kind, data) in [
+        (PictureType::CoverBack, b"back"),
+        (PictureType::CoverFront, b"frnt"),
+    ] {
+        let picture = Picture::unchecked(data.to_vec())
+            .pic_type(kind)
+            .mime_type(MimeType::Jpeg)
+            .build();
+        tag.push_picture(picture);
+    }
+    tag.save_to_path(&song, WriteOptions::default()).unwrap();
+    assert_eq!(embedded_picture(&song), Ok(Some(b"frnt".to_vec())));
+    assert!(embedded_picture(&files.add("not-audio.mp3", b"text")).is_err());
+}
+
+#[test]
+fn reads_text_files_in_any_encoding() {
+    let files = Files::new();
+    let utf16: Vec<u8> = "\u{feff}宇多田"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    for (bytes, expected) in [
+        ("†††".as_bytes(), "†††"),
+        (&utf16, "宇多田"),
+        (b"d\xe9j\xe0 vu", "déjà vu"),
+    ] {
+        assert_eq!(read_text(&files.add("a.lrc", bytes)).unwrap(), expected);
+    }
 }

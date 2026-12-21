@@ -2,19 +2,51 @@
 //!
 //! Tags always win. The path only fills in what they leave out, and anything doubtful along the
 //! way is reported as an [`Issue`] instead of being dropped quietly.
+//!
+//! A scan has two steps: [`find_albums`] only lists files, which is fast, and [`read_album`] opens
+//! them. The app compares fingerprints in between, to read only the albums that changed.
 
 mod layout;
+mod names;
 mod tags;
 mod text;
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 use std::{fmt, io};
 
 use walkdir::WalkDir;
 
 use layout::Place;
+pub use names::{Genre, Person};
+pub use tags::{embedded_lyrics, embedded_picture};
+pub use text::read as read_text;
+
+/// Part of every fingerprint. Raise it when songs should be read again, because this code now
+/// understands them differently.
+const SCANNER_VERSION: u32 = 1;
+
+/// The files of one album, which have not been opened yet.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AlbumFolder {
+    pub path: PathBuf,
+    pub songs: Vec<SongFile>,
+    pub cover: Option<PathBuf>,
+    /// Differs when any file of the album was added, removed or changed.
+    pub fingerprint: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
+pub struct SongFile {
+    pub path: PathBuf,
+    pub size: u64,
+    /// In milliseconds since 1970.
+    pub modified: u64,
+    /// The `.lrc` file beside the song.
+    pub lyrics: Option<PathBuf>,
+}
 
 #[derive(Debug)]
 pub struct Library {
@@ -22,9 +54,9 @@ pub struct Library {
     pub issues: Vec<Issue>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Track {
-    pub path: PathBuf,
+    pub file: SongFile,
     pub format: Format,
     pub duration: Duration,
     pub title: String,
@@ -36,20 +68,15 @@ pub struct Track {
     pub original_date: Option<String>,
     pub track: u32,
     pub disc: u32,
-    /// As tagged, so one value can still hold several genres: "Alternative Rock, Electronic".
-    pub genres: Vec<String>,
+    pub genres: Vec<Genre>,
     pub gain: Gain,
     pub musicbrainz: MusicBrainz,
     pub embedded_picture: bool,
     pub embedded_lyrics: bool,
-    /// The cover file in the album folder, shared by all discs.
-    pub cover: Option<PathBuf>,
-    /// The `.lrc` file beside the song.
-    pub lyrics: Option<PathBuf>,
 }
 
 /// The people behind a song or an album. Each list can be empty or have several entries.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, uniffi::Record)]
 pub struct Credit {
     /// As it should be displayed, which can be one entry for several artists: "A feat. B".
     pub names: Vec<String>,
@@ -59,7 +86,7 @@ pub struct Credit {
     pub musicbrainz_ids: Vec<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, uniffi::Record)]
 pub struct MusicBrainz {
     pub recording: Option<String>,
     pub release_track: Option<String>,
@@ -68,7 +95,7 @@ pub struct MusicBrainz {
 }
 
 /// Loudness tags exactly as found in the file.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, uniffi::Record)]
 pub struct Gain {
     /// In dB, like the album gain.
     pub track: Option<f32>,
@@ -81,7 +108,7 @@ pub struct Gain {
     pub r128_album: Option<i16>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
 pub enum Format {
     Flac,
     Mp3,
@@ -141,6 +168,29 @@ pub enum Problem {
     NoEmbeddedPicture,
 }
 
+impl Problem {
+    /// A heading for all problems of this kind, after its place in a report.
+    pub fn heading(&self) -> (u8, &'static str) {
+        match self {
+            Self::Unreadable(_) => (0, "Skipped: unreadable"),
+            Self::UnsupportedFormat => (1, "Skipped: unsupported format"),
+            Self::OutsideLayout => (2, "Skipped: outside the folder layout"),
+            Self::UnreadableTags(_) => (3, "Tags unreadable, using the path instead"),
+            Self::DamagedTags(_) => (4, "Tags damaged, some fields may be lost"),
+            Self::SuspiciousText { .. } => (5, "Text that looks wrong, left as it is"),
+            Self::RepairedText { .. } => (6, "Text in the wrong encoding, repaired by Obelus"),
+            Self::InvalidValue { .. } => (7, "Values that make no sense, ignored"),
+            Self::InconsistentAlbum { .. } => (8, "Albums whose tracks disagree"),
+            Self::DuplicateTrack { .. } => (9, "Several tracks with the same number"),
+            Self::PathMismatch { .. } => (10, "Tags that disagree with the path, tags win"),
+            Self::WrongExtension(_) => (11, "Misleading file extension"),
+            Self::MissingTag(_) => (12, "Missing tags"),
+            Self::NoCover => (13, "Albums without a cover file"),
+            Self::NoEmbeddedPicture => (14, "Songs without an embedded picture"),
+        }
+    }
+}
+
 impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // Debug formatting makes invisible characters visible in damaged text.
@@ -183,100 +233,138 @@ impl fmt::Display for Problem {
     }
 }
 
-/// Reads every song below `root`, whether or not Android would hide it because of `.nomedia`.
-///
-/// Fails only if `root` itself cannot be opened. `progress` is called with the number of files
-/// read so far and the total.
-pub fn scan(root: &Path, mut progress: impl FnMut(usize, usize)) -> io::Result<Library> {
+/// Lists every album below `root`, whether or not Android would hide it because of `.nomedia`,
+/// and what had to be skipped. Fails only if `root` itself cannot be opened.
+pub fn find_albums(root: &Path) -> io::Result<(Vec<AlbumFolder>, Vec<Issue>)> {
     std::fs::read_dir(root)?;
 
     let mut songs = Vec::new();
     let mut covers = BTreeMap::new();
     let mut lyrics = HashSet::new();
     let mut issues = Vec::new();
+    let mut skip = |path: &Path, problem| {
+        let path = path.to_owned();
+        issues.push(Issue { path, problem });
+    };
     for entry in WalkDir::new(root).follow_links(true).sort_by_file_name() {
         let entry = match entry {
             Ok(entry) => entry,
             Err(error) => {
-                issues.push(Issue {
-                    path: error.path().unwrap_or(root).to_owned(),
-                    problem: Problem::Unreadable(error.to_string()),
-                });
+                let problem = Problem::Unreadable(error.to_string());
+                skip(error.path().unwrap_or(root), problem);
                 continue;
             }
         };
         if !entry.file_type().is_file() {
             continue;
         }
-        let path = entry.into_path();
+        let path = entry.path();
         let Some(extension) = path.extension().and_then(|e| e.to_str()) else {
             continue;
         };
         match extension.to_ascii_lowercase().as_str() {
-            "flac" | "mp3" | "ogg" | "oga" | "opus" => songs.push(path),
+            "flac" | "mp3" | "ogg" | "oga" | "opus" => match entry.metadata() {
+                Ok(metadata) => songs.push(SongFile {
+                    path: entry.into_path(),
+                    size: metadata.len(),
+                    modified: metadata
+                        .modified()
+                        .ok()
+                        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                        .map_or(0, |time| time.as_millis() as u64),
+                    lyrics: None,
+                }),
+                Err(error) => skip(path, Problem::Unreadable(error.to_string())),
+            },
             "aac" | "aif" | "aiff" | "alac" | "ape" | "dff" | "dsf" | "m4a" | "m4b" | "mka"
-            | "mpc" | "tta" | "wav" | "wma" | "wv" => {
-                issues.push(Issue {
-                    path,
-                    problem: Problem::UnsupportedFormat,
-                });
-            }
+            | "mpc" | "tta" | "wav" | "wma" | "wv" => skip(path, Problem::UnsupportedFormat),
             "lrc" => {
-                lyrics.insert(path);
+                lyrics.insert(entry.into_path());
             }
             "avif" | "jpeg" | "jpg" | "png" | "webp" => {
                 if let (Some(folder), Some(stem)) = (path.parent(), path.file_stem())
                     && stem.eq_ignore_ascii_case("cover")
                 {
-                    covers.entry(folder.to_owned()).or_insert(path);
+                    covers
+                        .entry(folder.to_owned())
+                        .or_insert_with(|| path.to_owned());
                 }
             }
             _ => {}
         }
     }
 
-    let mut albums = BTreeMap::<PathBuf, Vec<Track>>::new();
-    let total = songs.len();
-    for (index, path) in songs.into_iter().enumerate() {
-        progress(index, total);
-        let relative = path.strip_prefix(root).expect("walked from the root");
-        let Some(place) = layout::parse(relative) else {
-            issues.push(Issue {
-                path,
-                problem: Problem::OutsideLayout,
-            });
+    let mut albums = BTreeMap::<PathBuf, Vec<SongFile>>::new();
+    for mut song in songs {
+        let relative = song.path.strip_prefix(root).expect("walked from the root");
+        if layout::parse(relative).is_none() {
+            skip(&song.path, Problem::OutsideLayout);
             continue;
-        };
+        }
         let folder = root.join(relative.iter().take(2).collect::<PathBuf>());
+        song.lyrics = lyrics.take(&song.path.with_extension("lrc"));
+        albums.entry(folder).or_default().push(song);
+    }
+    let albums = albums.into_iter().map(|(path, songs)| {
+        let cover = covers.remove(&path);
+        let mut hasher = DefaultHasher::new();
+        (SCANNER_VERSION, &songs, &cover).hash(&mut hasher);
+        AlbumFolder {
+            path,
+            songs,
+            cover,
+            fingerprint: hasher.finish().cast_signed(),
+        }
+    });
+    Ok((albums.collect(), issues))
+}
 
+/// Reads the songs of an album. Songs that cannot be played are left out and reported.
+pub fn read_album(folder: &AlbumFolder) -> (Vec<Track>, Vec<Issue>) {
+    // The library, above the artist folder.
+    let root = folder.path.ancestors().nth(2).unwrap_or(&folder.path);
+    let mut tracks = Vec::new();
+    let mut issues = Vec::new();
+    for song in &folder.songs {
         let mut problems = Vec::new();
-        match tags::read(&path, &place, &mut problems) {
-            Ok(mut track) => {
-                track.cover = covers.get(&folder).cloned();
-                track.lyrics = lyrics.get(&path.with_extension("lrc")).cloned();
-                albums.entry(folder).or_default().push(track);
-            }
-            Err(problem) => problems.push(problem),
+        match song.path.strip_prefix(root).ok().and_then(layout::parse) {
+            Some(place) => match tags::read(song, &place, &mut problems) {
+                Ok(track) => tracks.push(track),
+                Err(problem) => problems.push(problem),
+            },
+            None => problems.push(Problem::OutsideLayout),
         }
         issues.extend(problems.into_iter().map(|problem| Issue {
-            path: path.clone(),
+            path: song.path.clone(),
             problem,
         }));
     }
-    progress(total, total);
 
-    for (folder, tracks) in &albums {
-        let mut problems = Vec::new();
-        check_album(tracks, &mut problems);
-        issues.extend(problems.into_iter().map(|problem| Issue {
-            path: folder.clone(),
-            problem,
-        }));
+    let mut problems = Vec::new();
+    check_album(&tracks, &mut problems);
+    if folder.cover.is_none() && !tracks.is_empty() {
+        problems.push(Problem::NoCover);
     }
-    Ok(Library {
-        tracks: albums.into_values().flatten().collect(),
-        issues,
-    })
+    issues.extend(problems.into_iter().map(|problem| Issue {
+        path: folder.path.clone(),
+        problem,
+    }));
+    (tracks, issues)
+}
+
+/// Reads the whole library at once. `progress` is called with the number of albums read so far
+/// and the total.
+pub fn scan(root: &Path, mut progress: impl FnMut(usize, usize)) -> io::Result<Library> {
+    let (albums, mut issues) = find_albums(root)?;
+    let mut tracks = Vec::new();
+    for (index, album) in albums.iter().enumerate() {
+        progress(index, albums.len());
+        let (album_tracks, album_issues) = read_album(album);
+        tracks.extend(album_tracks);
+        issues.extend(album_issues);
+    }
+    progress(albums.len(), albums.len());
+    Ok(Library { tracks, issues })
 }
 
 /// Looks for problems that only show when the tracks of an album are compared.
@@ -299,8 +387,5 @@ fn check_album(tracks: &[Track], problems: &mut Vec<Problem>) {
         if !seen.insert((disc, track)) {
             problems.push(Problem::DuplicateTrack { disc, track });
         }
-    }
-    if tracks.iter().all(|track| track.cover.is_none()) {
-        problems.push(Problem::NoCover);
     }
 }

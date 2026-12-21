@@ -1,4 +1,4 @@
-package io.github.ladysharkyshark.obelus
+package io.github.ladysharkyshark.obelus.ui
 
 import android.content.ComponentName
 import android.content.Context
@@ -51,7 +51,9 @@ import androidx.media3.ui.compose.material3.indicator.PositionAndDurationText
 import androidx.media3.ui.compose.material3.indicator.ProgressSlider
 import androidx.media3.ui.compose.material3.text.ErrorText
 import androidx.media3.ui.compose.state.rememberCurrentMediaItemState
-import io.github.ladysharkyshark.obelus.core.greeting
+import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.Settings
+import io.github.ladysharkyshark.obelus.playback.PlaybackService
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 
@@ -115,7 +117,7 @@ private fun NowPlaying(player: Player?) {
     val current = rememberCurrentMediaItemState(player)
     val title =
         if (current.mediaItem == null) {
-            remember { greeting(Build.MODEL) }
+            remember { Build.MODEL }
         } else {
             current.mediaMetadata.title?.toString().orEmpty()
         }
