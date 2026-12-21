@@ -1,2 +1,7 @@
 /.envrc
 /.direnv
+/target
+/.gradle
+/.kotlin
+build/
+/local.properties

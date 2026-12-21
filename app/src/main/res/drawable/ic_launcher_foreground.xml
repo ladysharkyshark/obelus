@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An obelus, the dagger mark: † -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F1E7FF"
+        android:pathData="M50,30 h8 l-1.5,12 h13.5 v7 h-13.5 l-1,31 h-3 l-1,-31 h-13.5 v-7 h13.5 z" />
+</vector>
