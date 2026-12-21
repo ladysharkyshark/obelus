@@ -8,17 +8,21 @@ use std::str::FromStr;
 use lofty::config::{ParseOptions, ParsingMode};
 use lofty::error::FileParseError;
 use lofty::file::{AudioFile, FileType, TaggedFile, TaggedFileExt};
+use lofty::picture::PictureType;
 use lofty::probe::Probe;
 use lofty::tag::{ItemKey, Tag, TagType};
 
 use super::text::{self, Text};
-use super::{Credit, Format, Gain, MusicBrainz, Place, Problem, Track};
+use super::{Credit, Format, Gain, Genre, MusicBrainz, Place, Problem, SongFile, Track};
+
+const LYRICS: [ItemKey; 2] = [ItemKey::Lyrics, ItemKey::UnsyncLyrics];
 
 pub(super) fn read(
-    path: &Path,
+    song: &SongFile,
     place: &Place<'_>,
     problems: &mut Vec<Problem>,
 ) -> Result<Track, Problem> {
+    let path = &song.path;
     let unreadable = |error: &dyn std::error::Error| Problem::Unreadable(describe(error));
 
     let mut file = BufReader::new(File::open(path).map_err(|e| unreadable(&e))?);
@@ -125,7 +129,7 @@ pub(super) fn read(
 
     let track = fields.number("track number", ItemKey::TrackNumber, Some(place.track));
     let disc = fields.number("disc number", ItemKey::DiscNumber, place.disc);
-    let genres = fields.texts("genre", ItemKey::Genre);
+    let genres = Genre::split(&fields.texts("genre", ItemKey::Genre));
     if genres.is_empty() {
         fields.missing("genre");
     }
@@ -160,7 +164,7 @@ pub(super) fn read(
     }
 
     Ok(Track {
-        path: path.to_owned(),
+        file: song.clone(),
         format,
         duration: parsed.properties().duration(),
         title,
@@ -175,12 +179,10 @@ pub(super) fn read(
         gain,
         musicbrainz,
         embedded_picture,
-        embedded_lyrics: [ItemKey::Lyrics, ItemKey::UnsyncLyrics]
+        embedded_lyrics: LYRICS
             .into_iter()
             .flat_map(|key| tag.get_strings(key))
             .any(|lyrics| !lyrics.trim().is_empty()),
-        cover: None,
-        lyrics: None,
     })
 }
 
@@ -345,4 +347,46 @@ fn describe(error: &dyn std::error::Error) -> String {
         source = error.source();
     }
     description
+}
+
+/// The front cover, or else the first picture there is.
+pub fn embedded_picture(song: &Path) -> Result<Option<Vec<u8>>, String> {
+    let tag = read_tag(song, ParseOptions::new())?;
+    Ok(tag.and_then(|tag| {
+        let front = tag.get_picture_type(PictureType::CoverFront);
+        front
+            .or_else(|| tag.pictures().first())
+            .map(|picture| picture.data().to_vec())
+    }))
+}
+
+pub fn embedded_lyrics(song: &Path) -> Result<Vec<String>, String> {
+    let tag = read_tag(song, ParseOptions::new().read_cover_art(false))?;
+    Ok(tag.map_or_else(Vec::new, |tag| {
+        let texts = LYRICS.into_iter().flat_map(|key| tag.get_strings(key));
+        texts.map(repair).collect()
+    }))
+}
+
+fn read_tag(song: &Path, mut options: ParseOptions) -> Result<Option<Tag>, String> {
+    options.read_properties(false);
+    let probe = || -> Result<TaggedFile, Box<dyn std::error::Error>> {
+        let file = BufReader::new(File::open(song)?);
+        Ok(Probe::new(file)
+            .guess_file_type()?
+            .options(options)
+            .read()?)
+    };
+    let mut file = probe().map_err(|error| describe(&*error))?;
+    let kind = file.primary_tag().or_else(|| file.first_tag());
+    let kind = kind.map(Tag::tag_type);
+    Ok(kind.and_then(|kind| file.remove(kind)))
+}
+
+/// The text, with its encoding repaired where that is safe.
+fn repair(text: &str) -> String {
+    match text::check(text) {
+        Text::Repaired { text, .. } => text,
+        Text::Fine | Text::Suspicious { .. } => text.to_owned(),
+    }
 }

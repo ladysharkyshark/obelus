@@ -4,7 +4,13 @@ import org.gradle.process.ExecOperations
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
+
+// Phones use arm64-v8a. For an emulator on a PC, build with -Pabi=x86_64.
+val targetAbi = providers.gradleProperty("abi").getOrElse("arm64-v8a")
 
 android {
     // The Kotlin package. Independent of applicationId, so either can change alone.
@@ -25,7 +31,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         // JNA ships libraries for many ABIs. We only build Rust for this one.
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += targetAbi }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -43,17 +49,28 @@ android {
     buildFeatures { compose = true }
 }
 
+// The history of the database schema, which migrations are written and tested against.
+room3 { schemaDirectory("$projectDir/schemas") }
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui.compose.material3)
     implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.coroutines.guava)
+    implementation(libs.kotlinx.serialization.core)
+    implementation(libs.coil.compose)
+    implementation(libs.material.kolor)
+    implementation(libs.reorderable)
 
     // Both are needed by the Kotlin code that UniFFI generates.
     implementation(libs.kotlinx.coroutines.android)
@@ -71,6 +88,7 @@ abstract class CargoNdkBuild : DefaultTask() {
     @get:Internal abstract val workspace: DirectoryProperty
     @get:Input abstract val release: Property<Boolean>
     @get:Input abstract val minSdk: Property<Int>
+    @get:Input abstract val abi: Property<String>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
     @get:Inject abstract val execOps: ExecOperations
 
@@ -79,7 +97,7 @@ abstract class CargoNdkBuild : DefaultTask() {
         execOps.exec {
             workingDir(workspace)
             commandLine(
-                "cargo", "ndk", "--target", "arm64-v8a", "--platform", minSdk.get(),
+                "cargo", "ndk", "--target", abi.get(), "--platform", minSdk.get(),
                 "--output-dir", outputDir.get().asFile,
                 "build", "--locked", "--package", "obelus-core",
             )
@@ -97,6 +115,7 @@ abstract class GenerateUniffiBindings : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val configuration: ConfigurableFileCollection
+    @get:Input abstract val abi: Property<String>
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
     @get:Inject abstract val execOps: ExecOperations
     @get:Inject abstract val files: FileSystemOperations
@@ -108,7 +127,7 @@ abstract class GenerateUniffiBindings : DefaultTask() {
             workingDir(workspace)
             commandLine(
                 "cargo", "run", "--locked", "--quiet", "--package", "uniffi-bindgen", "--",
-                "generate", libraries.file("arm64-v8a/libobelus_core.so").get().asFile,
+                "generate", libraries.file("${abi.get()}/libobelus_core.so").get().asFile,
                 "--language", "kotlin", "--no-format", "--out-dir", outputDir.get().asFile,
             )
         }
@@ -124,10 +143,12 @@ androidComponents {
             workspace = root
             release = variant.buildType == "release"
             minSdk = variant.minSdk.apiLevel
+            abi = targetAbi
         }
         val bindings = tasks.register<GenerateUniffiBindings>("generate${name}UniffiBindings") {
             workspace = root
             libraries = cargoBuild.flatMap { it.outputDir }
+            abi = targetAbi
             configuration.from(root.file("Cargo.lock"), root.file("crates/obelus-core/uniffi.toml"))
         }
 

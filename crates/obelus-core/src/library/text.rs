@@ -1,6 +1,9 @@
 //! Finds and undoes text that was decoded with the wrong character encoding before it reached us,
 //! either by the program that wrote the tag or because an ID3 frame lies about its encoding.
 
+use std::io;
+use std::path::Path;
+
 use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
 use encoding_rs::{
     Encoding, ISO_8859_2, ISO_8859_4, WINDOWS_1250, WINDOWS_1252, WINDOWS_1254, WINDOWS_1257,
@@ -19,6 +22,19 @@ pub(super) enum Text {
     Suspicious {
         guess: Option<String>,
     },
+}
+
+/// Reads a text file in whatever encoding it seems to have.
+pub fn read(path: &Path) -> io::Result<String> {
+    let bytes = std::fs::read(path)?;
+    let encoding = if let Some((encoding, _)) = Encoding::for_bom(&bytes) {
+        encoding
+    } else {
+        let mut detector = EncodingDetector::new(Iso2022JpDetection::Deny);
+        detector.feed(&bytes, true);
+        detector.guess(None, Utf8Detection::Allow)
+    };
+    Ok(encoding.decode(&bytes).0.into_owned())
 }
 
 pub(super) fn check(text: &str) -> Text {

@@ -2,28 +2,97 @@
 
 pub mod gain;
 pub mod library;
+pub mod lyrics;
+
+use std::path::PathBuf;
+
+use library::{AlbumFolder, Issue, Track};
+use lyrics::Lyrics;
 
 uniffi::setup_scaffolding!();
 
-/// Greets a device by name and says which build of the core is answering.
-#[uniffi::export]
-pub fn greeting(device: &str) -> String {
-    format!(
-        "Hello, {device}!\n††† from Rust, obelus-core {} on {}-{}",
-        env!("CARGO_PKG_VERSION"),
-        std::env::consts::ARCH,
-        std::env::consts::OS,
-    )
+// Paths reach Kotlin as strings. Those of songs and albums are always valid UTF-8, because
+// anything else is outside the library layout.
+uniffi::custom_type!(PathBuf, String, {
+    remote,
+    lower: |path| path.to_string_lossy().into_owned(),
+    try_lift: |path| Ok(path.into()),
+});
+
+#[derive(Debug, uniffi::Error)]
+#[uniffi(flat_error)]
+pub enum CoreError {
+    Failed(String),
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn greeting_keeps_unicode_intact() {
-        let text = greeting("†††");
-        assert!(text.starts_with("Hello, †††!\n"));
-        assert!(text.contains("††† from Rust"));
+impl std::fmt::Display for CoreError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self::Failed(reason) = self;
+        f.write_str(reason)
     }
+}
+
+/// An [`Issue`], ready to be shown.
+#[derive(Debug, uniffi::Record)]
+pub struct Finding {
+    pub path: PathBuf,
+    /// The place of the heading in a report.
+    pub rank: u8,
+    pub heading: String,
+    pub detail: String,
+}
+
+impl From<Issue> for Finding {
+    fn from(Issue { path, problem }: Issue) -> Self {
+        let (rank, heading) = problem.heading();
+        Self {
+            path,
+            rank,
+            heading: heading.to_owned(),
+            detail: problem.to_string(),
+        }
+    }
+}
+
+#[derive(Debug, uniffi::Record)]
+pub struct FoundAlbums {
+    pub albums: Vec<AlbumFolder>,
+    pub findings: Vec<Finding>,
+}
+
+#[derive(Debug, uniffi::Record)]
+pub struct ReadAlbum {
+    pub tracks: Vec<Track>,
+    pub findings: Vec<Finding>,
+}
+
+/// See [`library::find_albums`].
+#[uniffi::export]
+pub fn find_albums(library: PathBuf) -> Result<FoundAlbums, CoreError> {
+    let (albums, issues) =
+        library::find_albums(&library).map_err(|e| CoreError::Failed(e.to_string()))?;
+    let findings = issues.into_iter().map(Finding::from).collect();
+    Ok(FoundAlbums { albums, findings })
+}
+
+/// See [`library::read_album`].
+#[uniffi::export]
+pub fn read_album(folder: &AlbumFolder) -> ReadAlbum {
+    let (tracks, issues) = library::read_album(folder);
+    let findings = issues.into_iter().map(Finding::from).collect();
+    ReadAlbum { tracks, findings }
+}
+
+/// The picture inside a song, still encoded as JPEG, AVIF or whatever else it is.
+#[uniffi::export]
+pub fn embedded_picture(song: PathBuf) -> Result<Option<Vec<u8>>, CoreError> {
+    library::embedded_picture(&song).map_err(CoreError::Failed)
+}
+
+/// The lyrics inside a song, or in the `.lrc` file beside it if only that one has times.
+#[uniffi::export]
+pub fn read_lyrics(song: PathBuf, file: Option<PathBuf>) -> Option<Lyrics> {
+    let embedded = library::embedded_lyrics(&song).unwrap_or_default();
+    let beside = file.and_then(|file| library::read_text(&file).ok());
+    lyrics::best_of(embedded.into_iter().chain(beside))
 }

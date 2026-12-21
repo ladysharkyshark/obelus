@@ -2,6 +2,7 @@ package io.github.ladysharkyshark.obelus.gain
 
 import android.os.Process
 import android.util.Log
+import io.github.ladysharkyshark.obelus.core.Format
 import io.github.ladysharkyshark.obelus.core.Gain
 import io.github.ladysharkyshark.obelus.core.GainSource
 import io.github.ladysharkyshark.obelus.core.albumLevels
@@ -19,16 +20,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Knows how loud every song is, and measures the ones whose tags don't say so reliably. */
-class LoudnessMeter(
-    songs: Flow<List<Song>>,
-    private val loudness: LoudnessDao,
-    private val preferences: GainPreferences,
-) {
+class LoudnessMeter(private val dao: LoudnessDao, private val preferences: GainPreferences) {
     private class Album(val songs: List<Song>, val sources: List<GainSource>)
 
     /** By folder. */
     private val albums: Flow<Map<String, Album>> =
-        combine(songs, loudness.all()) { songs, measured ->
+        combine(dao.songs(), dao.measured()) { songs, measured ->
                 val measuredByPath = measured.associateBy(SongLoudness::path)
                 songs.groupBy(Song::albumFolder).mapValues { (_, songs) ->
                     Album(songs, songs.map { gainSource(it, measuredByPath[it.path]) })
@@ -83,24 +80,24 @@ class LoudnessMeter(
             }
         val results = album.songs.zip(measured) { song, it ->
             if (it.error != null) Log.w("LoudnessMeter", "${song.path}: ${it.error}")
-            SongLoudness(song.path, song.size, song.mtime, it)
+            SongLoudness(song.path, song.size, song.modified, it)
         }
-        loudness.put(results)
+        dao.put(results)
     }
 }
 
 private fun gainSource(song: Song, measured: SongLoudness?) =
     GainSource(
-        format = song.format,
+        format = Format.valueOf(song.format),
         tags =
             Gain(
                 track = song.trackGain,
                 trackPeak = song.trackPeak,
                 album = song.albumGain,
                 albumPeak = song.albumPeak,
-                r128Track = song.r128TrackGain,
-                r128Album = song.r128AlbumGain,
+                r128Track = song.r128TrackGain?.toShort(),
+                r128Album = song.r128AlbumGain?.toShort(),
             ),
         measured =
-            measured?.takeIf { it.size == song.size && it.mtime == song.mtime }?.toMeasurement(),
+            measured?.takeIf { it.size == song.size && it.modified == song.modified }?.toMeasurement(),
     )

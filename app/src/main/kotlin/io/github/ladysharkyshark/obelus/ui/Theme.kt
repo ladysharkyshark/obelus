@@ -1,4 +1,4 @@
-package io.github.ladysharkyshark.obelus
+package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

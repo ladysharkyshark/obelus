@@ -1,4 +1,4 @@
-package io.github.ladysharkyshark.obelus
+package io.github.ladysharkyshark.obelus.playback
 
 import android.app.PendingIntent
 import android.content.ContentResolver
@@ -14,6 +14,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import io.github.ladysharkyshark.obelus.MainActivity
+import io.github.ladysharkyshark.obelus.Settings
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
