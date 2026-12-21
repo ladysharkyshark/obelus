@@ -1,5 +1,7 @@
 //! The platform-independent part of Obelus, called from Kotlin through UniFFI.
 
+pub mod library;
+
 uniffi::setup_scaffolding!();
 
 /// Greets a device by name and says which build of the core is answering.

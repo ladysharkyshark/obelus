@@ -24,8 +24,21 @@ adb shell am instrument -w \
     io.github.ladysharkyshark.obelus.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
+## Checking a music library
+
+This scans a library on your computer with the same code the app will use, and lists anything
+suspicious: files it had to skip, damaged text, missing tags and so on. It only ever reads. Add
+`--albums` to also list every album as the app would show it.
+
+```sh
+nix develop --command cargo run --release --quiet -p obelus-scan -- ~/Music
+```
+
+Songs have to be at `Artist/(year) Album/## - Track.ext`, or in `Disc #` folders inside the album.
+
 ## Layout
 
 - `crates/obelus-core`: the Rust core. Functions marked `#[uniffi::export]` are callable from Kotlin.
+- `crates/obelus-scan`: the command line tool described above.
 - `crates/uniffi-bindgen`: generates the Kotlin side of those functions during the build.
 - `app`: the Android app. `app/build.gradle.kts` runs Cargo, so Gradle builds everything.

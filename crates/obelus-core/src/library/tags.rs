@@ -1,0 +1,348 @@
+//! Reads one audio file and combines its tags with its place in the library.
+
+use std::fs::File;
+use std::io::{BufReader, Seek};
+use std::path::Path;
+use std::str::FromStr;
+
+use lofty::config::{ParseOptions, ParsingMode};
+use lofty::error::FileParseError;
+use lofty::file::{AudioFile, FileType, TaggedFile, TaggedFileExt};
+use lofty::probe::Probe;
+use lofty::tag::{ItemKey, Tag, TagType};
+
+use super::text::{self, Text};
+use super::{Credit, Format, Gain, MusicBrainz, Place, Problem, Track};
+
+pub(super) fn read(
+    path: &Path,
+    place: &Place<'_>,
+    problems: &mut Vec<Problem>,
+) -> Result<Track, Problem> {
+    let unreadable = |error: &dyn std::error::Error| Problem::Unreadable(describe(error));
+
+    let mut file = BufReader::new(File::open(path).map_err(|e| unreadable(&e))?);
+    // By content, because an .ogg file can hold Opus or Vorbis.
+    let file_type = Probe::new(&mut file)
+        .guess_file_type()
+        .map_err(|e| unreadable(&e))?
+        .file_type()
+        .ok_or_else(|| Problem::Unreadable("not recognizable as audio".to_owned()))?;
+    let (format, extensions): (_, &[_]) = match file_type {
+        FileType::Flac => (Format::Flac, &["flac"]),
+        FileType::Mpeg => (Format::Mp3, &["mp3"]),
+        FileType::Opus => (Format::Opus, &["opus", "ogg", "oga"]),
+        FileType::Vorbis => (Format::Vorbis, &["ogg", "oga"]),
+        _ => return Err(Problem::UnsupportedFormat),
+    };
+    if !path
+        .extension()
+        .is_some_and(|e| extensions.iter().any(|x| e.eq_ignore_ascii_case(x)))
+    {
+        problems.push(Problem::WrongExtension(format));
+    }
+
+    let mut parse = |options: ParseOptions| -> Result<TaggedFile, FileParseError> {
+        file.rewind()?;
+        Probe::with_file_type(&mut file, file_type)
+            .options(options)
+            .read()
+    };
+    let parsed = match parse(ParseOptions::new()) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            let parsed = parse(ParseOptions::new().read_tags(false)).map_err(|e| unreadable(&e))?;
+            problems.push(Problem::UnreadableTags(describe(&error)));
+            parsed
+        }
+    };
+    // Lofty quietly leaves out what it cannot decode, unless it is told to be strict.
+    if parsed.first_tag().is_some()
+        && let Err(error) = parse(
+            ParseOptions::new()
+                .parsing_mode(ParsingMode::Strict)
+                .read_properties(false)
+                .read_cover_art(false),
+        )
+    {
+        problems.push(Problem::DamagedTags(describe(&error)));
+    }
+
+    let no_tag = Tag::new(TagType::VorbisComments);
+    let tag = parsed
+        .primary_tag()
+        .or_else(|| parsed.first_tag())
+        .unwrap_or(&no_tag);
+    let mut fields = Fields { tag, problems };
+
+    let mut artist = fields.credit(
+        "artist",
+        [
+            ItemKey::TrackArtist,
+            ItemKey::TrackArtistSortOrder,
+            ItemKey::TrackArtists,
+            ItemKey::MusicBrainzArtistId,
+        ],
+    );
+    let mut album_artist = fields.credit(
+        "album artist",
+        [
+            ItemKey::AlbumArtist,
+            ItemKey::AlbumArtistSortOrder,
+            ItemKey::AlbumArtists,
+            ItemKey::MusicBrainzReleaseArtistId,
+        ],
+    );
+    if album_artist.names.is_empty() {
+        fields.missing("album artist");
+        album_artist.names.push(place.artist.to_owned());
+    } else {
+        fields.compare("album artist", &album_artist.names.join("; "), place.artist);
+    }
+    if artist.names.is_empty() {
+        fields.missing("artist");
+        artist.names.clone_from(&album_artist.names);
+    }
+
+    let title = fields.text_or("title", ItemKey::TrackTitle, place.title);
+    let album = fields.text_or("album", ItemKey::AlbumTitle, place.album);
+    let original_date = fields.text("original date", ItemKey::OriginalReleaseDate);
+    let date = [ItemKey::RecordingDate, ItemKey::Year, ItemKey::ReleaseDate]
+        .into_iter()
+        .find_map(|key| fields.text("date", key));
+    if let Some(date) = &date
+        && ![Some(date), original_date.as_ref()]
+            .into_iter()
+            .flatten()
+            .any(|d| d.starts_with(place.year))
+    {
+        fields.compare("year", date, place.year);
+    }
+    let date = date.unwrap_or_else(|| {
+        fields.missing("date");
+        place.year.to_owned()
+    });
+
+    let track = fields.number("track number", ItemKey::TrackNumber, Some(place.track));
+    let disc = fields.number("disc number", ItemKey::DiscNumber, place.disc);
+    let genres = fields.texts("genre", ItemKey::Genre);
+    if genres.is_empty() {
+        fields.missing("genre");
+    }
+
+    let gain = Gain {
+        track: fields.gain("track gain", ItemKey::ReplayGainTrackGain),
+        track_peak: fields.gain("track peak", ItemKey::ReplayGainTrackPeak),
+        album: fields.gain("album gain", ItemKey::ReplayGainAlbumGain),
+        album_peak: fields.gain("album peak", ItemKey::ReplayGainAlbumPeak),
+        r128_track: fields.parse("R128 track gain", ItemKey::R128TrackGain),
+        r128_album: fields.parse("R128 album gain", ItemKey::R128AlbumGain),
+    };
+    // Opus files get measured whatever their tags say.
+    if format != Format::Opus {
+        if gain.track.is_none() {
+            fields.missing("track gain");
+        }
+        if gain.album.is_none() {
+            fields.missing("album gain");
+        }
+    }
+
+    let musicbrainz = MusicBrainz {
+        recording: fields.id("recording ID", ItemKey::MusicBrainzRecordingId),
+        release_track: fields.id("release track ID", ItemKey::MusicBrainzTrackId),
+        release: fields.id("release ID", ItemKey::MusicBrainzReleaseId),
+        release_group: fields.id("release group ID", ItemKey::MusicBrainzReleaseGroupId),
+    };
+    let embedded_picture = tag.picture_count() > 0;
+    if !embedded_picture {
+        fields.problems.push(Problem::NoEmbeddedPicture);
+    }
+
+    Ok(Track {
+        path: path.to_owned(),
+        format,
+        duration: parsed.properties().duration(),
+        title,
+        artist,
+        album_artist,
+        album,
+        date,
+        original_date,
+        track: track.unwrap_or(place.track),
+        disc: disc.or(place.disc).unwrap_or(1),
+        genres,
+        gain,
+        musicbrainz,
+        embedded_picture,
+        embedded_lyrics: [ItemKey::Lyrics, ItemKey::UnsyncLyrics]
+            .into_iter()
+            .flat_map(|key| tag.get_strings(key))
+            .any(|lyrics| !lyrics.trim().is_empty()),
+        cover: None,
+        lyrics: None,
+    })
+}
+
+/// Reads fields from a tag, and notes what is wrong with them.
+struct Fields<'a> {
+    tag: &'a Tag,
+    problems: &'a mut Vec<Problem>,
+}
+
+impl Fields<'_> {
+    fn missing(&mut self, field: &'static str) {
+        self.problems.push(Problem::MissingTag(field));
+    }
+
+    /// All values that are not blank, with damaged text repaired where that is safe.
+    fn texts(&mut self, field: &'static str, key: ItemKey) -> Vec<String> {
+        let mut values = Vec::new();
+        for value in self.tag.get_strings(key) {
+            let mut value = value.to_owned();
+            match text::check(&value) {
+                Text::Fine => {}
+                Text::Repaired {
+                    text: repaired,
+                    encoding,
+                } => {
+                    self.problems.push(Problem::RepairedText {
+                        field,
+                        text: value,
+                        repaired: repaired.clone(),
+                        encoding,
+                    });
+                    value = repaired;
+                }
+                Text::Suspicious { guess } => {
+                    let text = value.clone();
+                    self.problems
+                        .push(Problem::SuspiciousText { field, text, guess });
+                }
+            }
+            let value = value.trim();
+            if !value.is_empty() {
+                values.push(value.to_owned());
+            }
+        }
+        values
+    }
+
+    fn text(&mut self, field: &'static str, key: ItemKey) -> Option<String> {
+        self.texts(field, key).into_iter().next()
+    }
+
+    fn text_or(&mut self, field: &'static str, key: ItemKey, from_path: &str) -> String {
+        if let Some(value) = self.text(field, key) {
+            self.compare(field, &value, from_path);
+            value
+        } else {
+            self.missing(field);
+            from_path.to_owned()
+        }
+    }
+
+    fn credit(&mut self, field: &'static str, [name, sort, artists, id]: [ItemKey; 4]) -> Credit {
+        let id_field = if name == ItemKey::AlbumArtist {
+            "album artist ID"
+        } else {
+            "artist ID"
+        };
+        Credit {
+            names: self.texts(field, name),
+            sort_names: self.texts(field, sort),
+            artists: self.texts(field, artists),
+            musicbrainz_ids: self.ids(id_field, id),
+        }
+    }
+
+    fn parse<T: FromStr>(&mut self, field: &'static str, key: ItemKey) -> Option<T> {
+        let value = self.text(field, key)?;
+        let parsed = value.parse().ok();
+        if parsed.is_none() {
+            self.problems.push(Problem::InvalidValue { field, value });
+        }
+        parsed
+    }
+
+    fn number(&mut self, field: &'static str, key: ItemKey, path: Option<u32>) -> Option<u32> {
+        let number = self.parse::<u32>(field, key);
+        match (number, path) {
+            (Some(tag), Some(path)) if tag != path => self.problems.push(Problem::PathMismatch {
+                field,
+                tag: tag.to_string(),
+                path: path.to_string(),
+            }),
+            (None, _) => self.missing(field),
+            _ => {}
+        }
+        number
+    }
+
+    /// A number with an optional unit: "-9.85 dB".
+    fn gain(&mut self, field: &'static str, key: ItemKey) -> Option<f32> {
+        let value = self.text(field, key)?;
+        let number = value.trim_end_matches(|c: char| c.is_ascii_alphabetic() || c == ' ');
+        let gain = number.parse().ok().filter(|gain: &f32| gain.is_finite());
+        if gain.is_none() {
+            self.problems.push(Problem::InvalidValue { field, value });
+        }
+        gain
+    }
+
+    fn id(&mut self, field: &'static str, key: ItemKey) -> Option<String> {
+        self.ids(field, key).into_iter().next()
+    }
+
+    fn ids(&mut self, field: &'static str, key: ItemKey) -> Vec<String> {
+        let mut ids = Vec::new();
+        for value in self.texts(field, key) {
+            // ID3v2.3 has no lists, so taggers join the values with one of these.
+            for id in value
+                .split(['/', ';', ',', ' '])
+                .filter(|id| !id.is_empty())
+            {
+                if id.len() == 36 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
+                    ids.push(id.to_ascii_lowercase());
+                } else {
+                    self.problems.push(Problem::InvalidValue {
+                        field,
+                        value: id.to_owned(),
+                    });
+                }
+            }
+        }
+        if ids.is_empty() {
+            self.missing(field);
+        }
+        ids
+    }
+
+    /// File names cannot hold every character, so only letters and digits have to match. Names
+    /// without any, like "†††", have to match exactly.
+    fn compare(&mut self, field: &'static str, tag: &str, path: &str) {
+        let letters = |text: &str| -> String {
+            text.chars()
+                .filter(|c| c.is_alphanumeric())
+                .flat_map(char::to_lowercase)
+                .collect()
+        };
+        let (tag_letters, path_letters) = (letters(tag), letters(path));
+        if tag_letters != path_letters || (tag_letters.is_empty() && tag != path) {
+            let (tag, path) = (tag.to_owned(), path.to_owned());
+            self.problems
+                .push(Problem::PathMismatch { field, tag, path });
+        }
+    }
+}
+
+/// The error with its causes, which is where Lofty keeps the useful part.
+fn describe(error: &dyn std::error::Error) -> String {
+    let mut description = error.to_string();
+    let mut source = error.source();
+    while let Some(error) = source {
+        description = format!("{description}: {error}");
+        source = error.source();
+    }
+    description
+}
