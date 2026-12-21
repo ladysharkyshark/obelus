@@ -36,6 +36,18 @@ nix develop --command cargo run --release --quiet -p obelus-scan -- ~/Music
 
 Songs have to be at `Artist/(year) Album/## - Track.ext`, or in `Disc #` folders inside the album.
 
+## ReplayGain
+
+Obelus evens out the volume of songs, by track, by album, or automatically: by album while songs of
+one album play in a row, and by track otherwise. It uses the ReplayGain tags of FLAC, MP3 and Vorbis
+files. Opus files, and albums where a song lacks a tag, are measured in the background instead (EBU
+R128, -18 LUFS like ReplayGain 2.0). Opus tags aren't trusted, because common encoders write them
+wrongly. Results are stored in the app's database, and music files are never changed.
+
+- `crates/obelus-core/src/gain.rs` decides on the gain, and `gain/measure.rs` measures.
+- The Kotlin package `gain` stores the results and applies them to the player, with a limiter for
+  songs that get louder than full scale.
+
 ## Layout
 
 - `crates/obelus-core`: the Rust core. Functions marked `#[uniffi::export]` are callable from Kotlin.
