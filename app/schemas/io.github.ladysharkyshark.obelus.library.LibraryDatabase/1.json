@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "ee212be3894d75a515013a39f5bd5274",
+    "identityHash": "f3793f0769ba8bf8805fca61a0b02b62",
     "entities": [
       {
         "tableName": "Album",
@@ -104,7 +104,7 @@
       },
       {
         "tableName": "Song",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`path` TEXT NOT NULL, `albumFolder` TEXT NOT NULL, `size` INTEGER NOT NULL, `modified` INTEGER NOT NULL, `format` TEXT NOT NULL, `key` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `disc` INTEGER NOT NULL, `track` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `artwork` TEXT, `hasLyrics` INTEGER NOT NULL, `lyricsFile` TEXT, `recordingId` TEXT, `trackGain` REAL, `trackPeak` REAL, `albumGain` REAL, `albumPeak` REAL, `r128TrackGain` INTEGER, `r128AlbumGain` INTEGER, PRIMARY KEY(`path`), FOREIGN KEY(`albumFolder`) REFERENCES `Album`(`folder`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`path` TEXT NOT NULL, `albumFolder` TEXT NOT NULL, `size` INTEGER NOT NULL, `modified` INTEGER NOT NULL, `format` TEXT NOT NULL, `key` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `album` TEXT NOT NULL, `albumArtist` TEXT NOT NULL, `disc` INTEGER NOT NULL, `track` INTEGER NOT NULL, `durationMs` INTEGER NOT NULL, `artwork` TEXT, `hasLyrics` INTEGER NOT NULL, `lyricsFile` TEXT, `recordingId` TEXT, `trackGain` REAL, `trackPeak` REAL, `albumGain` REAL, `albumPeak` REAL, `r128TrackGain` INTEGER, `r128AlbumGain` INTEGER, PRIMARY KEY(`path`), FOREIGN KEY(`albumFolder`) REFERENCES `Album`(`folder`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "path",
@@ -151,6 +151,18 @@
           {
             "fieldPath": "artist",
             "columnName": "artist",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "album",
+            "columnName": "album",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "albumArtist",
+            "columnName": "albumArtist",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -625,7 +637,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ee212be3894d75a515013a39f5bd5274')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f3793f0769ba8bf8805fca61a0b02b62')"
     ]
   }
 }

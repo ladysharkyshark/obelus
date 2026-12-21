@@ -57,6 +57,8 @@ data class Song(
     @ColumnInfo(index = true) val key: String,
     val title: String,
     val artist: String,
+    val album: String,
+    val albumArtist: String,
     val disc: Int,
     val track: Int,
     val durationMs: Long,
