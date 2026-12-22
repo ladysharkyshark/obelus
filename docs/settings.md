@@ -68,9 +68,18 @@ them applies to the past as well, and can be undone.
 
 | Name | Default | What it does |
 | --- | --- | --- |
-| `play_alongside` | `false` | **Play alongside other apps.** Videos and other audio don't pause the music. Calls still do. |
+| `play_alongside` | `false` | **Play alongside other apps.** Videos and other audio don't pause the music, and notification sounds don't lower it. Calls still pause it. The next two settings only matter while this is off. |
+| `other_app_minutes` | `0` | **Resume when the other app stops.** For how many minutes after another app, such as a video, paused the music. It resumes once nothing else has played for 5 seconds. 0 means never. |
+| `short_sounds` | `Lower` | **Notification sounds and directions.** Lower the music while they play, pause it, or leave it as it is. |
+| `resume_after_calls` | `true` | **Resume after calls.** Also after voice messages, alarms and other sounds that announce to be short. |
+| `pause_when_unplugged` | `true` | **Pause when headphones disconnect.** With a cable or Bluetooth. Otherwise the music goes on from the speaker. |
+| `unplugged_minutes` | `0` | **Resume when they connect again.** For how many minutes after such a pause. 0 means never. |
 | `pause_when_silent` | `false` | **Pause at zero volume.** Pauses when the volume is turned all the way down. |
 | `silence_minutes` | `5` | **Resume when turned up again.** For how many minutes after such a pause turning the volume up resumes the music. 0 means never. Music that was paused in any other way stays paused, and so it does during a call or while another app plays something. |
+
+Two related things are in Android's own settings. Whether the media controls offer to continue the
+last song after Obelus was closed is under Sound > Media. And a play button, such as one on
+headphones, also works then: it continues the queue, or plays up to 500 random songs if there is none.
 
 ## For developers
 
@@ -111,5 +120,4 @@ Where they take effect:
 | `pure_black` | `ui/Theme.kt` |
 | `springy_motion` | `ui/Theme.kt` and `ui/PlayerScreen.kt` |
 | `play_rule`, `forgotten_months` | the queries of `ListeningDao`, through the screens that show them |
-| `play_alongside` | `playback/PlaybackService.kt` |
-| `pause_when_silent`, `silence_minutes` | `playback/PlaybackService.kt`, for `SilencePause` |
+| `play_alongside`, `other_app_minutes`, `short_sounds`, `resume_after_calls`, `pause_when_unplugged`, `unplugged_minutes`, `pause_when_silent`, `silence_minutes` | `playback/Interruptions.kt` |

@@ -2,7 +2,6 @@ package io.github.ladysharkyshark.obelus.playback
 
 import android.app.PendingIntent
 import android.content.Intent
-import android.media.AudioManager
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -12,7 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
+import androidx.media3.session.MediaLibraryService
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.ladysharkyshark.obelus.MainActivity
 import io.github.ladysharkyshark.obelus.gain.GainController
@@ -21,7 +20,6 @@ import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.visualizer.MusicPosition
 import io.github.ladysharkyshark.obelus.visualizer.MusicTap
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -38,33 +36,27 @@ private val MUSIC =
 /**
  * Owns the player, so music outlives the activity. Media3 runs this as a foreground service while
  * music plays, and publishes the session that the lock screen and headphones control.
+ *
+ * It is a library service, although nothing can be browsed, because Android only offers to continue
+ * the last song for those.
  */
-class PlaybackService : MediaSessionService() {
+class PlaybackService : MediaLibraryService() {
     private val scope: CoroutineScope = MainScope()
-    private val audioManager by lazy { getSystemService(AudioManager::class.java) }
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var player: QueuePlayer
-    private lateinit var session: MediaSession
-    private lateinit var silencePause: SilencePause
+    private lateinit var session: MediaLibrarySession
+    private lateinit var interruptions: Interruptions
 
-    private var playAlongside = false
-    private var pausedForCall = false
     private var failures = 0
-
-    private val callListener = AudioManager.OnModeChangedListener(::onAudioModeChanged)
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         val settings = obelus.settings
-        // Known before the first play command, which would otherwise pause a running video.
-        playAlongside = runBlocking { settings.playAlongside.first() }
-
         val gain = GainController(runBlocking { settings.gain.first() })
         exoPlayer =
             ExoPlayer.Builder(this, gain.renderersFactory(this, MusicTap(obelus.musicFrames)))
-                .setAudioAttributes(MUSIC, /* handleAudioFocus = */ !playAlongside)
-                .setHandleAudioBecomingNoisy(true) // Pause when headphones are unplugged.
+                .setAudioAttributes(MUSIC, /* handleAudioFocus = */ false) // Interruptions does.
                 .setWakeMode(C.WAKE_MODE_LOCAL)
                 .setDeviceVolumeControlEnabled(true) // Also reports when the volume changes.
                 .build()
@@ -77,13 +69,15 @@ class PlaybackService : MediaSessionService() {
         player = QueuePlayer(exoPlayer)
         player.addListener(PlayerListener())
         player.addListener(ListeningRecorder(obelus.database, obelus.scope))
-        scope.launch { rememberQueue(player, obelus.database) }
+        player.addListener(TileUpdater(this))
+        val restoring = scope.launch { restoreQueue(player, obelus.database) }
+        scope.launch {
+            restoring.join()
+            rememberQueue(player, obelus.database)
+        }
         scope.launch { settings.shuffleUpcomingOnly.collect { player.shuffleUpcomingOnly = it } }
 
-        silencePause = SilencePause(exoPlayer, scope, ::isQuiet, ::triggerNotificationUpdate)
-        exoPlayer.addListener(silencePause)
-        scope.launch { settings.pauseWhenSilent.collect { silencePause.isEnabled = it } }
-        scope.launch { settings.silenceMinutes.collect { silencePause.resumeWithin = it.minutes } }
+        interruptions = Interruptions(this, exoPlayer, settings, scope, ::triggerNotificationUpdate)
 
         val openApp =
             PendingIntent.getActivity(
@@ -92,22 +86,23 @@ class PlaybackService : MediaSessionService() {
                 Intent(this, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE,
             )
+        val artwork = CacheBitmapLoader(ArtworkBitmapLoader(this, scope))
         session =
-            MediaSession.Builder(this, player)
+            MediaLibrarySession.Builder(
+                    this,
+                    player,
+                    SessionCallback(obelus, player, restoring, artwork, scope),
+                )
                 .setSessionActivity(openApp)
-                .setCallback(FavoriteCallback(obelus))
-                .setBitmapLoader(CacheBitmapLoader(ArtworkBitmapLoader(this, scope)))
+                .setBitmapLoader(artwork)
                 .build()
         scope.launch { offerOutsideButtons(this@PlaybackService, session) }
-
-        audioManager.addOnModeChangedListener(mainExecutor, callListener)
-        scope.launch { settings.playAlongside.collect(::applyPlayAlongside) }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onDestroy() {
-        audioManager.removeOnModeChangedListener(callListener)
+        interruptions.release()
         scope.cancel()
         obelus.musicFrames.heard = { null }
         session.release()
@@ -116,38 +111,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * Android pauses whichever app holds "audio focus" when another one asks for it. Playing
-     * alongside means never holding it.
-     */
-    private fun applyPlayAlongside(enabled: Boolean) {
-        if (enabled == playAlongside) return
-        playAlongside = enabled
-        exoPlayer.setAudioAttributes(MUSIC, /* handleAudioFocus = */ !enabled)
-    }
-
-    /** Without audio focus Android doesn't pause us for calls, so we watch for them ourselves. */
-    private fun onAudioModeChanged(mode: Int) {
-        val inCall = mode != AudioManager.MODE_NORMAL
-        if (inCall && playAlongside && player.playWhenReady) {
-            pausedForCall = true
-            player.pause()
-        } else if (!inCall && pausedForCall) {
-            player.play()
-        }
-    }
-
-    /** Whether resuming would not talk over a call, or stop what another app started since. */
-    private fun isQuiet(): Boolean =
-        audioManager.mode == AudioManager.MODE_NORMAL &&
-            (playAlongside ||
-                audioManager.activePlaybackConfigurations.none {
-                    it.audioAttributes.usage == android.media.AudioAttributes.USAGE_MEDIA
-                })
-
-    /**
      * Media3 leaves the foreground ten minutes after a pause, and Android may then refuse to let us
-     * back in. Staying there during a call, or while waiting for the volume to be turned up, means
-     * music can resume after a long one.
+     * back in. Staying there for as long as the music may resume by itself means that it can.
      */
     @OptIn(UnstableApi::class)
     override fun onUpdateNotificationAsync(
@@ -156,14 +121,10 @@ class PlaybackService : MediaSessionService() {
     ): ListenableFuture<Void?> =
         super.onUpdateNotificationAsync(
             session,
-            startInForegroundRequired || pausedForCall || silencePause.isWaiting,
+            startInForegroundRequired || interruptions.isWaiting,
         )
 
     private inner class PlayerListener : Player.Listener {
-        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (playWhenReady) pausedForCall = false
-        }
-
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) failures = 0
         }

@@ -34,6 +34,9 @@ enum class Visualizer { LivingCover, Ribbons, Scope, Ink, Halftone }
 /** Where the page with the queue is, seen from the player. */
 enum class QueuePosition { Below, Right }
 
+/** What happens to the music during notification sounds and spoken directions. */
+enum class ShortSounds { Lower, Pause, Ignore }
+
 /** What the buttons beside play, previous and next can do, wherever Android shows them. */
 enum class OutsideButton { Shuffle, Favorite, Repeat, None }
 
@@ -159,6 +162,15 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     /** Whether music keeps playing when another app starts making sound. */
     val playAlongside = switch("play_alongside", false)
+
+    /** For how long after another app paused the music it resumes once that is quiet. 0 is never. */
+    val otherAppMinutes = number("other_app_minutes", 0)
+    val shortSounds = choice("short_sounds", ShortSounds.Lower)
+    val resumeAfterCalls = switch("resume_after_calls", true)
+    val pauseWhenUnplugged = switch("pause_when_unplugged", true)
+
+    /** For how long after that the music resumes when headphones are connected. 0 means never. */
+    val unpluggedMinutes = number("unplugged_minutes", 0)
     val pauseWhenSilent = switch("pause_when_silent", false)
 
     /** For how long after pausing at zero volume the music resumes by itself. 0 means never. */
