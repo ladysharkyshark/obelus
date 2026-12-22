@@ -81,15 +81,16 @@ interface ImportDao {
     @Query("SELECT COUNT(DISTINCT songId) AS songs, IFNULL(SUM(plays), 0) AS plays FROM ImportedPlays")
     fun total(): Flow<ImportedTotal>
 
-    /** Months with imported plays, beginning with [since]. See [Period.importedSince]. */
+    /** Months with imported plays from [since] to before [until]. See [Span]. */
     @Query(
         """
         SELECT year, month, SUM(plays) AS plays, SUM(plays * durationMs) AS listenedMs
         FROM ImportedPlays JOIN ImportedSong ON ImportedSong.id = songId
-        WHERE year * 100 + month >= :since GROUP BY year, month ORDER BY year, month
+        WHERE year * 100 + month >= :since AND year * 100 + month < :until
+        GROUP BY year, month ORDER BY year, month
         """
     )
-    fun months(since: Int): Flow<List<ImportedMonth>>
+    fun months(since: Int, until: Int): Flow<List<ImportedMonth>>
 
     // Also deletes their plays.
     @Query("DELETE FROM ImportedSong") suspend fun clear()

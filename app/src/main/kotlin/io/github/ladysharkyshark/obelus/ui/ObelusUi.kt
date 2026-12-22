@@ -45,6 +45,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.library.WrappedPeriod
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletScreen
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.PlaybackService
@@ -65,6 +66,10 @@ sealed interface Screen : NavKey {
     @Serializable data class Favorites(val onlyForgotten: Boolean = false) : Screen
 
     @Serializable data object Stats : Screen
+
+    @Serializable data class Wrapped(val period: WrappedPeriod) : Screen
+
+    @Serializable data object AllWrapped : Screen
 
     @Serializable data class Album(val folder: String) : Screen
 
@@ -143,6 +148,8 @@ private fun Screens() {
                     entry<Screen.Playlist> { PlaylistScreen(it.id, player, open, back) }
                     entry<Screen.Favorites> { FavoritesScreen(it.onlyForgotten, player, open, back) }
                     entry<Screen.Stats> { StatsScreen(open) }
+                    entry<Screen.Wrapped> { WrappedScreen(it.period, player, open, back) }
+                    entry<Screen.AllWrapped> { AllWrappedScreen(open, back) }
                     entry<Screen.Album> { AlbumScreen(it.folder, player, open, back) }
                     entry<Screen.Artist> { ArtistScreen(it.key, player, open, back) }
                     entry<Screen.Genre> { GenreScreen(it.key, player, open, back) }

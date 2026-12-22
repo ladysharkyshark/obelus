@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -32,16 +34,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.ListeningTime
 import io.github.ladysharkyshark.obelus.library.Period
 import io.github.ladysharkyshark.obelus.library.bars
+import io.github.ladysharkyshark.obelus.library.topAlbums
 import io.github.ladysharkyshark.obelus.library.topArtists
 import io.github.ladysharkyshark.obelus.obelus
 import java.time.LocalDate
@@ -56,29 +61,46 @@ fun StatsScreen(open: (Screen) -> Unit) {
     val dao = app.database.listening()
     var period by rememberSaveable { mutableStateOf(Period.Month) }
     val today = LocalDate.now()
-    val since = remember(period, today) { period.startMillis(today) }
-    val importedSince = remember(period, today) { period.importedSince(today) }
-    val days by remember(since) { dao.timePerDay(since) }.collectAsStateWithLifecycle(null)
+    val span = remember(period, today) { period.span(today) }
+    val days by
+        remember(span) { dao.timePerDay(span.since, span.until) }.collectAsStateWithLifecycle(null)
     val imported by
-        remember(importedSince) { app.database.imports().months(importedSince) }
+        remember(span) { app.database.imports().months(span.importedSince, span.importedUntil) }
             .collectAsStateWithLifecycle(null)
     val playRule by app.settings.playRule.collectAsStateWithLifecycle(app.settings.playRule.default)
     val plays by
-        remember(since, playRule) { dao.playCount(since, playRule.ms, playRule.percent) }
+        remember(span, playRule) { dao.playCount(span.since, playRule.ms, playRule.percent) }
             .collectAsStateWithLifecycle(0)
-    val artists by
-        remember(since, importedSince) {
+    val top by
+        remember(span, playRule) {
                 combine(
                         app.artists.filterNotNull(),
-                        dao.timePerAlbum(since, importedSince),
-                    ) { artists, times ->
-                        topArtists(artists, times, limit = 5)
+                        app.albums.filterNotNull(),
+                        dao.heard(
+                            span.since,
+                            span.until,
+                            span.importedSince,
+                            span.importedUntil,
+                            playRule.ms,
+                            playRule.percent,
+                        ),
+                    ) { artists, albums, heard ->
+                        topArtists(artists, heard).take(5) to topAlbums(albums, heard).take(5)
                     }
                     .flowOn(Dispatchers.Default)
             }
-            .collectAsStateWithLifecycle(emptyList())
+            .collectAsStateWithLifecycle(emptyList<ListeningTime>() to emptyList())
+    val (artists, albums) = top
     val genres by
-        remember(since, importedSince) { dao.topGenres(since, importedSince, limit = 5) }
+        remember(span) {
+                dao.topGenres(
+                    span.since,
+                    span.until,
+                    span.importedSince,
+                    span.importedUntil,
+                    limit = 5,
+                )
+            }
             .collectAsStateWithLifecycle(emptyList())
 
     Column {
@@ -99,6 +121,7 @@ fun StatsScreen(open: (Screen) -> Unit) {
                 currentDays.sumOf { it.listenedMs } + currentImported.sumOf { it.listenedMs }
             if (total == 0L) {
                 Text(stringResource(R.string.no_stats), Modifier.padding(vertical = 16.dp))
+                WrappedLinks(today, open)
                 return@Column
             }
             StatsCard {
@@ -128,30 +151,40 @@ fun StatsScreen(open: (Screen) -> Unit) {
                     )
                 }
             }
-            if (artists.isNotEmpty()) {
-                StatsCard {
-                    Text(
-                        stringResource(R.string.top_artists),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    for (artist in artists) {
-                        TopRow(artist, artists.first().listenedMs) {
-                            open(Screen.Artist(artist.key))
-                        }
-                    }
-                }
-            }
-            if (genres.isNotEmpty()) {
-                StatsCard {
-                    Text(
-                        stringResource(R.string.top_genres),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    for (genre in genres) {
-                        TopRow(genre, genres.first().listenedMs) { open(Screen.Genre(genre.key)) }
-                    }
-                }
-            }
+            TopCard(R.string.top_artists, artists) { open(Screen.Artist(it)) }
+            TopCard(R.string.top_albums, albums) { open(Screen.Album(it)) }
+            TopCard(R.string.top_genres, genres) { open(Screen.Genre(it)) }
+            WrappedLinks(today, open)
+        }
+    }
+}
+
+@Composable
+private fun TopCard(title: Int, entries: List<ListeningTime>, open: (key: String) -> Unit) {
+    if (entries.isEmpty()) return
+    StatsCard {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        for (entry in entries) TopRow(entry, entries.first().listenedMs, open)
+    }
+}
+
+/** Leads to the latest month and year, whether they are over or not, and to all earlier ones. */
+@Composable
+private fun WrappedLinks(today: LocalDate, open: (Screen) -> Unit) {
+    val periods = rememberWrappedPeriods() ?: return
+    if (periods.isEmpty()) return
+    // The one that goes on, and the last one that is over. Months first.
+    val latest =
+        listOf(false, true).flatMap { isYear ->
+            val (over, current) =
+                periods.filter { it.isYear == isYear }.partition { it.daysLeft(today) == 0 }
+            current.take(1) + over.take(1)
+        }
+    StatsCard {
+        Text(stringResource(R.string.wrapped), style = MaterialTheme.typography.titleMedium)
+        for (period in latest) WrappedRow(period, today) { open(Screen.Wrapped(period)) }
+        if (periods.size > latest.size) {
+            LinkRow(stringResource(R.string.wrapped_all), null) { open(Screen.AllWrapped) }
         }
     }
 }
@@ -182,7 +215,7 @@ private fun PeriodButtons(selected: Period, onSelect: (Period) -> Unit) {
 }
 
 @Composable
-private fun StatsCard(content: @Composable () -> Unit) {
+fun StatsCard(content: @Composable () -> Unit) {
     Card(
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -198,7 +231,7 @@ private fun StatsCard(content: @Composable () -> Unit) {
 
 /** One bar per day, month or year. The longest one stands out. */
 @Composable
-private fun Chart(bars: List<Pair<String, Long>>) {
+fun Chart(bars: List<Pair<String, Long>>) {
     val longest = bars.maxOf { it.second }.coerceAtLeast(1)
     // The numbers are in the total above. A screen reader would read out only the labels.
     Row(
@@ -234,34 +267,90 @@ private fun Chart(bars: List<Pair<String, Long>>) {
     }
 }
 
+/** An artist, album or genre. Tapping it opens its page with its key, if it still has one. */
 @Composable
-private fun TopRow(entry: ListeningTime, longest: Long, onClick: () -> Unit) {
+fun TopRow(entry: ListeningTime, longest: Long, open: (key: String) -> Unit) {
+    TopRow(
+        name = entry.name,
+        artist = entry.artist,
+        artwork = entry.artwork,
+        // Artists are round.
+        corner = if (entry.artist == null) 20.dp else 8.dp,
+        trailing = longTime(entry.listenedMs),
+        share = entry.listenedMs.toFloat() / longest,
+        onClick = entry.key?.let { { open(it) } },
+    )
+}
+
+/** The length of its bar is the [share] of whatever is at the top of the list. */
+@Composable
+fun TopRow(
+    name: String,
+    artist: String?,
+    artwork: String?,
+    corner: Dp,
+    trailing: String,
+    share: Float,
+    onClick: (() -> Unit)?,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick),
+        modifier =
+            // Larger corners would cut off the end of the bar.
+            Modifier.clip(MaterialTheme.shapes.extraSmall)
+                .clickable(enabled = onClick != null) { onClick?.invoke() },
     ) {
-        if (entry.artwork != null) Cover(entry.artwork, Modifier.size(40.dp), corner = 20.dp)
+        if (artwork != null) Cover(artwork, Modifier.size(40.dp), corner)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    entry.name,
+                    name,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    longTime(entry.listenedMs),
+                    trailing,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (artist != null) {
+                Text(
+                    artist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Box(
-                Modifier.fillMaxWidth(entry.listenedMs.toFloat() / longest)
+                Modifier.fillMaxWidth(share)
                     .height(6.dp)
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
             )
         }
+    }
+}
+
+/** A line of a card that opens another page. */
+@Composable
+fun LinkRow(title: String, detail: String?, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier.fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(onClick = onClick)
+                .heightIn(min = 48.dp),
+    ) {
+        SongText(title, detail, Modifier.weight(1f))
+        Icon(
+            painterResource(R.drawable.ic_keyboard_arrow_right),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

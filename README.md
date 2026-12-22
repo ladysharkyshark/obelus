@@ -79,6 +79,11 @@ they leave out is taken from the path, which is best understood if it looks like
 Play counts, favorites and playlists can be brought along from a Musicolet backup, in the settings.
 [docs/musicolet.md](docs/musicolet.md) explains what is imported, and the format of the backup.
 
+## Wrapped
+
+The page with the statistics can look back at any month or year.
+[docs/wrapped.md](docs/wrapped.md) explains what counts, and how imported plays are treated.
+
 ## ReplayGain
 
 Obelus evens out the volume of songs, by track, by album, or automatically: by album while songs of

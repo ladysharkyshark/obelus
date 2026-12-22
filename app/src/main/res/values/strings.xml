@@ -145,6 +145,7 @@
     <string name="year">Year</string>
     <string name="all_time">All</string>
     <string name="top_artists">Top album artists</string>
+    <string name="top_albums">Top albums</string>
     <string name="top_genres">Top genres</string>
     <string name="no_stats">Nothing yet. Obelus counts what you hear from now on.</string>
     <plurals name="imported_in_stats">
@@ -154,6 +155,38 @@
     <plurals name="imported_in_month">
         <item quantity="one">Includes %1$d imported play, as if it had been from start to end. The bars leave it out, because its day isn\'t known.</item>
         <item quantity="other">Includes %1$d imported plays, as if each had been from start to end. The bars leave them out, because their days aren\'t known.</item>
+    </plurals>
+    <string name="wrapped">Wrapped</string>
+    <string name="wrapped_all">All months and years</string>
+    <string name="wrapped_so_far">%1$s so far</string>
+    <plurals name="wrapped_days_left">
+        <item quantity="one">Complete in %1$d day</item>
+        <item quantity="other">Complete in %1$d days</item>
+    </plurals>
+    <string name="wrapped_empty">You listened to nothing then.</string>
+    <string name="wrapped_time">You listened for</string>
+    <string name="wrapped_more">%1$s more than in %2$s</string>
+    <string name="wrapped_less">%1$s less than in %2$s</string>
+    <string name="wrapped_artist">Your top album artist</string>
+    <string name="wrapped_album">Your top album</string>
+    <string name="wrapped_songs">Your top songs</string>
+    <string name="wrapped_genre">Your top genre</string>
+    <string name="wrapped_new">New to you</string>
+    <string name="wrapped_new_note">Album artists you had never played before, as far as your history goes.</string>
+    <string name="wrapped_hours">When you listened</string>
+    <string name="wrapped_busiest_day">Your biggest day was %1$s, with %2$s.</string>
+    <plurals name="wrapped_days">
+        <item quantity="one">There was music on %1$d day.</item>
+        <item quantity="other">There was music on %1$d days.</item>
+    </plurals>
+    <plurals name="wrapped_streak">
+        <item quantity="one">Your longest streak was %1$d day.</item>
+        <item quantity="other">Your longest streak was %1$d days in a row.</item>
+    </plurals>
+    <string name="wrapped_hours_note">Without imported plays, because their days and times aren\'t known.</string>
+    <plurals name="artists">
+        <item quantity="one">%1$d album artist</item>
+        <item quantity="other">%1$d album artists</item>
     </plurals>
     <string name="hours_minutes">%1$d h %2$02d min</string>
     <string name="minutes">%1$d min</string>

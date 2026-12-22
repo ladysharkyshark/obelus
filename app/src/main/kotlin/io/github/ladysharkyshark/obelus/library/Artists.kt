@@ -52,20 +52,3 @@ fun artists(
             )
         }
 }
-
-/** Those who were listened to the longest. */
-fun topArtists(artists: List<Artist>, times: List<AlbumTotal>, limit: Int): List<ListeningTime> {
-    val byFolder = times.associate { it.folder to it.listenedMs }
-    return artists
-        .map { artist ->
-            ListeningTime(
-                key = artist.key,
-                name = artist.name,
-                artwork = artist.albums.firstNotNullOfOrNull { it.artwork },
-                listenedMs = artist.albums.sumOf { byFolder[it.folder] ?: 0 },
-            )
-        }
-        .filter { it.listenedMs > 0 }
-        .sortedByDescending { it.listenedMs }
-        .take(limit)
-}
