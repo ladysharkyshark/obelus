@@ -32,7 +32,7 @@ class PlaylistDaoTest {
         val id = dao.create("Mine", listOf(c, a, c), now = 1)
         dao.append(id, listOf(b), now = 2)
         assertEquals("c a c b", titles(id))
-        assertEquals(2, dao.playlist(id).first()?.changedAt)
+        assertEquals(2L, dao.playlist(id).first()?.changedAt)
     }
 
     @Test

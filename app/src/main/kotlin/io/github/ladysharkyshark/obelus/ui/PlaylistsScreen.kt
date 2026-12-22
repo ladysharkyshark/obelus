@@ -136,11 +136,12 @@ fun PlaylistsScreen(player: Player?, open: (Screen) -> Unit) {
                 }
             }
             ExtendedFloatingActionButton(
-                text = { Text(stringResource(R.string.new_playlist)) },
-                icon = { Icon(painterResource(R.drawable.ic_playlist_add), null) },
                 onClick = { isNaming = true },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(pagePadding),
-            )
+            ) {
+                Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = null)
+                Text(stringResource(R.string.new_playlist), Modifier.padding(start = 12.dp))
+            }
         }
     }
     if (isNaming) {

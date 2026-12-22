@@ -111,8 +111,9 @@ class PlaylistTest : MovableListTest() {
     fun selectionIsDraggedAndRemovedTogether() {
         openPlaylist("Alpha", "Bravo", "Charlie", "Delta", "Echo")
         select("Alpha", "Charlie")
-        drag("Charlie", past = "Delta")
-        assertOrder("Bravo Delta Alpha Charlie Echo")
+        // Not just past Delta, which moves up by itself while Charlie stands for both.
+        drag("Charlie", past = "Echo")
+        assertOrder("Bravo Delta Echo Alpha Charlie")
         assertTrue("still selected", isShown(selected(2)))
         tapText(string(R.string.remove))
         assertOrder("Bravo Delta Echo")
