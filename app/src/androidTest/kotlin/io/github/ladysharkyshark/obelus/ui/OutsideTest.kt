@@ -130,12 +130,14 @@ class OutsideTest : AppTest() {
     /** What happens some time after pausing and leaving the app. */
     private fun closePlayer() {
         activity.close()
-        onMain {
-            player.release()
+        onMain { player.release() }
+        eventually("the service is gone") {
+            // Again each time, because Media3 can start it once more to update the notification.
             app.stopService(Intent(app, PlaybackService::class.java))
+            !isServiceRunning()
         }
-        // Android still sends buttons to the old session for a moment after the service is gone.
-        eventually("the player is closed") { !isServiceRunning() && !hasSession() }
+        // Android still sends buttons to the old session for a moment after that.
+        eventually("the session is gone") { !hasSession() }
     }
 
     private fun connect() {
