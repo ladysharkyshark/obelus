@@ -63,6 +63,12 @@ android {
     sourceSets["androidTest"].assets.directories += "schemas"
 
     buildFeatures { compose = true }
+
+    // A list of the dependencies that only Google can read. F-Droid refuses apps that have it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 }
 
 // The history of the database schema, which migrations are written and tested against.
@@ -122,6 +128,12 @@ abstract class CargoNdkBuild : DefaultTask() {
                 "build", "--locked", "--package", "obelus-core",
             )
             if (release.get()) args("--release")
+            // Error messages name source files, in Rust and in libopus, which is C. Without the folders
+            // of the computer it was built on, the same commit gives the same library everywhere.
+            val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
+            val folders = listOf("${workspace.get().asFile}=/obelus", "$cargoHome=/cargo")
+            environment("RUSTFLAGS", folders.joinToString(" ") { "--remap-path-prefix=$it" })
+            environment("CFLAGS", folders.joinToString(" ") { "-ffile-prefix-map=$it" })
         }
     }
 }

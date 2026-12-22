@@ -28,3 +28,7 @@ walkdir = "3.1.1"
 opt-level = 1
 [profile.dev.package."*"]
 opt-level = 3
+
+# In one piece, the result doesn't depend on how many cores the computer has.
+[profile.release]
+codegen-units = 1

@@ -107,6 +107,10 @@ The shaders are written in [AGSL](https://developer.android.com/develop/ui/views
 Android's version of GLSL. `common.agsl` explains what they can use. To add one, write the shader,
 add an entry to the enum `Visualizer` in `Settings.kt`, and the compiler points out the rest.
 
+## Releasing
+
+[docs/releasing.md](docs/releasing.md) explains how a new version gets to phones, and how it is signed.
+
 ## Layout
 
 - `crates/obelus-core`: the Rust core. Functions marked `#[uniffi::export]` are callable from Kotlin.
