@@ -5,13 +5,18 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ladysharkyshark.obelus.library.Favorite
+import io.github.ladysharkyshark.obelus.library.ImportedPlays
+import io.github.ladysharkyshark.obelus.library.ImportedSong
+import io.github.ladysharkyshark.obelus.library.ImportedSongWithPlays
 import io.github.ladysharkyshark.obelus.library.LibraryDatabase
 import io.github.ladysharkyshark.obelus.library.Merged
 import io.github.ladysharkyshark.obelus.library.Play
+import io.github.ladysharkyshark.obelus.library.PlaylistSong
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -27,21 +32,44 @@ class BackupTest {
 
     private inner class Phone(folder: String? = "/music") {
         val libraryFolder = MutableStateFlow(folder)
-        val dao =
+        private val database =
             Room.inMemoryDatabaseBuilder<LibraryDatabase>(
                     InstrumentationRegistry.getInstrumentation().targetContext
                 )
                 .setDriver(AndroidSQLiteDriver())
                 .build()
                 .also(databases::add)
-                .listening()
-        private val backups = Backups(dao, libraryFolder, flowOf(emptyMap()))
+        val dao = database.listening()
+        val playlistDao = database.playlists()
+        val importDao = database.imports()
+        private val backups = Backups(database, libraryFolder, flowOf(emptyMap()))
 
         val plays
             get() = runBlocking { dao.allPlays().map { it.copy(id = 0) } }
 
         val favorites
             get() = runBlocking { dao.allFavorites() }
+
+        /** Their names, each with the titles of its songs. */
+        val playlists
+            get() = runBlocking {
+                playlistDao.allPlaylists().map { playlist ->
+                    val songs = playlistDao.entries(playlist.id).first()
+                    playlist.name to songs.joinToString(" ") { it.place.lastTitle }
+                }
+            }
+
+        /** Returns the ID. The keys of the songs are their paths. */
+        fun playlist(name: String, createdAt: Long, vararg paths: String): Long = runBlocking {
+            val id = playlistDao.create(name, emptyList(), createdAt)
+            playlistDao.insert(
+                paths.mapIndexed { position, path ->
+                    val title = path.substringAfterLast('/')
+                    PlaylistSong(0, id, position, path, path, title, "Artist", "Album", createdAt)
+                }
+            )
+            id
+        }
 
         fun play(play: Play) = runBlocking { dao.startPlay(play) }
 
@@ -170,6 +198,67 @@ class BackupTest {
         assertThrows(IOException::class.java) { new.restore(backup.copyOf(backup.size / 2)) }
         assertThrows(IOException::class.java) { new.restore(backup.copyOf(backup.size - 1)) }
         assertEquals(listOf(play(1000)), new.plays)
+    }
+
+    @Test
+    fun playlistsComeBackOnce() {
+        val old = Phone("/music")
+        old.playlist("Mine", 1, "/music/b", "/music/a", "/music/b")
+        // As an import creates them.
+        old.playlist("First", 2, "/music/c")
+        old.playlist("Second", 2)
+        val backup = old.backUp()
+
+        val new = Phone("/sd")
+        assertEquals(Merged(0, 0, playlists = 3), new.restore(backup))
+        assertEquals(listOf("Mine" to "b a b", "First" to "c", "Second" to ""), new.playlists)
+        val place = runBlocking { new.playlistDao.allPlaces() }.first()
+        assertEquals("/sd/b" to "/sd/b", place.songKey to place.lastPath)
+        assertEquals(Merged(0, 0), new.restore(backup))
+        assertEquals(3, new.playlists.size)
+    }
+
+    @Test
+    fun playlistsThatChangedSinceTheBackupStayAsTheyAre() {
+        val phone = Phone()
+        val renamed = phone.playlist("Mine", 1, "/music/a", "/music/b")
+        val shorter = phone.playlist("First", 2, "/music/c", "/music/d")
+        val deleted = phone.playlist("Second", 2, "/music/e")
+        val backup = phone.backUp()
+        runBlocking {
+            phone.playlistDao.rename(renamed, "Other", now = 5)
+            val places = phone.playlistDao.entries(shorter).first().map { it.place.id }
+            phone.playlistDao.rearrange(shorter, places, places.take(1), now = 6)
+            phone.playlistDao.delete(deleted)
+        }
+
+        assertEquals(Merged(0, 0, playlists = 1), phone.restore(backup))
+        assertEquals(listOf("Other" to "a b", "First" to "c", "Second" to "e"), phone.playlists)
+    }
+
+    @Test
+    fun importedPlaysComeBackOnceAndDoNotReplaceOthers() {
+        fun imported(key: String, plays: Int) =
+            ImportedSongWithPlays(
+                ImportedSong(0, key, "†††", "Artist", "Album", "Album Artist", 4000, 9),
+                listOf(ImportedPlays(0, 2025, 0, 1), ImportedPlays(0, 2025, 12, plays)),
+            )
+        fun counts(phone: Phone) = runBlocking {
+            phone.importDao.all().map { (song, plays) -> song.songKey to plays.map { it.plays } }
+        }
+        val old = Phone("/music")
+        runBlocking { old.importDao.replace(listOf(imported("/music/a", 5), imported("id", 7))) }
+        val backup = old.backUp()
+
+        val new = Phone("/sd")
+        assertEquals(Merged(plays = 14, favorites = 0), new.restore(backup))
+        assertEquals(listOf("/sd/a" to listOf(1, 5), "id" to listOf(1, 7)), counts(new))
+        assertEquals(Merged(0, 0), new.restore(backup))
+        assertEquals(2, counts(new).size)
+
+        runBlocking { new.importDao.replace(listOf(imported("id", 8))) }
+        assertEquals(Merged(0, 0), new.restore(backup))
+        assertEquals(listOf("id" to listOf(1, 8)), counts(new))
     }
 
     /** About ten years of listening. */

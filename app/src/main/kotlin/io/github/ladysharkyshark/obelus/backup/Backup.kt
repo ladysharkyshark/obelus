@@ -1,9 +1,16 @@
 package io.github.ladysharkyshark.obelus.backup
 
+import androidx.room3.withReadTransaction
+import androidx.room3.withWriteTransaction
 import io.github.ladysharkyshark.obelus.library.Favorite
-import io.github.ladysharkyshark.obelus.library.ListeningDao
+import io.github.ladysharkyshark.obelus.library.ImportedPlays
+import io.github.ladysharkyshark.obelus.library.ImportedSong
+import io.github.ladysharkyshark.obelus.library.ImportedSongWithPlays
+import io.github.ladysharkyshark.obelus.library.LibraryDatabase
 import io.github.ladysharkyshark.obelus.library.Merged
 import io.github.ladysharkyshark.obelus.library.Play
+import io.github.ladysharkyshark.obelus.library.Playlist
+import io.github.ladysharkyshark.obelus.library.PlaylistSong
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -33,9 +40,15 @@ data class Backup(
     val libraryFolder: String? = null,
     val plays: List<SavedPlay> = emptyList(),
     val favorites: List<SavedFavorite> = emptyList(),
+    val playlists: List<SavedPlaylist> = emptyList(),
+    val importedSongs: List<SavedImportedSong> = emptyList(),
     /** By name, as they are stored. */
     val settings: Map<String, JsonPrimitive> = emptyMap(),
-)
+) {
+    /** Including imported ones. */
+    val playCount
+        get() = plays.size + importedSongs.sumOf { song -> song.plays.sumOf { it.plays } }
+}
 
 /** See [Play]. */
 @Serializable
@@ -53,6 +66,42 @@ data class SavedPlay(
 /** See [Favorite]. */
 @Serializable data class SavedFavorite(val songKey: String, val addedAt: Long)
 
+/** See [Playlist]. The songs are in their order. */
+@Serializable
+data class SavedPlaylist(
+    val name: String,
+    val createdAt: Long,
+    val changedAt: Long,
+    val songs: List<SavedPlaylistSong> = emptyList(),
+)
+
+/** See [PlaylistSong]. */
+@Serializable
+data class SavedPlaylistSong(
+    val songKey: String,
+    val path: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val addedAt: Long,
+)
+
+/** See [ImportedSong]. */
+@Serializable
+data class SavedImportedSong(
+    val songKey: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val albumArtist: String,
+    val durationMs: Long,
+    val lastPlayedAt: Long,
+    val plays: List<SavedCount>,
+)
+
+/** See [ImportedPlays]. */
+@Serializable data class SavedCount(val year: Int, val month: Int, val plays: Int)
+
 /** The file needs a newer version of the app. */
 class NewerBackupException : Exception()
 
@@ -60,36 +109,77 @@ class NewerBackupException : Exception()
 data class Restored(val merged: Merged, val settings: Map<String, JsonPrimitive>)
 
 class Backups(
-    private val dao: ListeningDao,
+    private val database: LibraryDatabase,
     private val libraryFolder: Flow<String?>,
     private val settings: Flow<Map<String, JsonPrimitive>>,
 ) {
+    private val listening = database.listening()
+    private val playlists = database.playlists()
+    private val imports = database.imports()
+
     /** Closes [output]. */
     suspend fun write(output: OutputStream): Backup =
         withContext(Dispatchers.IO) {
             output.use {
-                val (plays, favorites) = dao.history()
+                val currentSettings = settings.first()
                 val backup =
-                    Backup(
-                        version = VERSION,
-                        createdAt = System.currentTimeMillis(),
-                        libraryFolder = libraryFolder.first(),
-                        plays =
-                            plays.map {
-                                SavedPlay(
-                                    songKey = it.songKey,
-                                    startedAt = it.startedAt,
-                                    listenedMs = it.listenedMs,
-                                    durationMs = it.durationMs,
-                                    title = it.title,
-                                    artist = it.artist,
-                                    album = it.album,
-                                    albumArtist = it.albumArtist,
-                                )
-                            },
-                        favorites = favorites.map { SavedFavorite(it.songKey, it.addedAt) },
-                        settings = settings.first(),
-                    )
+                    database.withReadTransaction {
+                        val history = listening.history()
+                        val places = playlists.allPlaces().groupBy { it.playlistId }
+                        Backup(
+                            version = VERSION,
+                            createdAt = System.currentTimeMillis(),
+                            libraryFolder = libraryFolder.first(),
+                            plays =
+                                history.plays.map {
+                                    SavedPlay(
+                                        songKey = it.songKey,
+                                        startedAt = it.startedAt,
+                                        listenedMs = it.listenedMs,
+                                        durationMs = it.durationMs,
+                                        title = it.title,
+                                        artist = it.artist,
+                                        album = it.album,
+                                        albumArtist = it.albumArtist,
+                                    )
+                                },
+                            favorites =
+                                history.favorites.map { SavedFavorite(it.songKey, it.addedAt) },
+                            playlists =
+                                playlists.allPlaylists().map { playlist ->
+                                    SavedPlaylist(
+                                        name = playlist.name,
+                                        createdAt = playlist.createdAt,
+                                        changedAt = playlist.changedAt,
+                                        songs =
+                                            places[playlist.id].orEmpty().map {
+                                                SavedPlaylistSong(
+                                                    songKey = it.songKey,
+                                                    path = it.lastPath,
+                                                    title = it.lastTitle,
+                                                    artist = it.lastArtist,
+                                                    album = it.lastAlbum,
+                                                    addedAt = it.addedAt,
+                                                )
+                                            },
+                                    )
+                                },
+                            importedSongs =
+                                imports.all().map { (song, plays) ->
+                                    SavedImportedSong(
+                                        songKey = song.songKey,
+                                        title = song.title,
+                                        artist = song.artist,
+                                        album = song.album,
+                                        albumArtist = song.albumArtist,
+                                        durationMs = song.durationMs,
+                                        lastPlayedAt = song.lastPlayedAt,
+                                        plays = plays.map { SavedCount(it.year, it.month, it.plays) },
+                                    )
+                                },
+                            settings = currentSettings,
+                        )
+                    }
                 GZIPOutputStream(it).bufferedWriter().use { writer ->
                     writer.write(Json.encodeToString(backup))
                 }
@@ -109,23 +199,64 @@ class Backups(
             val folder = libraryFolder.first()
             fun songKey(saved: String) =
                 songKeys.getOrPut(saved) { movedKey(saved, backup.libraryFolder, folder) }
-            val merged =
-                dao.merge(
-                    backup.plays.map {
-                        Play(
-                            songKey = songKey(it.songKey),
-                            startedAt = it.startedAt,
-                            listenedMs = it.listenedMs,
-                            durationMs = it.durationMs,
-                            title = it.title,
-                            artist = it.artist,
-                            album = it.album,
-                            albumArtist = it.albumArtist,
-                        )
-                    },
-                    backup.favorites.map { Favorite(songKey(it.songKey), it.addedAt) },
-                )
-            Restored(merged, backup.settings)
+            val plays =
+                backup.plays.map {
+                    Play(
+                        songKey = songKey(it.songKey),
+                        startedAt = it.startedAt,
+                        listenedMs = it.listenedMs,
+                        durationMs = it.durationMs,
+                        title = it.title,
+                        artist = it.artist,
+                        album = it.album,
+                        albumArtist = it.albumArtist,
+                    )
+                }
+            val favorites = backup.favorites.map { Favorite(songKey(it.songKey), it.addedAt) }
+            val restoredPlaylists =
+                backup.playlists.associate { playlist ->
+                    Playlist(
+                        name = playlist.name,
+                        createdAt = playlist.createdAt,
+                        changedAt = playlist.changedAt,
+                    ) to
+                        playlist.songs.mapIndexed { position, it ->
+                            PlaylistSong(
+                                playlistId = 0,
+                                position = position,
+                                songKey = songKey(it.songKey),
+                                lastPath = songKey(it.path),
+                                lastTitle = it.title,
+                                lastArtist = it.artist,
+                                lastAlbum = it.album,
+                                addedAt = it.addedAt,
+                            )
+                        }
+                }
+            val importedSongs =
+                backup.importedSongs.map { song ->
+                    ImportedSongWithPlays(
+                        ImportedSong(
+                            songKey = songKey(song.songKey),
+                            title = song.title,
+                            artist = song.artist,
+                            album = song.album,
+                            albumArtist = song.albumArtist,
+                            durationMs = song.durationMs,
+                            lastPlayedAt = song.lastPlayedAt,
+                        ),
+                        song.plays.map { ImportedPlays(songId = 0, it.year, it.month, it.plays) },
+                    )
+                }
+            val all =
+                database.withWriteTransaction {
+                    val merged = listening.merge(plays, favorites)
+                    merged.copy(
+                        plays = merged.plays + imports.addIfNone(importedSongs),
+                        playlists = playlists.merge(restoredPlaylists),
+                    )
+                }
+            Restored(all, backup.settings)
         }
 }
 

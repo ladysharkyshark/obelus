@@ -152,6 +152,14 @@
     <string name="top_artists">Top album artists</string>
     <string name="top_genres">Top genres</string>
     <string name="no_stats">Nothing yet. Obelus counts what you hear from now on.</string>
+    <plurals name="imported_in_stats">
+        <item quantity="one">Includes %1$d imported play, as if it had been from start to end.</item>
+        <item quantity="other">Includes %1$d imported plays, as if each had been from start to end.</item>
+    </plurals>
+    <plurals name="imported_in_month">
+        <item quantity="one">Includes %1$d imported play, as if it had been from start to end. The bars leave it out, because its day isn\'t known.</item>
+        <item quantity="other">Includes %1$d imported plays, as if each had been from start to end. The bars leave them out, because their days aren\'t known.</item>
+    </plurals>
     <string name="hours_minutes">%1$d h %2$02d min</string>
     <string name="minutes">%1$d min</string>
     <string name="less_than_minute">under 1 min</string>
@@ -242,17 +250,41 @@
         <item quantity="one">%1$d month without a play</item>
         <item quantity="other">%1$d months without a play</item>
     </plurals>
+    <string name="musicolet_import">Import from Musicolet</string>
+    <string name="musicolet_summary">Play counts, favorites and playlists from a backup.</string>
+    <string name="musicolet_explanation">Make a backup in Musicolet right before you switch, and choose the .zip file here. You\'ll see what is in it before anything is imported.</string>
+    <string name="musicolet_choose">Choose a backup</string>
+    <string name="musicolet_unknown_format">This isn\'t a Musicolet backup, or it is from a version that Obelus doesn\'t understand. Nothing was imported.</string>
+    <string name="musicolet_unreadable">The file couldn\'t be read. Nothing was imported.</string>
+    <string name="musicolet_date">Backup from</string>
+    <string name="musicolet_plays_of">Of %1$s</string>
+    <string name="musicolet_playlist">Playlist \u201c%1$s\u201d</string>
+    <string name="musicolet_all_found">All songs are in your library</string>
+    <plurals name="musicolet_missing">
+        <item quantity="one">%1$d song isn\'t in your library</item>
+        <item quantity="other">%1$d songs aren\'t in your library</item>
+    </plurals>
+    <string name="musicolet_missing_note">Their plays still count. Tap to show or hide them.</string>
+    <string name="musicolet_effect">Play counts from an earlier import are replaced. Playlists that you already have get the songs they lack.</string>
+    <string name="musicolet_confirm">Import</string>
+    <string name="musicolet_done">Imported.</string>
+    <string name="musicolet_earlier">Imported so far: %1$s of %2$s. Importing again replaces them.</string>
+    <string name="musicolet_remove">Remove imported play counts</string>
     <string name="backup_and_reset">Backup and reset</string>
     <string name="back_up">Back up</string>
-    <string name="back_up_summary">Saves your plays, favorites and settings to a file. Keep it somewhere other than this phone.</string>
-    <string name="backed_up">Saved %1$s and %2$s.</string>
+    <string name="back_up_summary">Saves your plays, favorites, playlists and settings to a file. Keep it somewhere other than this phone.</string>
+    <string name="backed_up">Saved %1$s, %2$s and %3$s.</string>
     <string name="back_up_failed">The backup couldn\'t be saved there.</string>
     <string name="restore">Restore a backup</string>
     <string name="restore_summary">Adds what is missing. Nothing is deleted or counted twice.</string>
-    <string name="restored">Added %1$s and %2$s.</string>
-    <string name="restored_nothing">All plays and favorites in that backup were already here.</string>
+    <string name="restored">Added %1$s, %2$s and %3$s.</string>
+    <string name="restored_nothing">Everything in that backup was already here.</string>
     <string name="restore_failed">That file isn\'t a complete Obelus backup. Nothing was changed.</string>
     <string name="restore_newer">That backup is from a newer version of Obelus. Update Obelus first.</string>
+    <plurals name="playlists_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
     <plurals name="favorites_count">
         <item quantity="one">%1$d favorite</item>
         <item quantity="other">%1$d favorites</item>

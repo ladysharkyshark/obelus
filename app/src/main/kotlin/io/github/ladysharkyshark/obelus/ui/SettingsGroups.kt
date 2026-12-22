@@ -23,6 +23,7 @@ import io.github.ladysharkyshark.obelus.backup.BackUpButton
 import io.github.ladysharkyshark.obelus.backup.RestoreButton
 import io.github.ladysharkyshark.obelus.gain.gainGroup
 import io.github.ladysharkyshark.obelus.library.ScanState
+import io.github.ladysharkyshark.obelus.musicolet.MusicoletButton
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.askToAddTile
 import io.github.ladysharkyshark.obelus.visualizer.visualizerGroup
@@ -45,7 +46,7 @@ fun settingsGroups(settings: Settings, open: (Screen) -> Unit): List<SettingsGro
         gainGroup(settings),
         appearanceGroup(settings),
         visualizerGroup(settings),
-        historyGroup(settings),
+        historyGroup(settings, open),
         interruptionsGroup(settings),
         SettingsGroup(
             R.string.backup_and_reset,
@@ -213,7 +214,7 @@ private fun appearanceGroup(settings: Settings) =
         ),
     )
 
-private fun historyGroup(settings: Settings) =
+private fun historyGroup(settings: Settings, open: (Screen) -> Unit) =
     SettingsGroup(
         R.string.listening_history,
         choiceRow(R.string.play_rule, settings.playRule, PlayRule.entries) {
@@ -231,6 +232,13 @@ private fun historyGroup(settings: Settings) =
             listOf(1, 2, 3, 6, 12, 24),
         ) {
             getQuantityString(R.plurals.months_without_play, it, it)
+        },
+        SettingsRow<Unit>(
+            R.string.musicolet_import,
+            Level.Simple,
+            words = { listOf(getString(R.string.musicolet_summary)) },
+        ) {
+            MusicoletButton { open(Screen.MusicoletImport) }
         },
     )
 

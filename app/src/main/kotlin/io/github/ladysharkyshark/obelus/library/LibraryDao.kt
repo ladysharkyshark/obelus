@@ -43,6 +43,8 @@ interface LibraryDao {
 
     @Query("SELECT * FROM Song WHERE path = :path") fun song(path: String): Flow<Song?>
 
+    @Query("SELECT * FROM Song") suspend fun allSongs(): List<Song>
+
     @Query("SELECT * FROM Song WHERE path = :path") suspend fun findSong(path: String): Song?
 
     @Query("SELECT * FROM Song WHERE path IN (:paths)")
@@ -179,11 +181,35 @@ data class DayTotal(val day: String, val listenedMs: Long)
 data class History(val plays: List<Play>, val favorites: List<Favorite>)
 
 /** How much was new in what was merged. */
-data class Merged(val plays: Int, val favorites: Int)
+data class Merged(val plays: Int, val favorites: Int, val playlists: Int = 0)
 
 /** The condition of a [io.github.ladysharkyshark.obelus.PlayRule], for its two values. */
 private const val COUNTS =
     "(Play.listenedMs >= :ms OR (:percent > 0 AND Play.listenedMs * 100 >= Play.durationMs * :percent))"
+
+/**
+ * What was heard since a time: each of our own plays, and the imported ones by month, for which
+ * the time is an estimate.
+ */
+private const val HEARD =
+    """
+    (
+        SELECT songKey, listenedMs FROM Play WHERE startedAt >= :since
+        UNION ALL
+        SELECT songKey, plays * durationMs FROM ImportedSong JOIN ImportedPlays ON songId = id
+        WHERE year * 100 + month >= :importedSince
+    )
+    """
+
+/** All plays that count, and when the last of them was. */
+private const val PLAYS =
+    """
+    (
+        SELECT songKey, 1 AS plays, startedAt AS lastPlayedAt FROM Play WHERE $COUNTS
+        UNION ALL
+        SELECT songKey, plays, lastPlayedAt FROM ImportedSong JOIN ImportedPlays ON songId = id
+    )
+    """
 
 /** One row per song key. The same track can exist twice, for example as FLAC and as Opus. */
 private const val SONG_BY_KEY = "(SELECT *, MIN(path) FROM Song GROUP BY key)"
@@ -199,10 +225,10 @@ interface ListeningDao {
     @Query(
         """
         SELECT song.* FROM $SONG_BY_KEY AS song JOIN Favorite ON Favorite.songKey = song.key
-        LEFT JOIN Play ON Play.songKey = song.key AND $COUNTS
+        LEFT JOIN $PLAYS AS played ON played.songKey = song.key
         WHERE Favorite.addedAt < :before
-        GROUP BY song.key HAVING IFNULL(MAX(Play.startedAt), 0) < :before
-        ORDER BY MAX(IFNULL(MAX(Play.startedAt), 0), Favorite.addedAt)
+        GROUP BY song.key HAVING IFNULL(MAX(played.lastPlayedAt), 0) < :before
+        ORDER BY MAX(IFNULL(MAX(played.lastPlayedAt), 0), Favorite.addedAt)
         """
     )
     fun forgottenFavorites(before: Long, ms: Long, percent: Int): Flow<List<Song>>
@@ -256,10 +282,10 @@ interface ListeningDao {
 
     @Query(
         """
-        SELECT song.*, COUNT(*) AS plays FROM Play
-        JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
-        WHERE song.albumFolder IN (:folders) AND $COUNTS
-        GROUP BY song.key ORDER BY plays DESC, MAX(Play.startedAt) DESC LIMIT :limit
+        SELECT song.*, SUM(played.plays) AS plays FROM $PLAYS AS played
+        JOIN $SONG_BY_KEY AS song ON song.key = played.songKey
+        WHERE song.albumFolder IN (:folders)
+        GROUP BY song.key ORDER BY SUM(played.plays) DESC, MAX(played.lastPlayedAt) DESC LIMIT :limit
         """
     )
     fun mostPlayed(folders: List<String>, limit: Int, ms: Long, percent: Int): Flow<List<PlayedSong>>
@@ -278,26 +304,25 @@ interface ListeningDao {
 
     @Query(
         """
-        SELECT song.albumFolder AS folder, SUM(Play.listenedMs) AS listenedMs
-        FROM Play JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
-        WHERE Play.startedAt >= :since GROUP BY song.albumFolder
+        SELECT song.albumFolder AS folder, SUM(heard.listenedMs) AS listenedMs
+        FROM $HEARD AS heard JOIN $SONG_BY_KEY AS song ON song.key = heard.songKey
+        GROUP BY song.albumFolder
         """
     )
-    fun timePerAlbum(since: Long): Flow<List<AlbumTotal>>
+    fun timePerAlbum(since: Long, importedSince: Int): Flow<List<AlbumTotal>>
 
     /** A song with several genres counts in full for each of them. */
     @Query(
         """
-        SELECT SongGenre.key, SongGenre.name, NULL AS artwork, SUM(Play.listenedMs) AS listenedMs
-        FROM Play
-        JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
+        SELECT SongGenre.key, SongGenre.name, NULL AS artwork, SUM(heard.listenedMs) AS listenedMs
+        FROM $HEARD AS heard
+        JOIN $SONG_BY_KEY AS song ON song.key = heard.songKey
         JOIN SongGenre ON SongGenre.songPath = song.path
-        WHERE Play.startedAt >= :since
-        GROUP BY SongGenre.key HAVING SUM(Play.listenedMs) > 0
-        ORDER BY SUM(Play.listenedMs) DESC LIMIT :limit
+        GROUP BY SongGenre.key HAVING SUM(heard.listenedMs) > 0
+        ORDER BY SUM(heard.listenedMs) DESC LIMIT :limit
         """
     )
-    fun topGenres(since: Long, limit: Int): Flow<List<ListeningTime>>
+    fun topGenres(since: Long, importedSince: Int, limit: Int): Flow<List<ListeningTime>>
 }
 
 @Dao

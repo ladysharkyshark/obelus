@@ -23,10 +23,11 @@ import java.io.IOException
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
-private fun Resources.amounts(plays: Int, favorites: Int) =
+private fun Resources.amounts(plays: Int, favorites: Int, playlists: Int) =
     arrayOf(
         getQuantityString(R.plurals.plays, plays, plays),
         getQuantityString(R.plurals.favorites_count, favorites, favorites),
+        getQuantityString(R.plurals.playlists_count, playlists, playlists),
     )
 
 /** Also shows how it went. */
@@ -48,7 +49,11 @@ fun BackUpButton() {
                         val backup = app.backups.write(output)
                         resources.getString(
                             R.string.backed_up,
-                            *resources.amounts(backup.plays.size, backup.favorites.size),
+                            *resources.amounts(
+                                backup.playCount,
+                                backup.favorites.size,
+                                backup.playlists.size,
+                            ),
                         )
                     } catch (_: IOException) {
                         resources.getString(R.string.back_up_failed)
@@ -81,12 +86,12 @@ fun RestoreButton() {
                                 ?: throw FileNotFoundException()
                         val (new, settings) = app.backups.restore(input)
                         changes = app.settings.changesTo(settings)
-                        if (new.plays + new.favorites == 0) {
+                        if (new.plays + new.favorites + new.playlists == 0) {
                             resources.getString(R.string.restored_nothing)
                         } else {
                             resources.getString(
                                 R.string.restored,
-                                *resources.amounts(new.plays, new.favorites),
+                                *resources.amounts(new.plays, new.favorites, new.playlists),
                             )
                         }
                     } catch (_: NewerBackupException) {

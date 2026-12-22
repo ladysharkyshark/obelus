@@ -77,8 +77,7 @@ them applies to the past as well, and can be undone.
 | `play_rule` | Advanced | `HalfOrThirtySeconds` | **What counts as a play.** Any start, 30 seconds or half of a shorter song, half the song or 4 minutes (like Last.fm), half the song, or nearly all of it. Listening time counts every second regardless. |
 | `forgotten_months` | Advanced | `3` | **A favorite is forgotten after.** The number of months without a play before a favorite is listed under "Forgotten". |
 
-Below these, **Back up** and **Restore a backup** save the history and the favorites to a file and
-bring them back. [backup.md](backup.md) explains what is in it.
+**Import from Musicolet** is there too. [musicolet.md](musicolet.md) explains it.
 
 ## Interruptions
 
@@ -105,8 +104,8 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 
 **Reset settings** lists every setting that isn't at its default, with what it would go back to, and
 resets the ones that stay ticked. **Back up** saves the settings together with the listening history,
-and **Restore a backup** shows how the settings in the file differ, and changes only the ones that stay
-ticked. The music folder and everything with a "–" is left out of all this. [backup.md](backup.md)
+the favorites and your playlists, and **Restore a backup** brings them back. It shows how the settings in
+the file differ, and changes only the ones that stay ticked. The music folder and everything with a "–" is left out of all this. [backup.md](backup.md)
 describes the file.
 
 ## For developers
