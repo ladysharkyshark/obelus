@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private val Context.dataStore by preferencesDataStore(name = "settings")
+val Context.dataStore by preferencesDataStore(name = "settings")
 
 private val LIBRARY_FOLDER = stringPreferencesKey("library_folder")
 private val LIBRARY_ORDER = stringPreferencesKey("library_order")

@@ -15,6 +15,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.ladysharkyshark.obelus.MainActivity
+import io.github.ladysharkyshark.obelus.gain.GainController
 import io.github.ladysharkyshark.obelus.library.ArtworkBitmapLoader
 import io.github.ladysharkyshark.obelus.obelus
 import kotlinx.coroutines.CoroutineScope
@@ -54,12 +55,14 @@ class PlaybackService : MediaSessionService() {
         // Known before the first play command, which would otherwise pause a running video.
         playAlongside = runBlocking { settings.playAlongside.first() }
 
+        val gain = GainController(runBlocking { obelus.gainPreferences.settings.first() })
         exoPlayer =
-            ExoPlayer.Builder(this)
+            ExoPlayer.Builder(this, gain.renderersFactory(this))
                 .setAudioAttributes(MUSIC, /* handleAudioFocus = */ !playAlongside)
                 .setHandleAudioBecomingNoisy(true) // Pause when headphones are unplugged.
                 .setWakeMode(C.WAKE_MODE_LOCAL)
                 .build()
+        gain.start(exoPlayer, obelus.loudnessMeter, obelus.gainPreferences, scope)
         player = QueuePlayer(exoPlayer)
         player.addListener(PlayerListener())
         player.addListener(ListeningRecorder(obelus.database, obelus.scope))

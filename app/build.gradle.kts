@@ -57,6 +57,11 @@ android {
         release { signingConfig = signingConfigs.findByName("release") }
     }
 
+    // The phone tests play the same sounds as the Rust tests.
+    sourceSets["androidTest"].assets.directories += "../crates/obelus-core/tests/audio"
+    // And they upgrade databases from older versions of the app.
+    sourceSets["androidTest"].assets.directories += "schemas"
+
     buildFeatures { compose = true }
 }
 
@@ -76,6 +81,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui.compose.material3)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.coil.compose)
@@ -87,6 +93,8 @@ dependencies {
     implementation(libs.jna) { artifact { type = "aar" } }
 
     testImplementation(libs.junit)
+
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
 }

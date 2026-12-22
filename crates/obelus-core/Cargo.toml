@@ -9,8 +9,11 @@ crate-type = ["lib", "cdylib"]
 
 [dependencies]
 chardetng.workspace = true
+ebur128.workspace = true
 encoding_rs.workspace = true
 lofty.workspace = true
+symphonia.workspace = true
+symphonia-adapter-libopus.workspace = true
 unicode-normalization.workspace = true
 uniffi.workspace = true
 walkdir.workspace = true

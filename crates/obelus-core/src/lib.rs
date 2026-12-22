@@ -1,5 +1,6 @@
 //! The platform-independent part of Obelus, called from Kotlin through UniFFI.
 
+pub mod gain;
 pub mod library;
 pub mod lyrics;
 

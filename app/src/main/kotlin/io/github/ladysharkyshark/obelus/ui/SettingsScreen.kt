@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
 import io.github.ladysharkyshark.obelus.obelus
@@ -39,6 +40,7 @@ fun SettingsScreen(open: (Screen) -> Unit, back: () -> Unit) {
         BackHeader(back, stringResource(R.string.settings))
         Column(Modifier.verticalScroll(rememberScrollState())) {
             LibrarySection(open)
+            GainSection()
             InterruptionsSection()
         }
     }

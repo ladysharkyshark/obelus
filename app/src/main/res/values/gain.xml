@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gain_title">Volume leveling (ReplayGain)</string>
+    <string name="gain_mode">Even out volume</string>
+    <string name="gain_mode_off">Off</string>
+    <string name="gain_mode_track">By track: every song is equally loud</string>
+    <string name="gain_mode_album">By album: quiet songs on an album stay quiet</string>
+    <string name="gain_mode_automatic">Automatic: by album while one plays, else by track</string>
+    <string name="gain_preamp">Preamp</string>
+    <string name="gain_decibels">%+.1f dB</string>
+    <string name="gain_clipping">Songs that get too loud</string>
+    <string name="gain_clipping_limit">Soften only the peaks</string>
+    <string name="gain_clipping_lower">Turn the whole song down</string>
+    <string name="gain_measure">Measure loudness</string>
+    <string name="gain_measure_where_needed">Opus files, and songs without gain tags</string>
+    <string name="gain_measure_everything">All songs, and ignore their tags</string>
+    <string name="gain_measure_nothing_new">Never</string>
+</resources>
