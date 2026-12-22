@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
 import android.content.ComponentName
 import android.content.Intent
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
@@ -17,7 +18,6 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.core.app.ActivityScenario
-import androidx.test.espresso.Espresso
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ladysharkyshark.obelus.MainActivity
 import io.github.ladysharkyshark.obelus.R
@@ -35,6 +35,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 
@@ -149,7 +150,10 @@ abstract class AppTest {
             compose.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
         }
 
-    protected fun pressBack() = Espresso.pressBack()
+    /** Android's own Back, which arrives a moment later. */
+    protected fun pressBack() {
+        assertTrue(instrumentation.uiAutomation.performGlobalAction(GLOBAL_ACTION_BACK))
+    }
 
     /** Leaves for another app and comes back. */
     protected fun switchAppAndBack() {
