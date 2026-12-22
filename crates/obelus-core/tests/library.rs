@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use lofty::TextEncoding;
 use lofty::config::WriteOptions;
@@ -458,6 +459,75 @@ fn reports_undecodable_text() {
     );
 }
 
+/// Texts over 2 MB can't be read from Android's database any more, and long lists fill the memory.
+#[test]
+fn shortens_endless_tags() {
+    let files = Files::new();
+    let title = "†".repeat(5000);
+    let numbers: Vec<_> = (0..500).map(|n| n.to_string()).collect();
+    let ids = "x ".repeat(5000);
+    let mut tags = vec![("TITLE", &title[..]), ("MUSICBRAINZ_ARTISTID", &ids)];
+    tags.extend(numbers.iter().map(|n| ("ARTISTS", &n[..])));
+    let song = files.add_vorbis("A/(2001) B/01 - C.opus", OPUS, &tags);
+
+    let library = files.scan();
+    let track = only_track(&library);
+    assert_eq!(track.title, "†".repeat(1000));
+    assert_eq!(track.artist.artists.len(), 50);
+    for field in ["title", "artist", "artist ID"] {
+        has(&library, Problem::TooLong(field));
+    }
+    assert!(library.issues.len() < 100, "{}", library.issues.len());
+
+    let stored = stored_tags(&song).unwrap();
+    assert_eq!(stored[0].fields[0].value, title);
+    let long = "x".repeat(50_000);
+    let song = files.add_vorbis("long.opus", OPUS, &[("LYRICS", &long)]);
+    let stored = stored_tags(&song).unwrap();
+    assert_eq!(stored[0].fields[0].value.chars().count(), 20_001);
+}
+
+#[test]
+fn ignores_impossible_durations() {
+    // One sample per second, in the header, and very many of them, on the last page.
+    let mut audio = VORBIS.to_vec();
+    audio[40..44].copy_from_slice(&1_u32.to_le_bytes());
+    let last = audio.windows(4).rposition(|w| w == b"OggS").unwrap();
+    audio[last + 6..last + 14].copy_from_slice(&18_000_000_000_000_000_u64.to_le_bytes());
+    let files = Files::new();
+    files.add("A/(2001) B/01 - C.ogg", &audio);
+
+    let library = files.scan();
+    assert_eq!(only_track(&library).duration, Duration::ZERO);
+    let unbelievable = |problem: &&Problem| matches!(problem, Problem::InvalidValue { field, .. } if *field == "duration");
+    assert!(problems(&library).iter().any(unbelievable));
+}
+
+/// Unpacking them could take any amount of memory, so the library for tags is built without that.
+#[test]
+fn leaves_compressed_frames_alone() {
+    let size = |n: usize| [21, 14, 7, 0].map(|shift| (n >> shift & 127) as u8);
+    let compressed = b"x\x01\x01\x07\x00\xf8\xffx\x00hello\x09v\x02\x8d"; // "x\0hello"
+    let mut frames = b"TIT2\0\0\0\x02\0\0\x03C".to_vec();
+    frames.extend(b"PRIV");
+    frames.extend(size(compressed.len() + 4));
+    frames.extend([0, 0b1001]); // Compressed, and with its size before it.
+    frames.extend(size(7));
+    frames.extend(compressed);
+    let mut song = b"ID3\x04\0\0".to_vec();
+    song.extend(size(frames.len()));
+    song.extend(frames);
+    song.extend(MP3);
+    let files = Files::new();
+    files.add("A/(2001) B/01 - Song.mp3", &song);
+
+    let library = files.scan();
+    // From the path, because Lofty then gives up on the whole tag.
+    assert_eq!(only_track(&library).title, "Song");
+    let unreadable = |problem: &&Problem| matches!(problem, Problem::UnreadableTags(_));
+    assert!(problems(&library).iter().any(unreadable));
+}
+
 #[test]
 fn compares_the_tracks_of_an_album() {
     let files = Files::new();
@@ -622,6 +692,7 @@ fn reads_text_files_in_any_encoding() {
         (&utf16, "宇多田"),
         (b"d\xe9j\xe0 vu", "déjà vu"),
     ] {
-        assert_eq!(read_text(&files.add("a.lrc", bytes)).unwrap(), expected);
+        let file = files.add("a.lrc", bytes);
+        assert_eq!(read_text(&file, 1000).unwrap(), expected);
     }
 }

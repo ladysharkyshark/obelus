@@ -1,7 +1,8 @@
 //! Finds and undoes text that was decoded with the wrong character encoding before it reached us,
 //! either by the program that wrote the tag or because an ID3 frame lies about its encoding.
 
-use std::io;
+use std::fs::File;
+use std::io::{self, Read};
 use std::path::Path;
 
 use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
@@ -24,9 +25,12 @@ pub(super) enum Text {
     },
 }
 
-/// Reads a text file in whatever encoding it seems to have.
-pub fn read(path: &Path) -> io::Result<String> {
-    let bytes = std::fs::read(path)?;
+/// Reads a text file in whatever encoding it seems to have, but not more than `limit` bytes.
+pub fn read(path: &Path, limit: usize) -> io::Result<String> {
+    let mut bytes = Vec::new();
+    File::open(path)?
+        .take(limit as u64)
+        .read_to_end(&mut bytes)?;
     let encoding = if let Some((encoding, _)) = Encoding::for_bom(&bytes) {
         encoding
     } else {
@@ -35,6 +39,12 @@ pub fn read(path: &Path) -> io::Result<String> {
         detector.guess(None, Utf8Detection::Allow)
     };
     Ok(encoding.decode(&bytes).0.into_owned())
+}
+
+/// The first `limit` characters.
+pub(crate) fn cut(text: &str, limit: usize) -> &str {
+    let end = text.char_indices().nth(limit);
+    end.map_or(text, |(end, _)| &text[..end])
 }
 
 pub(super) fn check(text: &str) -> Text {
