@@ -32,14 +32,9 @@ interface LibraryDao {
     @Query("SELECT * FROM AlbumArtist ORDER BY albumFolder, position")
     fun albumArtists(): Flow<List<AlbumArtist>>
 
-    /** What songs call those artists of joint albums that the albums don't name. */
-    @Query(
-        """
-        SELECT `key`, MIN(name) AS name FROM SongArtist
-        WHERE `key` IN (SELECT `key` FROM AlbumArtist WHERE name IS NULL) GROUP BY `key`
-        """
-    )
-    fun namesOfAlbumArtists(): Flow<List<ArtistName>>
+    /** Everyone who performs on any song, in every spelling. */
+    @Query("SELECT DISTINCT `key`, name FROM SongArtist ORDER BY name")
+    fun songArtists(): Flow<List<ArtistName>>
 
     @Query("SELECT * FROM Song WHERE path = :path") fun song(path: String): Flow<Song?>
 
@@ -65,20 +60,20 @@ interface LibraryDao {
     @Query("SELECT `key`, name FROM SongArtist WHERE songPath = :path ORDER BY rowid")
     fun artistsOfSong(path: String): Flow<List<ArtistName>>
 
-    @Query("SELECT name FROM SongArtist WHERE `key` = :key LIMIT 1")
-    fun nameOfArtist(key: String): Flow<String?>
+    @Query("SELECT name FROM SongArtist WHERE `key` IN (:keys) LIMIT 1")
+    fun nameOfArtist(keys: List<String>): Flow<String?>
 
-    /** Songs that [artistKey] performs on, except for those on [ownAlbums]. */
+    /** Songs that the artist with these [keys] performs on, except for those on [ownAlbums]. */
     @Query(
         """
         SELECT Song.* FROM Song
-        JOIN SongArtist ON SongArtist.songPath = Song.path AND SongArtist.key = :artistKey
         JOIN Album ON Album.folder = Song.albumFolder
-        WHERE Song.albumFolder NOT IN (:ownAlbums)
+        WHERE Song.path IN (SELECT songPath FROM SongArtist WHERE `key` IN (:keys))
+            AND Song.albumFolder NOT IN (:ownAlbums)
         ORDER BY Album.date DESC, Song.albumFolder, Song.disc, Song.track
         """
     )
-    fun appearances(artistKey: String, ownAlbums: List<String>): Flow<List<Song>>
+    fun appearances(keys: List<String>, ownAlbums: List<String>): Flow<List<Song>>
 
     /** Every spelling of every genre, with the albums that use it. */
     @Query(

@@ -48,6 +48,10 @@ generated music, because this repository is public.
 
 They reset the settings and queue of the debug app, and leave the release app alone.
 
+`test.sh` stops the emulator when it's done, unless it was already running. To keep it for several
+runs, start it first with `./emulator.sh --headless --only-start`, and stop it afterwards with
+`adb -s emulator-5580 emu kill`.
+
 To run some of them:
 
 ```sh
