@@ -6,7 +6,8 @@ The genres page sorts related genres into families, such as shoegaze and post-ro
 decides about a genre, in this order:
 
 1. **Your choice.** Open the genre, and pick a family from the menu in the corner. It can also be a
-   family of its own. Choices are kept in the table `GenreChoice`.
+   family of its own. Choices are kept in the table `GenreChoice`, and are part of
+   [backups](backup.md).
 2. **The list** in [`genres.txt`](../crates/obelus-core/src/library/genres.txt), which knows more than
    a thousand genres. Case, spaces and punctuation don't matter.
 3. **The end of the name.** "Norwegian Black Metal" isn't in the list, but "Black Metal" is.

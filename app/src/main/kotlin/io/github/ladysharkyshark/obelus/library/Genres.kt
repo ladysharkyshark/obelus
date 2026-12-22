@@ -5,6 +5,7 @@ import androidx.room3.Dao
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Transaction
@@ -130,6 +131,10 @@ interface GenreDao {
     @Insert suspend fun insertGenres(genres: List<FoundGenre>)
 
     @Query("SELECT * FROM GenreChoice") fun choices(): Flow<List<GenreChoice>>
+
+    /** Leaves out genres that already have a choice, and returns -1 for those. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addChoices(choices: List<GenreChoice>): List<Long>
 
     @Upsert suspend fun choose(choice: GenreChoice)
 
