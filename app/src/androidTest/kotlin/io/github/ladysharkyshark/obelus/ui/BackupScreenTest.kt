@@ -13,7 +13,6 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ladysharkyshark.obelus.CoverTap
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Song
@@ -30,7 +29,6 @@ import org.junit.runner.RunWith
 /** Backing up and restoring from the settings. */
 @RunWith(AndroidJUnit4::class)
 class BackupScreenTest : AppTest() {
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val file = File(app.cacheDir, "backup-test.json.gz")
 
     /** Android's file picker is another app. This answers in its place. */
