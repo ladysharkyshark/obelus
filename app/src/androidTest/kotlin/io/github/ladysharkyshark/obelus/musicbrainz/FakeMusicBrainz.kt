@@ -21,7 +21,8 @@ class FakeMusicBrainz(
 
     class Request(val entity: String, val query: String, val userAgent: String?, val time: Long)
 
-    private val socket = ServerSocket(0, 10, InetAddress.getLoopbackAddress())
+    // Android's own name for the loopback address is the IPv6 one.
+    private val socket = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
     val url = "http://127.0.0.1:${socket.localPort}"
     val requests = CopyOnWriteArrayList<Request>()
 

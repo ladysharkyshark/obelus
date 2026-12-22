@@ -78,7 +78,8 @@ class GenresTest : AppTest() {
         waitForText(string(R.string.all_genres_sorted))
         assertEquals("metal", runBlocking { dao.choices().first().single().familyKey })
 
-        pressBack()
+        // Android's own Back could still go to the sheet, which is just closing.
+        tap(R.string.back)
         waitForText("Misc 1")
     }
 
