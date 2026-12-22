@@ -1,0 +1,242 @@
+package io.github.ladysharkyshark.obelus.library
+
+import androidx.room3.Dao
+import androidx.room3.Embedded
+import androidx.room3.Insert
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Upsert
+import kotlinx.coroutines.flow.Flow
+
+/** An album as read by the scanner, ready to be stored. */
+data class ScannedAlbum(
+    val album: Album,
+    val songs: List<Song>,
+    val artists: List<SongArtist>,
+    val genres: List<SongGenre>,
+    val findings: List<ScanFinding>,
+)
+
+data class KnownAlbum(val folder: String, val fingerprint: Long, val addedAt: Long)
+
+data class GenreAlbum(val key: String, val name: String, val albumFolder: String, val songs: Int)
+
+@Dao
+interface LibraryDao {
+    @Query("SELECT * FROM Album WHERE songCount > 0") fun albums(): Flow<List<Album>>
+
+    @Query("SELECT * FROM Song WHERE path = :path") fun song(path: String): Flow<Song?>
+
+    @Query("SELECT * FROM Song WHERE path = :path") suspend fun findSong(path: String): Song?
+
+    @Query("SELECT * FROM Song WHERE path IN (:paths)")
+    suspend fun findSongs(paths: List<String>): List<Song>
+
+    @Query("SELECT * FROM Song WHERE albumFolder = :folder ORDER BY disc, track, path")
+    fun songsOfAlbum(folder: String): Flow<List<Song>>
+
+    @Query("SELECT * FROM Song WHERE albumFolder IN (:folders) ORDER BY disc, track, path")
+    suspend fun songsOfAlbums(folders: List<String>): List<Song>
+
+    /** Songs that [artistKey] performs on, but that are credited to another album artist. */
+    @Query(
+        """
+        SELECT Song.* FROM Song
+        JOIN SongArtist ON SongArtist.songPath = Song.path AND SongArtist.key = :artistKey
+        JOIN Album ON Album.folder = Song.albumFolder
+        WHERE Album.artistKey != :artistKey
+        ORDER BY Album.date DESC, Song.albumFolder, Song.disc, Song.track
+        """
+    )
+    fun appearances(artistKey: String): Flow<List<Song>>
+
+    /** Every spelling of every genre, with the albums that use it. */
+    @Query(
+        """
+        SELECT SongGenre.key, SongGenre.name, Song.albumFolder, COUNT(*) AS songs FROM SongGenre
+        JOIN Song ON Song.path = SongGenre.songPath
+        GROUP BY SongGenre.key, SongGenre.name, Song.albumFolder
+        """
+    )
+    fun genres(): Flow<List<GenreAlbum>>
+
+    @Query(
+        """
+        SELECT Song.* FROM Song
+        JOIN SongGenre ON SongGenre.songPath = Song.path AND SongGenre.key = :genreKey
+        ORDER BY Song.albumFolder, Song.disc, Song.track
+        """
+    )
+    suspend fun songsOfGenre(genreKey: String): List<Song>
+
+    @Query(
+        """
+        SELECT SongGenre.name FROM SongGenre JOIN Song ON Song.path = SongGenre.songPath
+        WHERE Song.albumFolder = :folder GROUP BY SongGenre.key ORDER BY COUNT(*) DESC, MIN(SongGenre.rowid)
+        """
+    )
+    fun genresOfAlbum(folder: String): Flow<List<String>>
+
+    @Query(
+        """
+        SELECT Song.path, Song.title, Song.album,
+            Song.artist || ' ' || Song.albumArtist || ' ' || Album.artistSort || ' ' || IFNULL(
+                (SELECT GROUP_CONCAT(name, ' ') FROM SongArtist WHERE songPath = Song.path), ''
+            ) AS people
+        FROM Song JOIN Album ON Album.folder = Song.albumFolder
+        ORDER BY Song.title COLLATE NOCASE, Song.path
+        """
+    )
+    fun searchable(): Flow<List<SearchableSong>>
+
+    @Query("SELECT * FROM ScanFinding ORDER BY rank, detail, path")
+    fun findings(): Flow<List<ScanFinding>>
+
+    @Query("SELECT folder, fingerprint, addedAt FROM Album")
+    suspend fun knownAlbums(): List<KnownAlbum>
+
+    @Transaction
+    suspend fun store(albums: List<ScannedAlbum>) {
+        deleteAlbums(albums.map { it.album.folder })
+        insertAlbums(albums.map { it.album })
+        insertSongs(albums.flatMap { it.songs })
+        insertArtists(albums.flatMap { it.artists })
+        insertGenres(albums.flatMap { it.genres })
+        insertFindings(albums.flatMap { it.findings })
+    }
+
+    /** Replaces what was found outside of any album. */
+    @Transaction
+    suspend fun replaceLooseFindings(findings: List<ScanFinding>) {
+        deleteLooseFindings()
+        insertFindings(findings)
+    }
+
+    // Also deletes the songs of the albums, and everything that belongs to those.
+    @Query("DELETE FROM Album WHERE folder IN (:folders)")
+    suspend fun deleteAlbums(folders: List<String>)
+
+    @Query("DELETE FROM ScanFinding WHERE albumFolder IS NULL") suspend fun deleteLooseFindings()
+
+    @Insert suspend fun insertAlbums(albums: List<Album>)
+
+    @Insert suspend fun insertSongs(songs: List<Song>)
+
+    @Insert suspend fun insertArtists(artists: List<SongArtist>)
+
+    @Insert suspend fun insertGenres(genres: List<SongGenre>)
+
+    @Insert suspend fun insertFindings(findings: List<ScanFinding>)
+}
+
+data class PlayedSong(@Embedded val song: Song, val plays: Int)
+
+/** What was listened to, and for how long. [key] and [artwork] identify and picture it. */
+data class ListeningTime(
+    val key: String,
+    val name: String,
+    val artwork: String?,
+    val listenedMs: Long,
+)
+
+/** The day is written "2026-12-21", in the phone's time zone. */
+data class DayTotal(val day: String, val listenedMs: Long)
+
+/** Listening to half a song or to thirty seconds of it counts as having played it. */
+private const val COUNTS = "(listenedMs >= 30000 OR listenedMs * 2 >= durationMs)"
+
+/** One row per song key. The same track can exist twice, for example as FLAC and as Opus. */
+private const val SONG_BY_KEY = "(SELECT *, MIN(path) FROM Song GROUP BY key)"
+
+@Dao
+interface ListeningDao {
+    @Query(
+        "SELECT song.* FROM $SONG_BY_KEY AS song JOIN Favorite ON songKey = key ORDER BY addedAt DESC"
+    )
+    fun favorites(): Flow<List<Song>>
+
+    @Query("SELECT EXISTS (SELECT * FROM Favorite WHERE songKey = :songKey)")
+    fun isFavorite(songKey: String): Flow<Boolean>
+
+    @Upsert suspend fun addFavorite(favorite: Favorite)
+
+    @Query("DELETE FROM Favorite WHERE songKey = :songKey")
+    suspend fun removeFavorite(songKey: String)
+
+    @Insert suspend fun startPlay(play: Play): Long
+
+    @Query("UPDATE Play SET listenedMs = MAX(listenedMs, :listenedMs) WHERE id = :id")
+    suspend fun updatePlay(id: Long, listenedMs: Long)
+
+    @Query(
+        """
+        SELECT song.*, COUNT(*) AS plays FROM Play
+        JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
+        JOIN Album ON Album.folder = song.albumFolder
+        WHERE Album.artistKey = :artistKey
+            AND (Play.listenedMs >= 30000 OR Play.listenedMs * 2 >= Play.durationMs)
+        GROUP BY song.key ORDER BY plays DESC, MAX(Play.startedAt) DESC LIMIT :limit
+        """
+    )
+    fun mostPlayed(artistKey: String, limit: Int): Flow<List<PlayedSong>>
+
+    @Query(
+        """
+        SELECT date(startedAt / 1000, 'unixepoch', 'localtime') AS day,
+            SUM(listenedMs) AS listenedMs
+        FROM Play WHERE startedAt >= :since GROUP BY day ORDER BY day
+        """
+    )
+    fun timePerDay(since: Long): Flow<List<DayTotal>>
+
+    @Query("SELECT COUNT(*) FROM Play WHERE startedAt >= :since AND $COUNTS")
+    fun playCount(since: Long): Flow<Int>
+
+    @Query(
+        """
+        SELECT Album.artistKey AS `key`, Album.artist AS name, MIN(Album.artwork) AS artwork,
+            SUM(Play.listenedMs) AS listenedMs
+        FROM Play
+        JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
+        JOIN Album ON Album.folder = song.albumFolder
+        WHERE Play.startedAt >= :since
+        GROUP BY Album.artistKey HAVING SUM(Play.listenedMs) > 0
+        ORDER BY SUM(Play.listenedMs) DESC LIMIT :limit
+        """
+    )
+    fun topArtists(since: Long, limit: Int): Flow<List<ListeningTime>>
+
+    /** A song with several genres counts in full for each of them. */
+    @Query(
+        """
+        SELECT SongGenre.key, SongGenre.name, NULL AS artwork, SUM(Play.listenedMs) AS listenedMs
+        FROM Play
+        JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
+        JOIN SongGenre ON SongGenre.songPath = song.path
+        WHERE Play.startedAt >= :since
+        GROUP BY SongGenre.key HAVING SUM(Play.listenedMs) > 0
+        ORDER BY SUM(Play.listenedMs) DESC LIMIT :limit
+        """
+    )
+    fun topGenres(since: Long, limit: Int): Flow<List<ListeningTime>>
+}
+
+@Dao
+interface QueueDao {
+    @Query("SELECT songPath FROM QueueItem WHERE original = :original ORDER BY position")
+    suspend fun songs(original: Boolean): List<String>
+
+    @Query("SELECT * FROM QueueState") suspend fun state(): QueueState?
+
+    @Transaction
+    suspend fun saveSongs(songs: List<QueueItem>) {
+        clear()
+        insert(songs)
+    }
+
+    @Upsert suspend fun saveState(state: QueueState)
+
+    @Query("DELETE FROM QueueItem") suspend fun clear()
+
+    @Insert suspend fun insert(songs: List<QueueItem>)
+}

@@ -8,17 +8,22 @@ use std::str::FromStr;
 use lofty::config::{ParseOptions, ParsingMode};
 use lofty::error::FileParseError;
 use lofty::file::{AudioFile, FileType, TaggedFile, TaggedFileExt};
+use lofty::picture::PictureType;
 use lofty::probe::Probe;
 use lofty::tag::{ItemKey, Tag, TagType};
+use unicode_normalization::UnicodeNormalization;
 
 use super::text::{self, Text};
-use super::{Credit, Format, Gain, MusicBrainz, Place, Problem, Track};
+use super::{Credit, Format, Gain, Genre, MusicBrainz, Place, Problem, SongFile, Track};
+
+const LYRICS: [ItemKey; 2] = [ItemKey::Lyrics, ItemKey::UnsyncLyrics];
 
 pub(super) fn read(
-    path: &Path,
+    song: &SongFile,
     place: &Place<'_>,
     problems: &mut Vec<Problem>,
 ) -> Result<Track, Problem> {
+    let path = &song.path;
     let unreadable = |error: &dyn std::error::Error| Problem::Unreadable(describe(error));
 
     let mut file = BufReader::new(File::open(path).map_err(|e| unreadable(&e))?);
@@ -104,28 +109,45 @@ pub(super) fn read(
         artist.names.clone_from(&album_artist.names);
     }
 
-    let title = fields.text_or("title", ItemKey::TrackTitle, place.title);
-    let album = fields.text_or("album", ItemKey::AlbumTitle, place.album);
+    let title = fields.text("title", ItemKey::TrackTitle);
+    if let Some(title) = &title
+        && !alike(title, place.name)
+    {
+        fields.compare("title", title, place.title);
+    }
+    let title = title.unwrap_or_else(|| {
+        fields.missing("title");
+        place.title.to_owned()
+    });
+    let album = fields.text("album", ItemKey::AlbumTitle);
+    if let Some(album) = &album {
+        fields.compare("album", album, place.album);
+    }
+    let album = album.unwrap_or_else(|| {
+        fields.missing("album");
+        place.album.to_owned()
+    });
     let original_date = fields.text("original date", ItemKey::OriginalReleaseDate);
     let date = [ItemKey::RecordingDate, ItemKey::Year, ItemKey::ReleaseDate]
         .into_iter()
         .find_map(|key| fields.text("date", key));
-    if let Some(date) = &date
-        && ![Some(date), original_date.as_ref()]
-            .into_iter()
-            .flatten()
-            .any(|d| d.starts_with(place.year))
+    if let (Some(date), Some(year)) = (&date, place.year)
+        && !original_date.as_ref().is_some_and(|d| d.starts_with(year))
     {
-        fields.compare("year", date, place.year);
+        fields.compare("year", date, year);
     }
     let date = date.unwrap_or_else(|| {
         fields.missing("date");
-        place.year.to_owned()
+        place.year.unwrap_or_default().to_owned()
     });
 
-    let track = fields.number("track number", ItemKey::TrackNumber, Some(place.track));
+    let track = fields.number("track number", ItemKey::TrackNumber, place.track);
+    if track.is_none() {
+        fields.missing("track number");
+    }
+    // Most albums have one disc, so nobody misses its number.
     let disc = fields.number("disc number", ItemKey::DiscNumber, place.disc);
-    let genres = fields.texts("genre", ItemKey::Genre);
+    let genres = Genre::split(&fields.texts("genre", ItemKey::Genre));
     if genres.is_empty() {
         fields.missing("genre");
     }
@@ -138,29 +160,22 @@ pub(super) fn read(
         r128_track: fields.parse("R128 track gain", ItemKey::R128TrackGain),
         r128_album: fields.parse("R128 album gain", ItemKey::R128AlbumGain),
     };
-    // Opus files get measured whatever their tags say.
-    if format != Format::Opus {
-        if gain.track.is_none() {
-            fields.missing("track gain");
-        }
-        if gain.album.is_none() {
-            fields.missing("album gain");
-        }
-    }
-
     let musicbrainz = MusicBrainz {
         recording: fields.id("recording ID", ItemKey::MusicBrainzRecordingId),
         release_track: fields.id("release track ID", ItemKey::MusicBrainzTrackId),
         release: fields.id("release ID", ItemKey::MusicBrainzReleaseId),
         release_group: fields.id("release group ID", ItemKey::MusicBrainzReleaseGroupId),
     };
-    let embedded_picture = tag.picture_count() > 0;
-    if !embedded_picture {
-        fields.problems.push(Problem::NoEmbeddedPicture);
+    // Favorites and history refer to this one. The artist's keeps their albums together.
+    if musicbrainz.release_track.is_none() {
+        fields.missing("MusicBrainz release track ID");
+    }
+    if album_artist.musicbrainz_ids.is_empty() {
+        fields.missing("MusicBrainz album artist ID");
     }
 
     Ok(Track {
-        path: path.to_owned(),
+        file: song.clone(),
         format,
         duration: parsed.properties().duration(),
         title,
@@ -169,18 +184,16 @@ pub(super) fn read(
         album,
         date,
         original_date,
-        track: track.unwrap_or(place.track),
+        track: track.or(place.track).unwrap_or_default(),
         disc: disc.or(place.disc).unwrap_or(1),
         genres,
         gain,
         musicbrainz,
-        embedded_picture,
-        embedded_lyrics: [ItemKey::Lyrics, ItemKey::UnsyncLyrics]
+        embedded_picture: tag.picture_count() > 0,
+        embedded_lyrics: LYRICS
             .into_iter()
             .flat_map(|key| tag.get_strings(key))
             .any(|lyrics| !lyrics.trim().is_empty()),
-        cover: None,
-        lyrics: None,
     })
 }
 
@@ -232,16 +245,6 @@ impl Fields<'_> {
         self.texts(field, key).into_iter().next()
     }
 
-    fn text_or(&mut self, field: &'static str, key: ItemKey, from_path: &str) -> String {
-        if let Some(value) = self.text(field, key) {
-            self.compare(field, &value, from_path);
-            value
-        } else {
-            self.missing(field);
-            from_path.to_owned()
-        }
-    }
-
     fn credit(&mut self, field: &'static str, [name, sort, artists, id]: [ItemKey; 4]) -> Credit {
         let id_field = if name == ItemKey::AlbumArtist {
             "album artist ID"
@@ -267,14 +270,14 @@ impl Fields<'_> {
 
     fn number(&mut self, field: &'static str, key: ItemKey, path: Option<u32>) -> Option<u32> {
         let number = self.parse::<u32>(field, key);
-        match (number, path) {
-            (Some(tag), Some(path)) if tag != path => self.problems.push(Problem::PathMismatch {
+        if let (Some(tag), Some(path)) = (number, path)
+            && tag != path
+        {
+            self.problems.push(Problem::PathMismatch {
                 field,
                 tag: tag.to_string(),
                 path: path.to_string(),
-            }),
-            (None, _) => self.missing(field),
-            _ => {}
+            });
         }
         number
     }
@@ -312,28 +315,35 @@ impl Fields<'_> {
                 }
             }
         }
-        if ids.is_empty() {
-            self.missing(field);
-        }
         ids
     }
 
-    /// File names cannot hold every character, so only letters and digits have to match. Names
-    /// without any, like "†††", have to match exactly.
     fn compare(&mut self, field: &'static str, tag: &str, path: &str) {
-        let letters = |text: &str| -> String {
-            text.chars()
-                .filter(|c| c.is_alphanumeric())
-                .flat_map(char::to_lowercase)
-                .collect()
-        };
-        let (tag_letters, path_letters) = (letters(tag), letters(path));
-        if tag_letters != path_letters || (tag_letters.is_empty() && tag != path) {
+        if !alike(tag, path) {
             let (tag, path) = (tag.to_owned(), path.to_owned());
             self.problems
                 .push(Problem::PathMismatch { field, tag, path });
         }
     }
+}
+
+/// Whether a path could have been made from this tag. File names cannot hold every character, and
+/// are often shortened, so one only has to contain the letters and digits of the other.
+fn alike(tag: &str, path: &str) -> bool {
+    let letters = |text: &str| -> String {
+        // Decomposed, accents are separate and drop out.
+        text.replace('&', "and")
+            .nfkd()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(char::to_lowercase)
+            .collect()
+    };
+    let (tag, path) = (letters(tag), letters(path));
+    // "†††" and "Crosses" have nothing in common, but "___" can stand for "???".
+    if tag.is_empty() || path.is_empty() {
+        return tag == path;
+    }
+    tag.contains(&path) || path.contains(&tag)
 }
 
 /// The error with its causes, which is where Lofty keeps the useful part.
@@ -345,4 +355,46 @@ fn describe(error: &dyn std::error::Error) -> String {
         source = error.source();
     }
     description
+}
+
+/// The front cover, or else the first picture there is.
+pub fn embedded_picture(song: &Path) -> Result<Option<Vec<u8>>, String> {
+    let tag = read_tag(song, ParseOptions::new())?;
+    Ok(tag.and_then(|tag| {
+        let front = tag.get_picture_type(PictureType::CoverFront);
+        front
+            .or_else(|| tag.pictures().first())
+            .map(|picture| picture.data().to_vec())
+    }))
+}
+
+pub fn embedded_lyrics(song: &Path) -> Result<Vec<String>, String> {
+    let tag = read_tag(song, ParseOptions::new().read_cover_art(false))?;
+    Ok(tag.map_or_else(Vec::new, |tag| {
+        let texts = LYRICS.into_iter().flat_map(|key| tag.get_strings(key));
+        texts.map(repair).collect()
+    }))
+}
+
+fn read_tag(song: &Path, mut options: ParseOptions) -> Result<Option<Tag>, String> {
+    options.read_properties(false);
+    let probe = || -> Result<TaggedFile, Box<dyn std::error::Error>> {
+        let file = BufReader::new(File::open(song)?);
+        Ok(Probe::new(file)
+            .guess_file_type()?
+            .options(options)
+            .read()?)
+    };
+    let mut file = probe().map_err(|error| describe(&*error))?;
+    let kind = file.primary_tag().or_else(|| file.first_tag());
+    let kind = kind.map(Tag::tag_type);
+    Ok(kind.and_then(|kind| file.remove(kind)))
+}
+
+/// The text, with its encoding repaired where that is safe.
+fn repair(text: &str) -> String {
+    match text::check(text) {
+        Text::Repaired { text, .. } => text,
+        Text::Fine | Text::Suspicious { .. } => text.to_owned(),
+    }
 }

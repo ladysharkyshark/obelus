@@ -1,0 +1,57 @@
+package io.github.ladysharkyshark.obelus
+
+import android.app.Application
+import android.content.Context
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import io.github.ladysharkyshark.obelus.library.Album
+import io.github.ladysharkyshark.obelus.library.Genre
+import io.github.ladysharkyshark.obelus.library.LibraryDatabase
+import io.github.ladysharkyshark.obelus.library.LibraryScanner
+import io.github.ladysharkyshark.obelus.library.artworkLoader
+import io.github.ladysharkyshark.obelus.library.genres
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+
+/** Holds what the interface and the playback service share. Lives as long as the process. */
+class ObelusApp : Application(), SingletonImageLoader.Factory {
+    /** For work that should outlive the screen or service that started it. */
+    val scope: CoroutineScope = MainScope()
+    val settings by lazy { Settings(this) }
+    val database by lazy { LibraryDatabase.open(this) }
+    val scanner by lazy { LibraryScanner(database.library(), scope) }
+
+    /**
+     * All albums, or null until they are loaded. Kept in memory because nearly every screen needs
+     * them, and has to be able to show them at once to keep its scroll position.
+     */
+    val albums: StateFlow<List<Album>?> by lazy {
+        database
+            .library()
+            .albums()
+            .conflate()
+            .flowOn(Dispatchers.Default)
+            .stateIn(scope, SharingStarted.Eagerly, null)
+    }
+
+    /** All genres with their albums, or null until they are loaded. */
+    val genres: StateFlow<List<Genre>?> by lazy {
+        combine(database.library().genres().conflate(), albums.filterNotNull(), ::genres)
+            .flowOn(Dispatchers.Default)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds), null)
+    }
+
+    override fun newImageLoader(context: Context): ImageLoader = artworkLoader(context)
+}
+
+val Context.obelus: ObelusApp
+    get() = applicationContext as ObelusApp

@@ -12,6 +12,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ladysharkyshark.obelus.playback.PlaybackService
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -89,13 +90,6 @@ class PlaybackTest {
         assertEquals("Test Artist", metadata.artist.toString())
         assertEquals("†††", metadata.albumArtist.toString())
         assertNotNull(metadata.artworkData)
-    }
-
-    @Test
-    fun usesFileNameWithoutTags() = runBlocking {
-        play("untagged.ogg")
-        eventually("title is the file name") { player.mediaMetadata.title == "untagged.ogg" }
-        assertAdvancing()
     }
 
     @Test

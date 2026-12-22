@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
-use obelus_core::library::{self, Problem, Track};
+use obelus_core::library::{self, Track};
 
 /// Reads a music library, without changing it, and lists anything suspicious.
 #[derive(Parser)]
@@ -32,8 +32,11 @@ fn main() -> ExitCode {
 fn run(args: &Args) -> io::Result<()> {
     let show_progress = io::stderr().is_terminal();
     let library = library::scan(&args.library, |done, total| {
-        if show_progress && (done.is_multiple_of(50) || done == total) {
-            eprint!("\r{done}/{total}{}", if done == total { "\n" } else { "" });
+        if show_progress && (done.is_multiple_of(5) || done == total) {
+            eprint!(
+                "\r{done}/{total} albums{}",
+                if done == total { "\n" } else { "" }
+            );
         }
     })?;
 
@@ -79,7 +82,7 @@ fn report(out: &mut impl Write, args: &Args, library: &library::Library) -> io::
             _ => PathBuf::new(),
         };
         kinds
-            .entry(heading(&issue.problem))
+            .entry(issue.problem.heading())
             .or_default()
             .entry(issue.problem.to_string())
             .or_default()
@@ -95,7 +98,9 @@ fn report(out: &mut impl Write, args: &Args, library: &library::Library) -> io::
             .sum();
         writeln!(out, "{heading} ({count})")?;
         for (problem, folders) in problems {
-            writeln!(out, "    {problem}")?;
+            if !problem.is_empty() {
+                writeln!(out, "    {problem}")?;
+            }
             for (folder, paths) in folders {
                 match paths[..] {
                     [path] => writeln!(out, "        {}", relative(path))?,
@@ -122,25 +127,4 @@ fn report(out: &mut impl Write, args: &Args, library: &library::Library) -> io::
         albums.len()
     )?;
     writeln!(out, "{} things to look at", library.issues.len())
-}
-
-/// The heading for this kind of problem, after its place in the report.
-fn heading(problem: &Problem) -> (u8, &'static str) {
-    match problem {
-        Problem::Unreadable(_) => (0, "Skipped: unreadable"),
-        Problem::UnsupportedFormat => (1, "Skipped: unsupported format"),
-        Problem::OutsideLayout => (2, "Skipped: outside the folder layout"),
-        Problem::UnreadableTags(_) => (3, "Tags unreadable, using the path instead"),
-        Problem::DamagedTags(_) => (4, "Tags damaged, some fields may be lost"),
-        Problem::SuspiciousText { .. } => (5, "Text that looks wrong, left as it is"),
-        Problem::RepairedText { .. } => (6, "Text in the wrong encoding, repaired by Obelus"),
-        Problem::InvalidValue { .. } => (7, "Values that make no sense, ignored"),
-        Problem::InconsistentAlbum { .. } => (8, "Albums whose tracks disagree"),
-        Problem::DuplicateTrack { .. } => (9, "Several tracks with the same number"),
-        Problem::PathMismatch { .. } => (10, "Tags that disagree with the path, tags win"),
-        Problem::WrongExtension(_) => (11, "Misleading file extension"),
-        Problem::MissingTag(_) => (12, "Missing tags"),
-        Problem::NoCover => (13, "Albums without a cover file"),
-        Problem::NoEmbeddedPicture => (14, "Songs without an embedded picture"),
-    }
 }

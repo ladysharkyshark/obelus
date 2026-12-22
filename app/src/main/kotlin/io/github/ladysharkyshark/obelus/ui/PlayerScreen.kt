@@ -1,0 +1,376 @@
+package io.github.ladysharkyshark.obelus.ui
+
+import android.media.MediaRouter2
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
+import androidx.media3.ui.compose.material3.text.ErrorText
+import androidx.media3.ui.compose.state.rememberCurrentMediaItemState
+import androidx.media3.ui.compose.state.rememberNextButtonState
+import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
+import androidx.media3.ui.compose.state.rememberPreviousButtonState
+import androidx.media3.ui.compose.state.rememberProgressStateWithTickCount
+import androidx.media3.ui.compose.state.rememberRepeatButtonState
+import androidx.media3.ui.compose.state.rememberShuffleButtonState
+import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.library.Song
+import io.github.ladysharkyshark.obelus.obelus
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+
+private const val QUEUE_PAGE = 1
+
+/** The current song, with the queue one swipe to the left. */
+@Composable
+fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
+    val app = LocalContext.current.obelus
+    val scope = rememberCoroutineScope()
+    val pager = rememberPagerState { 2 }
+    val path = rememberCurrentPath(player)
+    val song by
+        remember(path) { path?.let { app.database.library().song(it) } ?: flowOf(null) }
+            .collectAsStateWithLifecycle(null)
+    val artwork = rememberCurrentMediaItemState(player).mediaMetadata.artworkUri?.toString()
+
+    CoverTheme(artwork) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxSize()) {
+            Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                ) {
+                    IconButton(onClick = back) {
+                        Icon(
+                            painterResource(R.drawable.ic_keyboard_arrow_down),
+                            stringResource(R.string.close_player),
+                        )
+                    }
+                    PageDots(pager.currentPage, Modifier.weight(1f))
+                    CurrentSongMenu(song, player, open)
+                }
+                HorizontalPager(pager, Modifier.weight(1f)) { page ->
+                    if (page == QUEUE_PAGE) {
+                        QueuePage(player)
+                    } else {
+                        NowPlaying(
+                            song,
+                            artwork,
+                            player,
+                            showQueue = { scope.launch { pager.animateScrollToPage(QUEUE_PAGE) } },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageDots(current: Int, modifier: Modifier = Modifier) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        modifier = modifier,
+    ) {
+        repeat(2) { page ->
+            val color = MaterialTheme.colorScheme.onSurface
+            Spacer(
+                Modifier.size(width = if (page == current) 22.dp else 8.dp, height = 8.dp)
+                    .background(if (page == current) color else color.copy(alpha = 0.4f), CircleShape)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CurrentSongMenu(song: Song?, player: Player?, open: (Screen) -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { isOpen = true }, enabled = song != null) {
+            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
+        }
+        if (song != null) SongMenu(song, player, isOpen, { isOpen = false }, open)
+    }
+}
+
+@Composable
+private fun NowPlaying(
+    song: Song?,
+    artwork: String?,
+    player: Player?,
+    showQueue: () -> Unit,
+) {
+    var wantsLyrics by rememberSaveable { mutableStateOf(false) }
+    val showLyrics = wantsLyrics && song?.hasLyrics == true
+
+    Column(
+        verticalArrangement = Arrangement.SpaceEvenly,
+        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+    ) {
+        Crossfade(showLyrics, Modifier.weight(1f, fill = false).aspectRatio(1f)) { lyrics ->
+            if (lyrics && song != null) {
+                LyricsCard(song, player)
+            } else {
+                Cover(artwork, Modifier.fillMaxSize(), corner = 28.dp)
+            }
+        }
+        Column(Modifier.padding(horizontal = 8.dp)) {
+            TitleRow(song, artwork, showCover = showLyrics, player)
+            ErrorText(player, color = MaterialTheme.colorScheme.error)
+        }
+        SeekBar(player, Modifier.padding(horizontal = 8.dp))
+        MainButtons(player)
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp),
+        ) {
+            IconToggleButton(
+                checked = showLyrics,
+                onCheckedChange = { wantsLyrics = it },
+                enabled = song?.hasLyrics == true,
+                colors =
+                    IconButtonDefaults.iconToggleButtonColors(
+                        checkedContainerColor = MaterialTheme.colorScheme.primary,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+            ) {
+                Icon(painterResource(R.drawable.ic_lyrics), stringResource(R.string.lyrics))
+            }
+            val context = LocalContext.current
+            IconButton(onClick = { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }) {
+                Icon(painterResource(R.drawable.ic_speaker), stringResource(R.string.speakers))
+            }
+            IconButton(onClick = showQueue) {
+                Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleRow(song: Song?, artwork: String?, showCover: Boolean, player: Player?) {
+    val metadata = rememberCurrentMediaItemState(player).mediaMetadata
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showCover) Cover(artwork, Modifier.size(52.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                metadata.title?.toString().orEmpty(),
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                modifier = Modifier.basicMarquee(),
+            )
+            Text(
+                metadata.artist?.toString().orEmpty(),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.basicMarquee(),
+            )
+        }
+        if (song != null) FavoriteButton(song)
+    }
+}
+
+@Composable
+private fun FavoriteButton(song: Song) {
+    val app = LocalContext.current.obelus
+    val isFavorite by rememberIsFavorite(song.key)
+    IconToggleButton(
+        checked = isFavorite,
+        onCheckedChange = { app.scope.launch { app.setFavorite(song, it) } },
+    ) {
+        Icon(
+            painterResource(
+                if (isFavorite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite
+            ),
+            stringResource(if (isFavorite) R.string.remove_favorite else R.string.add_favorite),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+/** Waves while music plays, and lies flat while it doesn't. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SeekBar(player: Player?, modifier: Modifier = Modifier) {
+    var width by remember { mutableIntStateOf(0) }
+    val progress = rememberProgressStateWithTickCount(player, totalTickCount = width)
+    val isPlaying = !rememberPlayPauseButtonState(player).showPlay
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val slider = remember { SliderState(0f) }
+    slider.value = dragged ?: progress.currentPositionProgress
+
+    Column(modifier) {
+        val label = stringResource(R.string.position)
+        Slider(
+            state = slider,
+            onValueChange = { dragged = it },
+            onValueChangeFinished = {
+                dragged?.let(progress::updateCurrentPositionProgress)
+                dragged = null
+            },
+            enabled = progress.changingProgressEnabled,
+            interactionSource = interactionSource,
+            thumb = {
+                SliderDefaults.Thumb(interactionSource, thumbSize = DpSize(4.dp, 28.dp))
+            },
+            track = {
+                LinearWavyProgressIndicator(
+                    progress = { it.value },
+                    amplitude = { if (isPlaying) 1f else 0f },
+                    gapSize = 6.dp,
+                    stopSize = 0.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            modifier =
+                Modifier.onSizeChanged { width = it.width }.semantics { contentDescription = label },
+        )
+        val duration = progress.durationMs.coerceAtLeast(0)
+        Row {
+            val style = MaterialTheme.typography.bodyMedium
+            Text(trackLength((slider.value * duration).toLong()), Modifier.weight(1f), style = style)
+            Text(trackLength(duration), style = style)
+        }
+    }
+}
+
+@Composable
+private fun MainButtons(player: Player?) {
+    val previous = rememberPreviousButtonState(player)
+    val playPause = rememberPlayPauseButtonState(player)
+    val next = rememberNextButtonState(player)
+    val repeat = rememberRepeatButtonState(player)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().height(80.dp),
+    ) {
+        ShuffleButton(player)
+        FilledTonalIconButton(
+            onClick = previous::onClick,
+            enabled = previous.isEnabled,
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.weight(1f).height(72.dp),
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_skip_previous_filled),
+                stringResource(R.string.previous),
+            )
+        }
+        FilledIconButton(
+            onClick = playPause::onClick,
+            enabled = playPause.isEnabled,
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.weight(1.5f).fillMaxHeight(),
+        ) {
+            Icon(
+                painterResource(
+                    if (playPause.showPlay) R.drawable.ic_play_arrow_filled
+                    else R.drawable.ic_pause_filled
+                ),
+                stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
+                Modifier.size(36.dp),
+            )
+        }
+        FilledTonalIconButton(
+            onClick = next::onClick,
+            enabled = next.isEnabled,
+            shape = MaterialTheme.shapes.extraLarge,
+            modifier = Modifier.weight(1f).height(72.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_skip_next_filled), stringResource(R.string.next))
+        }
+        IconToggleButton(
+            checked = repeat.repeatModeState != Player.REPEAT_MODE_OFF,
+            onCheckedChange = { repeat.onClick() },
+            enabled = repeat.isEnabled,
+            colors =
+                IconButtonDefaults.iconToggleButtonColors(
+                    checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+        ) {
+            Icon(
+                painterResource(
+                    if (repeat.repeatModeState == Player.REPEAT_MODE_ONE) R.drawable.ic_repeat_one
+                    else R.drawable.ic_repeat
+                ),
+                stringResource(R.string.repeat),
+            )
+        }
+    }
+}
+
+@Composable
+fun ShuffleButton(player: Player?) {
+    val state = rememberShuffleButtonState(player)
+    IconToggleButton(
+        checked = state.shuffleOn,
+        onCheckedChange = { state.onClick() },
+        enabled = state.isEnabled,
+        colors =
+            IconButtonDefaults.iconToggleButtonColors(
+                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+    ) {
+        Icon(painterResource(R.drawable.ic_shuffle), stringResource(R.string.shuffle))
+    }
+}

@@ -5,3 +5,4 @@
 /.kotlin
 build/
 /local.properties
+/signing-key.jks
