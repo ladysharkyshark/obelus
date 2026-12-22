@@ -20,6 +20,9 @@ use lofty::picture::Picture;
 use lofty::probe::Probe;
 use lofty::tag::ItemValue;
 
+/// In characters. Enough for lyrics, but not so much that showing it takes long.
+const MAX_LENGTH: usize = 20_000;
+
 /// All tags of one kind. A file can have several, such as an MP3 with both ID3v2 and APE.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct StoredTag {
@@ -32,7 +35,7 @@ pub struct StoredTag {
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct StoredField {
     pub name: String,
-    /// A description if it is not text: "PNG, 12345 bytes".
+    /// A description if it is not text: "PNG, 12345 bytes". Only the beginning if it is very long.
     pub value: String,
     /// The characters in the value that can't be seen, but make it different from one that looks
     /// the same: "U+00A0". Line breaks and tabs don't count.
@@ -41,7 +44,12 @@ pub struct StoredField {
 
 impl StoredField {
     fn new(name: impl Into<String>, value: impl Into<String>) -> Self {
-        let value = value.into();
+        let mut value = value.into();
+        let shown = super::cut(&value, MAX_LENGTH).len();
+        if shown < value.len() {
+            value.truncate(shown);
+            value.push('…');
+        }
         Self {
             name: name.into(),
             invisible: invisible(&value),

@@ -11,6 +11,13 @@
 
 use std::time::Duration;
 
+use crate::library::cut;
+
+/// Much more than any song has. Also of the result, where repeated lines take up space each time.
+pub(crate) const MAX_BYTES: usize = 1 << 20;
+/// In characters. Longer lines take long to draw.
+const MAX_LINE: usize = 10_000;
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Lyrics {
     /// Whether every line has a time. Otherwise none has.
@@ -45,6 +52,8 @@ fn parse(text: &str) -> Lyrics {
     let mut plain = Vec::new();
     // In milliseconds. Positive means the lyrics should appear earlier.
     let mut offset = 0_i64;
+    let mut left = MAX_BYTES;
+    let text = &text[..text.floor_char_boundary(MAX_BYTES)];
     for line in text.trim_start_matches('\u{feff}').lines() {
         let mut rest = line.trim();
         let mut times = Vec::new();
@@ -69,8 +78,15 @@ fn parse(text: &str) -> Lyrics {
         if is_header {
             continue;
         }
-        let words = without_word_times(rest);
-        synced.extend(times.into_iter().map(|time| (time, words.clone())));
+        let mut words = without_word_times(rest);
+        words.truncate(cut(&words, MAX_LINE).len());
+        for time in times {
+            if words.len() > left {
+                break;
+            }
+            left -= words.len();
+            synced.push((time, words.clone()));
+        }
         plain.push(words);
     }
 
@@ -139,14 +155,13 @@ fn without_word_times(line: &str) -> String {
     let mut words = String::new();
     let mut rest = line;
     while let Some(start) = rest.find('<') {
-        let (before, tag) = rest.split_at(start);
-        words.push_str(before);
-        match tag[1..].split_once('>') {
-            Some((time, after)) if milliseconds(time).is_some() => rest = after,
-            _ => {
-                words.push('<');
-                rest = &tag[1..];
-            }
+        words.push_str(&rest[..start]);
+        rest = &rest[start + 1..];
+        // Up to the next "<", so that a line full of them isn't searched again for each.
+        let tag = rest.split('<').next().unwrap_or_default();
+        match tag.split_once('>') {
+            Some((time, _)) if milliseconds(time).is_some() => rest = &rest[time.len() + 1..],
+            _ => words.push('<'),
         }
     }
     words.push_str(rest);
@@ -214,6 +229,25 @@ mod tests {
             "First"
         );
         assert_eq!(best(&["", "[ar:Nobody]"]), None);
+    }
+
+    #[test]
+    fn stays_small() {
+        // Each time repeats the text.
+        let text = format!("{}{}", "[0:1]".repeat(10_000), "x".repeat(5000));
+        let lines = synced(&text);
+        assert!(lines.iter().map(|(_, text)| text.len()).sum::<usize>() <= MAX_BYTES);
+        assert_eq!(lines[0].1.len(), 5000);
+
+        let long = parse(&"†".repeat(MAX_BYTES));
+        assert_eq!(long.lines[0].text.chars().count(), MAX_LINE);
+    }
+
+    /// Without the shortcut, this takes minutes.
+    #[test]
+    fn copes_with_many_angle_brackets() {
+        let text = "<".repeat(MAX_BYTES - 1) + ">";
+        assert_eq!(without_word_times(&text), text);
     }
 
     #[test]

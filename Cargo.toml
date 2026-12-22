@@ -13,7 +13,9 @@ chardetng = "1.0.0"
 clap = "4.6.10"
 ebur128 = "0.1.11"
 encoding_rs = "0.8.44"
-lofty = "0.26.0"
+# Without the default support for compressed ID3 frames, because it has no limit on their size. They are very rare. The
+# tags of such a file count as unreadable.
+lofty = { version = "0.26.0", default-features = false }
 obelus-core = { path = "crates/obelus-core" }
 realfft = "3.5.0"
 symphonia = { version = "0.6.1", default-features = false, features = ["flac", "mp3", "ogg", "vorbis"] }
