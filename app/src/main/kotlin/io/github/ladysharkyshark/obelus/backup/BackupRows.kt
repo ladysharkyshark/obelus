@@ -24,10 +24,11 @@ import kotlinx.coroutines.launch
 fun BackupRows() {
     val app = LocalContext.current.obelus
     val resources = LocalResources.current
-    fun amounts(plays: Int, favorites: Int) =
+    fun amounts(plays: Int, favorites: Int, playlists: Int) =
         arrayOf(
             resources.getQuantityString(R.plurals.plays, plays, plays),
             resources.getQuantityString(R.plurals.favorites_count, favorites, favorites),
+            resources.getQuantityString(R.plurals.playlists_count, playlists, playlists),
         )
 
     var backedUp by rememberSaveable { mutableStateOf<String?>(null) }
@@ -44,7 +45,11 @@ fun BackupRows() {
                         val backup = app.backups.write(output)
                         resources.getString(
                             R.string.backed_up,
-                            *amounts(backup.plays.size, backup.favorites.size),
+                            *amounts(
+                                backup.plays.size,
+                                backup.favorites.size,
+                                backup.playlists.size,
+                            ),
                         )
                     } catch (_: IOException) {
                         resources.getString(R.string.back_up_failed)
@@ -69,12 +74,12 @@ fun BackupRows() {
                             app.contentResolver.openInputStream(uri)
                                 ?: throw FileNotFoundException()
                         val new = app.backups.restore(input)
-                        if (new.plays + new.favorites == 0) {
+                        if (new.plays + new.favorites + new.playlists == 0) {
                             resources.getString(R.string.restored_nothing)
                         } else {
                             resources.getString(
                                 R.string.restored,
-                                *amounts(new.plays, new.favorites),
+                                *amounts(new.plays, new.favorites, new.playlists),
                             )
                         }
                     } catch (_: NewerBackupException) {
