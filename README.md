@@ -74,6 +74,11 @@ they leave out is taken from the path, which is best understood if it looks like
 
 [docs/settings.md](docs/settings.md) lists every setting with its default, and explains how to add one.
 
+## Backing up
+
+Uninstalling the app or changing phones loses the listening history, unless you save it to a file in
+the settings first. [docs/backup.md](docs/backup.md) describes the file and how to add to it.
+
 ## ReplayGain
 
 Obelus evens out the volume of songs, by track, by album, or automatically: by album while songs of
@@ -108,7 +113,7 @@ add an entry to the enum `Visualizer` in `Settings.kt`, and the compiler points 
 - `crates/obelus-scan`: the command line tool described above.
 - `crates/uniffi-bindgen`: generates the Kotlin side of those functions during the build.
 - `app`: the Android app. `app/build.gradle.kts` runs Cargo, so Gradle builds everything. Its code
-  is split into `library` (scanning, the database, artwork), `playback` (the service, the queue,
-  listening history), `gain`, `visualizer` and `ui`.
+  is split into `library` (scanning, the database, playlists, artwork), `playback` (the service, the
+  queue, listening history), `backup`, `gain`, `visualizer` and `ui`.
 - `app/schemas`: the database as of each version. Every change to the tables needs a new version and
   a migration, because listening history can't be scanned again.

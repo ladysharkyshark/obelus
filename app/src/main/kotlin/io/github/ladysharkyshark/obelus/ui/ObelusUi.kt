@@ -63,7 +63,11 @@ sealed interface Screen : NavKey {
 
     @Serializable data object Genres : Screen
 
-    @Serializable data object Favorites : Screen
+    @Serializable data object Playlists : Screen
+
+    @Serializable data class Playlist(val id: Long) : Screen
+
+    @Serializable data class Favorites(val onlyForgotten: Boolean = false) : Screen
 
     @Serializable data object Stats : Screen
 
@@ -85,7 +89,7 @@ sealed interface Screen : NavKey {
 private enum class Tab(val screen: Screen, val label: Int, val icon: Int) {
     Library(Screen.Library, R.string.library, R.drawable.ic_grid_view),
     Genres(Screen.Genres, R.string.genres, R.drawable.ic_sell),
-    Favorites(Screen.Favorites, R.string.favorites, R.drawable.ic_favorite),
+    Playlists(Screen.Playlists, R.string.playlists, R.drawable.ic_playlist_play),
     Stats(Screen.Stats, R.string.stats, R.drawable.ic_bar_chart),
 }
 
@@ -158,7 +162,9 @@ private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
                 entryProvider {
                     entry<Screen.Library> { LibraryScreen(open) }
                     entry<Screen.Genres> { GenresScreen(open) }
-                    entry<Screen.Favorites> { FavoritesScreen(player, open) }
+                    entry<Screen.Playlists> { PlaylistsScreen(player, open) }
+                    entry<Screen.Playlist> { PlaylistScreen(it.id, player, open, back) }
+                    entry<Screen.Favorites> { FavoritesScreen(it.onlyForgotten, player, open, back) }
                     entry<Screen.Stats> { StatsScreen(open) }
                     entry<Screen.Album> { AlbumScreen(it.folder, player, open, back) }
                     entry<Screen.Artist> { ArtistScreen(it.key, player, open, back) }

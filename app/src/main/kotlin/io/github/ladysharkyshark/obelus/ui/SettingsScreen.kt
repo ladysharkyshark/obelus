@@ -43,6 +43,7 @@ import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.SearchTap
 import io.github.ladysharkyshark.obelus.Setting
 import io.github.ladysharkyshark.obelus.ShortSounds
+import io.github.ladysharkyshark.obelus.backup.BackupRows
 import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
@@ -57,6 +58,7 @@ fun SettingsScreen(open: (Screen) -> Unit, back: () -> Unit) {
         BackHeader(back, stringResource(R.string.settings))
         Column(Modifier.verticalScroll(rememberScrollState())) {
             LibrarySection(open)
+            PlaylistsSection()
             PlaybackSection()
             GainSection()
             AppearanceSection()
@@ -99,6 +101,18 @@ private fun LibrarySection(open: (Screen) -> Unit) {
         SettingsChoice(R.string.joint_albums, app.settings.separateArtists, listOf(true, false)) {
             stringResource(if (it) R.string.joint_albums_each else R.string.joint_albums_together)
         }
+    }
+}
+
+@Composable
+private fun PlaylistsSection() {
+    val settings = LocalContext.current.obelus.settings
+    SettingsSection(stringResource(R.string.playlists)) {
+        SettingsSwitch(
+            R.string.playlist_repeats,
+            R.string.playlist_repeats_summary,
+            settings.playlistRepeats,
+        )
     }
 }
 
@@ -212,6 +226,7 @@ private fun HistorySection() {
         ) {
             pluralStringResource(R.plurals.months_without_play, it, it)
         }
+        BackupRows()
     }
 }
 

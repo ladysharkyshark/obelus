@@ -20,9 +20,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerScope
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -56,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -67,6 +71,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
@@ -84,6 +89,7 @@ import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.visualizer.VisualizerCard
+import kotlin.math.abs
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
@@ -159,13 +165,36 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
                 val modifier = Modifier.weight(1f)
                 when (queuePosition) {
                     QueuePosition.Below ->
-                        VerticalPager(pager, modifier, userScrollEnabled = canSwipeNow, pageContent = page)
+                        VerticalPager(
+                            pager,
+                            modifier,
+                            userScrollEnabled = canSwipeNow,
+                            pageNestedScrollConnection = quickSwipes(pager),
+                            pageContent = page,
+                        )
                     QueuePosition.Right ->
                         HorizontalPager(pager, modifier, userScrollEnabled = canSwipeNow, pageContent = page)
                     // Not read yet.
                     null -> {}
                 }
             }
+        }
+    }
+}
+
+/**
+ * Lets a quick swipe on the list in a page turn that page. By default pagers ignore the speed of
+ * such a swipe, so it has to cover half the page.
+ */
+@Composable
+private fun quickSwipes(pager: PagerState): NestedScrollConnection {
+    val default = PagerDefaults.pageNestedScrollConnection(pager, Orientation.Vertical)
+    return remember(pager, default) {
+        object : NestedScrollConnection by default {
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity) =
+                // Unless the page has moved, the speed is left over from scrolling the list.
+                if (abs(pager.currentPageOffsetFraction) > 0.001f) Velocity.Zero
+                else default.onPostFling(consumed, available)
         }
     }
 }

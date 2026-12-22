@@ -65,6 +65,8 @@ fun AlbumScreen(folder: String, player: Player?, open: (Screen) -> Unit, back: (
 @Composable
 private fun AlbumMenu(songs: List<Song>, player: Player?) {
     var isOpen by remember { mutableStateOf(false) }
+    var isAddingToPlaylist by remember { mutableStateOf(false) }
+    if (isAddingToPlaylist) AddToPlaylist({ songs }) { isAddingToPlaylist = false }
     Box {
         IconButton(onClick = { isOpen = true }) {
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
@@ -76,6 +78,7 @@ private fun AlbumMenu(songs: List<Song>, player: Player?) {
         ) {
             MenuItem(R.string.play_next, { isOpen = false }) { player?.playNext(songs) }
             MenuItem(R.string.add_to_queue, { isOpen = false }) { player?.addToQueue(songs) }
+            MenuItem(R.string.add_to_playlist, { isOpen = false }) { isAddingToPlaylist = true }
         }
     }
 }
