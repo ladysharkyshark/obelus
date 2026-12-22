@@ -1,6 +1,5 @@
 package io.github.ladysharkyshark.obelus.ui
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,10 +7,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,7 @@ import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.PlaylistOrder
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Playlist
+import io.github.ladysharkyshark.obelus.library.PlaylistDao
 import io.github.ladysharkyshark.obelus.library.PlaylistSummary
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.library.nameOrder
@@ -55,6 +58,11 @@ import io.github.ladysharkyshark.obelus.playback.shuffle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+private fun keyOf(entry: PlaylistSummary) = entry.playlist.id.toString()
+
+private suspend fun PlaylistDao.songsOf(playlists: List<PlaylistSummary>): List<Song> =
+    playlists.flatMap { entries(it.playlist.id).first() }.mapNotNull { it.song }
 
 /** The automatic playlists, and below them those made by hand. */
 @Composable
@@ -69,25 +77,43 @@ fun PlaylistsScreen(player: Player?, open: (Screen) -> Unit) {
         remember { app.database.listening().favorites() }.collectAsStateWithLifecycle(null)
     val forgotten by rememberForgottenFavorites()
     var isNaming by rememberSaveable { mutableStateOf(false) }
+    var addingToPlaylist by remember { mutableStateOf<List<PlaylistSummary>?>(null) }
+    var deleting by remember { mutableStateOf<List<PlaylistSummary>?>(null) }
 
     Column {
-        PageHeader(stringResource(R.string.playlists))
         // Only exists once everything is there, or it would forget its scroll position.
         val recentFirst = summaries ?: return@Column
         val currentOrder = order ?: return@Column
         val playlists =
             remember(recentFirst, currentOrder) {
                 when (currentOrder) {
+                    PlaylistOrder.Own -> recentFirst.sortedBy { it.playlist.position }
                     PlaylistOrder.Recent -> recentFirst
                     PlaylistOrder.Name ->
                         recentFirst.sortedWith(compareBy(nameOrder()) { it.playlist.name })
                 }
             }
-        Box(Modifier.fillMaxSize()) {
+        val list =
+            rememberMovableList(playlists, ::keyOf) { _, after ->
+                app.scope.launch { dao.sort(after.map { it.playlist.id }) }
+            }
+        val selected = list.selected
+        val listState = rememberLazyListState()
+        val reorderState = rememberReorderState(list, listState)
+
+        if (selected.isEmpty()) {
+            PageHeader(stringResource(R.string.playlists))
+        } else {
+            // As high as the other one, so that the playlists stay where they are.
+            SelectionHeader(list, Modifier.statusBarsPadding().heightIn(min = 72.dp))
+        }
+        Box(Modifier.weight(1f)) {
             LazyColumn(
+                state = listState,
+                // Otherwise the finger that drags a playlist can also scroll.
+                userScrollEnabled = !list.isDragging,
                 // The last playlist can be scrolled out from under the button.
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item {
@@ -129,18 +155,68 @@ fun PlaylistsScreen(player: Player?, open: (Screen) -> Unit) {
                         )
                     }
                 }
-                items(playlists, key = { it.playlist.id }) { entry ->
-                    PlaylistRow(entry, covers[entry.playlist.id].orEmpty(), player) {
-                        open(Screen.Playlist(entry.playlist.id))
+                movableItems(list, ::keyOf, reorderState) { entry, dragged, handle ->
+                    val playlist = entry.playlist
+                    MovableRow(
+                        title = playlist.name,
+                        // The time of an empty one would be "under 1 min".
+                        subtitle =
+                            if (entry.songCount == 0) songCount(0)
+                            else "${songCount(entry.songCount)}, ${longTime(entry.durationMs)}",
+                        covers = covers[playlist.id].orEmpty(),
+                        isSelected = list.isSelected(entry),
+                        dragged = dragged,
+                        onClick = {
+                            if (selected.isEmpty()) open(Screen.Playlist(playlist.id))
+                            else list.toggle(entry)
+                        },
+                        onLongClick = { list.toggle(entry) },
+                        // The other orders can't be changed by hand.
+                        handle = handle.takeIf { currentOrder == PlaylistOrder.Own },
+                    ) {
+                        if (selected.isEmpty()) RowMenu(playlist, player)
                     }
                 }
             }
-            ExtendedFloatingActionButton(
-                onClick = { isNaming = true },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(pagePadding),
-            ) {
-                Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = null)
-                Text(stringResource(R.string.new_playlist), Modifier.padding(start = 12.dp))
+            if (selected.isEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = { isNaming = true },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(pagePadding),
+                ) {
+                    Icon(painterResource(R.drawable.ic_playlist_add), contentDescription = null)
+                    Text(stringResource(R.string.new_playlist), Modifier.padding(start = 12.dp))
+                }
+            }
+        }
+        if (selected.isNotEmpty()) {
+            SelectionActions {
+                SelectionAction(R.drawable.ic_playlist_play, R.string.play_next) {
+                    list.stopSelecting()
+                    scope.launch { player?.playNext(dao.songsOf(selected)) }
+                }
+                SelectionAction(R.drawable.ic_queue_music, R.string.queue) {
+                    list.stopSelecting()
+                    scope.launch { player?.addToQueue(dao.songsOf(selected)) }
+                }
+                SelectionAction(R.drawable.ic_playlist_add, R.string.playlist) {
+                    addingToPlaylist = selected
+                }
+                SelectionAction(R.drawable.ic_delete, R.string.delete) { deleting = selected }
+            }
+        }
+        addingToPlaylist?.let {
+            AddToPlaylist({ dao.songsOf(it) }, onAdded = list::stopSelecting) {
+                addingToPlaylist = null
+            }
+        }
+        deleting?.let {
+            val title =
+                it.singleOrNull()?.let { only ->
+                    stringResource(R.string.delete_playlist_title, only.playlist.name)
+                } ?: pluralStringResource(R.plurals.delete_playlists_title, it.size, it.size)
+            DeletePlaylistDialog(title, { deleting = null }) {
+                list.stopSelecting()
+                app.scope.launch { for (entry in it) dao.delete(entry.playlist.id) }
             }
         }
     }
@@ -176,6 +252,7 @@ private fun OrderMenu(order: PlaylistOrder) {
 private val PlaylistOrder.label
     get() =
         when (this) {
+            PlaylistOrder.Own -> R.string.own_order
             PlaylistOrder.Recent -> R.string.recent_first
             PlaylistOrder.Name -> R.string.by_name
         }
@@ -191,7 +268,12 @@ private fun AutomaticCard(
     onClick: () -> Unit,
 ) {
     val canPlay = player != null && !songs.isNullOrEmpty()
-    Surface(onClick = onClick, color = color, shape = MaterialTheme.shapes.extraLarge) {
+    Surface(
+        onClick = onClick,
+        color = color,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.padding(bottom = 8.dp),
+    ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -224,55 +306,23 @@ private fun AutomaticCard(
 }
 
 @Composable
-private fun PlaylistRow(
-    entry: PlaylistSummary,
-    covers: List<String>,
-    player: Player?,
-    onClick: () -> Unit,
-) {
-    val app = LocalContext.current.obelus
+private fun RowMenu(playlist: Playlist, player: Player?) {
+    val dao = LocalContext.current.obelus.database.playlists()
     val scope = rememberCoroutineScope()
-    var isMenuOpen by remember { mutableStateOf(false) }
-    val playlist = entry.playlist
+    var isOpen by remember { mutableStateOf(false) }
 
     fun withSongs(use: (List<Song>) -> Unit) {
-        scope.launch {
-            use(app.database.playlists().entries(playlist.id).first().mapNotNull { it.song })
-        }
+        scope.launch { use(dao.entries(playlist.id).first().mapNotNull { it.song }) }
     }
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
-                .combinedClickable(onLongClick = { isMenuOpen = true }, onClick = onClick)
-                .padding(start = 4.dp),
-    ) {
-        PlaylistCover(covers, Modifier.size(58.dp))
-        SongText(
-            playlist.name,
-            // The time of an empty one would be "under 1 min".
-            if (entry.songCount == 0) songCount(0)
-            else "${songCount(entry.songCount)}, ${longTime(entry.durationMs)}",
-            Modifier.weight(1f),
-        )
-        Box {
-            IconButton(onClick = { isMenuOpen = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_more_vert),
-                    stringResource(R.string.more),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            PlaylistMenu(playlist, isMenuOpen, { isMenuOpen = false }) {
-                val close = { isMenuOpen = false }
-                MenuItem(R.string.play, close) { withSongs { player?.play(it) } }
-                MenuItem(R.string.shuffle, close) { withSongs { player?.shuffle(it) } }
-                MenuItem(R.string.play_next, close) { withSongs { player?.playNext(it) } }
-                MenuItem(R.string.add_to_queue, close) { withSongs { player?.addToQueue(it) } }
-            }
+    Box {
+        MoreButton { isOpen = true }
+        val close = { isOpen = false }
+        PlaylistMenu(playlist, isOpen, close) {
+            MenuItem(R.string.play, close) { withSongs { player?.play(it) } }
+            MenuItem(R.string.shuffle, close) { withSongs { player?.shuffle(it) } }
+            MenuItem(R.string.play_next, close) { withSongs { player?.playNext(it) } }
+            MenuItem(R.string.add_to_queue, close) { withSongs { player?.addToQueue(it) } }
         }
     }
 }
@@ -306,7 +356,8 @@ fun PlaylistMenu(
         }
     }
     if (isDeleting) {
-        DeletePlaylistDialog(playlist.name, { isDeleting = false }) {
+        val title = stringResource(R.string.delete_playlist_title, playlist.name)
+        DeletePlaylistDialog(title, { isDeleting = false }) {
             onDeleted()
             app.scope.launch { dao.delete(playlist.id) }
         }

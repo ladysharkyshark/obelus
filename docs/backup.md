@@ -13,7 +13,8 @@ genres, the play counts imported from Musicolet and the settings, but no music o
 - A song that is already a favorite keeps its date. One that stopped being a favorite after the backup
   becomes one again.
 - A playlist that is already there stays as it is now, even if it was renamed or its songs changed since
-  the backup. One that was deleted comes back.
+  the backup. One that was deleted comes back, below the others. If there are no playlists on the phone,
+  they come back in the same order.
 - A genre whose family you chose on this phone keeps that family.
 - Imported play counts are only restored if there are none on the phone. Otherwise those stay as they
   are.
@@ -28,7 +29,8 @@ are at the old place. So on a new phone, choose the music folder first and then 
 
 ## The file
 
-Gzipped JSON in UTF-8, so `zcat obelus-*.json.gz | jq` shows it:
+Gzipped JSON in UTF-8, so `zcat obelus-*.json.gz | jq` shows it. The playlists and their songs are in
+order.
 
 ```json
 {

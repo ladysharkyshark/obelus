@@ -105,6 +105,17 @@ class PlaylistDaoTest {
         assertEquals(2, database.library().songsOfAlbum("A").first().size)
     }
 
+    @Test
+    fun playlistsKeepTheOrderMadeByHand() = runBlocking {
+        val (a, b, c) = listOf("a", "b", "c").map { dao.create(it, emptyList(), now = 1) }
+        assertEquals(listOf(c, b, a), dao.allPlaylists().map { it.id })
+        // Added while the others were being dragged.
+        val d = dao.create("d", emptyList(), now = 2)
+        dao.sort(listOf(b, a, c))
+        dao.rename(c, "changed", now = 3)
+        assertEquals(listOf(d, b, a, c), dao.allPlaylists().map { it.id })
+    }
+
     private suspend fun titles(id: Long) =
         dao.entries(id).first().joinToString(" ") { it.song!!.title }
 

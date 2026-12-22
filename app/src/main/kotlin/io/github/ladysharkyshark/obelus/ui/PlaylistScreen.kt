@@ -103,7 +103,7 @@ private fun PlaylistPage(
                     subtitle =
                         song?.artist
                             ?: stringResource(R.string.missing_song, entry.place.lastArtist),
-                    artwork = song?.artwork,
+                    covers = listOfNotNull(song?.artwork),
                     isSelected = list.isSelected(entry),
                     dragged = dragged,
                     onClick = {
@@ -216,13 +216,7 @@ private fun EntryMenu(
     var isOpen by remember { mutableStateOf(false) }
     val close = { isOpen = false }
     Box {
-        IconButton(onClick = { isOpen = true }) {
-            Icon(
-                painterResource(R.drawable.ic_more_vert),
-                stringResource(R.string.more),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        MoreButton { isOpen = true }
         SongMenu(song, player, isOpen, close, open) {
             MenuItem(R.string.remove_from_playlist, close, onRemove)
         }

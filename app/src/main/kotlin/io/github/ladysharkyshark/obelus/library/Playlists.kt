@@ -19,6 +19,8 @@ data class Playlist(
     val createdAt: Long,
     /** When its name, its songs or their order last changed. */
     val changedAt: Long,
+    /** Its place among the others, which only changes by hand. Can be negative and have gaps. */
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
 )
 
 /**
@@ -118,9 +120,16 @@ interface PlaylistDao {
     /** Returns the ID of the new playlist. */
     @Transaction
     suspend fun create(name: String, songs: List<Song>, now: Long): Long {
-        val id = insert(Playlist(name = name, createdAt = now, changedAt = now))
+        val id = addOnTop(Playlist(name = name, createdAt = now, changedAt = now))
         append(id, songs, now)
         return id
+    }
+
+    /** Returns the ID of the new playlist. */
+    @Transaction
+    suspend fun addOnTop(playlist: Playlist): Long {
+        val first = allPlaylists().firstOrNull() ?: return insert(playlist)
+        return insert(playlist.copy(position = first.position - 1))
     }
 
     /** Puts [songs] at the end. */
@@ -162,13 +171,24 @@ interface PlaylistDao {
         touch(id, now)
     }
 
-    @Query("SELECT * FROM Playlist ORDER BY id") suspend fun allPlaylists(): List<Playlist>
+    /** Sorts the playlists themselves. Those that were added in the meantime stay on top. */
+    @Transaction
+    suspend fun sort(ids: List<Long>) {
+        ids.forEachIndexed { position, id -> movePlaylist(id, position) }
+    }
+
+    @Query("UPDATE Playlist SET position = :position WHERE id = :id AND position != :position")
+    suspend fun movePlaylist(id: Long, position: Int)
+
+    /** In the order that was made by hand. */
+    @Query("SELECT * FROM Playlist ORDER BY position, id DESC")
+    suspend fun allPlaylists(): List<Playlist>
 
     @Query("SELECT * FROM PlaylistSong ORDER BY playlistId, position")
     suspend fun allPlaces(): List<PlaylistSong>
 
     /**
-     * Adds those [playlists] that aren't there yet, and returns how many. One that was changed or
+     * Adds those [playlists] that aren't there yet below the others, and returns how many. One that was changed or
      * renamed since stays as it is now, because removing songs from it was a choice.
      */
     @Transaction
@@ -182,8 +202,9 @@ interface PlaylistDao {
         val renamed = known.filter { identity(it) !in given }.map { it.createdAt }.toSet()
         val new =
             playlists.filterKeys { identity(it) !in knownIdentities && it.createdAt !in renamed }
-        for ((playlist, places) in new) {
-            val id = insert(playlist)
+        val end = known.lastOrNull()?.let { it.position + 1 } ?: 0
+        new.entries.forEachIndexed { index, (playlist, places) ->
+            val id = insert(playlist.copy(position = end + index))
             insert(places.map { it.copy(playlistId = id) })
         }
         return new.size

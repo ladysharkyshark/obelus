@@ -112,6 +112,7 @@
     <string name="playlist">Playlist</string>
     <string name="forgotten_favorites">Forgotten favorites</string>
     <string name="your_playlists">Yours</string>
+    <string name="own_order">Your order</string>
     <string name="recent_first">Recent first</string>
     <string name="by_name">By name</string>
     <string name="no_playlists">You have no playlists yet. Songs, albums and the queue have \u201cAdd to playlist\u201d in their menus.</string>
@@ -125,6 +126,10 @@
     <string name="rename_playlist">Rename playlist</string>
     <string name="delete">Delete</string>
     <string name="delete_playlist_title">Delete \u201c%1$s\u201d?</string>
+    <plurals name="delete_playlists_title">
+        <item quantity="one">Delete %1$d playlist?</item>
+        <item quantity="other">Delete %1$d playlists?</item>
+    </plurals>
     <string name="delete_playlist_reason">This can\'t be undone. The songs stay in your library.</string>
     <string name="playlist_menu">Playlist menu</string>
     <string name="playlist_empty">Empty. To add songs, open the menu of a song or an album.</string>
@@ -153,6 +158,11 @@
     <string name="stop_selecting">Stop selecting</string>
     <string name="move_to_end">Move to end</string>
     <string name="remove">Remove</string>
+    <plurals name="removed_favorites">
+        <item quantity="one">Removed %1$d song from favorites</item>
+        <item quantity="other">Removed %1$d songs from favorites</item>
+    </plurals>
+    <string name="undo">Undo</string>
     <string name="queue_ends">That\'s the end of the queue.</string>
     <string name="no_lyrics">No lyrics could be read.</string>
 

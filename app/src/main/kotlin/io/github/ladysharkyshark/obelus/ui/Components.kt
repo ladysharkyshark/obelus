@@ -264,15 +264,21 @@ fun SongRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Box {
-            IconButton(onClick = { isMenuOpen = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_more_vert),
-                    stringResource(R.string.more),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            MoreButton { isMenuOpen = true }
             SongMenu(song, player, isMenuOpen, { isMenuOpen = false }, open)
         }
+    }
+}
+
+/** Opens a menu. */
+@Composable
+fun MoreButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painterResource(R.drawable.ic_more_vert),
+            stringResource(R.string.more),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

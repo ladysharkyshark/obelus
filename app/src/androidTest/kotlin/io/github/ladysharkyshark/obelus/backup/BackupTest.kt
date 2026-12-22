@@ -223,15 +223,16 @@ class BackupTest {
     @Test
     fun playlistsComeBackOnce() {
         val old = Phone("/music")
-        old.playlist("Mine", 1, "/music/b", "/music/a", "/music/b")
+        val mine = old.playlist("Mine", 1, "/music/b", "/music/a", "/music/b")
         // As an import creates them.
-        old.playlist("First", 2, "/music/c")
-        old.playlist("Second", 2)
+        val first = old.playlist("First", 2, "/music/c")
+        val second = old.playlist("Second", 2)
+        runBlocking { old.playlistDao.sort(listOf(second, mine, first)) }
         val backup = old.backUp()
 
         val new = Phone("/sd")
         assertEquals(Merged(0, 0, playlists = 3), new.restore(backup))
-        assertEquals(listOf("Mine" to "b a b", "First" to "c", "Second" to ""), new.playlists)
+        assertEquals(listOf("Second" to "", "Mine" to "b a b", "First" to "c"), new.playlists)
         val place = runBlocking { new.playlistDao.allPlaces() }.first()
         assertEquals("/sd/b" to "/sd/b", place.songKey to place.lastPath)
         assertEquals(Merged(0, 0), new.restore(backup))
@@ -253,7 +254,7 @@ class BackupTest {
         }
 
         assertEquals(Merged(0, 0, playlists = 1), phone.restore(backup))
-        assertEquals(listOf("Other" to "a b", "First" to "c", "Second" to "e"), phone.playlists)
+        assertEquals(listOf("First" to "c", "Other" to "a b", "Second" to "e"), phone.playlists)
     }
 
     @Test
