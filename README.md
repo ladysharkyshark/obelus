@@ -126,7 +126,11 @@ add an entry to the enum `Visualizer` in `Settings.kt`, and the compiler points 
 
 [docs/releasing.md](docs/releasing.md) explains how a new version gets to phones, and how it is signed.
 
-## Licenses of others
+## License
+
+Obelus is available under the [Apache License 2.0](LICENSE).
+
+### Licenses of others
 
 The app lists the software in it, with the license texts, on the page **Licenses** in the settings.
 Gradle finds the Kotlin libraries by itself, with texts from `licenses/gradle`, and refuses new ones
