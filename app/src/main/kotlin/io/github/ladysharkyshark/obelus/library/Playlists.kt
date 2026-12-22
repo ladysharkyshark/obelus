@@ -106,6 +106,12 @@ interface PlaylistDao {
     )
     fun entries(id: Long): Flow<List<PlaylistEntry>>
 
+    @Query("SELECT id FROM Playlist WHERE name = :name ORDER BY id LIMIT 1")
+    suspend fun named(name: String): Long?
+
+    @Query("SELECT * FROM PlaylistSong WHERE playlistId = :id ORDER BY position")
+    suspend fun places(id: Long): List<PlaylistSong>
+
     @Query("SELECT songKey FROM PlaylistSong WHERE playlistId = :id")
     suspend fun songKeys(id: Long): List<String>
 

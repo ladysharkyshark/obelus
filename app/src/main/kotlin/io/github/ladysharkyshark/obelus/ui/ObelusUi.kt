@@ -45,6 +45,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.musicolet.MusicoletScreen
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.PlaybackService
 import kotlinx.coroutines.guava.await
@@ -78,6 +79,8 @@ sealed interface Screen : NavKey {
     @Serializable data object Settings : Screen
 
     @Serializable data object ScanReport : Screen
+
+    @Serializable data object MusicoletImport : Screen
 }
 
 private enum class Tab(val screen: Screen, val label: Int, val icon: Int) {
@@ -146,6 +149,7 @@ private fun Screens() {
                     entry<Screen.Search> { SearchScreen(player, open, back) }
                     entry<Screen.Settings> { SettingsScreen(open, back) }
                     entry<Screen.ScanReport> { ScanReportScreen(back) }
+                    entry<Screen.MusicoletImport> { MusicoletScreen(back) }
                     entry<Screen.Player>(metadata = slideUp) { PlayerScreen(player, open, back) }
                 },
         )
