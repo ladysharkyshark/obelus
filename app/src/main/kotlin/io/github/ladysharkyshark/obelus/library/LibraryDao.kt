@@ -50,6 +50,11 @@ interface LibraryDao {
     @Query("SELECT * FROM Song WHERE path IN (:paths)")
     suspend fun findSongs(paths: List<String>): List<Song>
 
+    @Query("SELECT * FROM Song ORDER BY RANDOM() LIMIT :limit")
+    suspend fun randomSongs(limit: Int): List<Song>
+
+    @Query("SELECT EXISTS (SELECT * FROM Song)") suspend fun hasSongs(): Boolean
+
     @Query("SELECT * FROM Song WHERE albumFolder = :folder ORDER BY disc, track, path")
     fun songsOfAlbum(folder: String): Flow<List<Song>>
 
@@ -194,6 +199,12 @@ data class DayTotal(val day: String, val listenedMs: Long)
 /** The hour is from 0 to 23, in the phone's time zone. */
 data class HourTotal(val hour: Int, val listenedMs: Long)
 
+/** Everything that listening left behind. */
+data class History(val plays: List<Play>, val favorites: List<Favorite>)
+
+/** How much was new in what was merged. */
+data class Merged(val plays: Int, val favorites: Int, val playlists: Int = 0)
+
 /** The condition of a [io.github.ladysharkyshark.obelus.PlayRule], for its two values. */
 private const val COUNTS =
     "(Play.listenedMs >= :ms OR (:percent > 0 AND Play.listenedMs * 100 >= Play.durationMs * :percent))"
@@ -239,7 +250,40 @@ interface ListeningDao {
     @Query("DELETE FROM Favorite WHERE songKey = :songKey")
     suspend fun removeFavorite(songKey: String)
 
+    /** The result has -1 in the places of those that already were favorites. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addFavorites(favorites: List<Favorite>): List<Long>
+
+    @Query("SELECT * FROM Favorite ORDER BY addedAt, songKey")
+    suspend fun allFavorites(): List<Favorite>
+
     @Insert suspend fun startPlay(play: Play): Long
+
+    @Insert suspend fun insertPlays(plays: List<Play>)
+
+    @Query("SELECT * FROM Play ORDER BY id") suspend fun allPlays(): List<Play>
+
+    @Transaction suspend fun history() = History(allPlays(), allFavorites())
+
+    /**
+     * Adds those [plays] and [favorites] that aren't there yet. A play that was backed up while it
+     * went on gets the longer of both times.
+     */
+    @Transaction
+    suspend fun merge(plays: List<Play>, favorites: List<Favorite>): Merged {
+        // Not by the key, because that can change when the music moves to another folder.
+        fun identity(play: Play) = listOf(play.startedAt, play.title, play.artist, play.album)
+        val known = allPlays().associateBy(::identity)
+        val (new, old) =
+            plays
+                .groupBy(::identity)
+                .map { (identity, same) -> same.maxBy { it.listenedMs } to known[identity] }
+                .partition { (_, known) -> known == null }
+        insertPlays(new.map { (play) -> play })
+        val longer = old.filter { (play, known) -> play.listenedMs > known!!.listenedMs }
+        for ((play, known) in longer) updatePlay(known!!.id, play.listenedMs)
+        return Merged(new.size + longer.size, addFavorites(favorites).count { it >= 0 })
+    }
 
     @Query("UPDATE Play SET listenedMs = MAX(listenedMs, :listenedMs) WHERE id = :id")
     suspend fun updatePlay(id: Long, listenedMs: Long)

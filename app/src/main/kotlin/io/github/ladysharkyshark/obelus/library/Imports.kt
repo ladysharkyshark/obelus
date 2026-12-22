@@ -74,6 +74,17 @@ interface ImportDao {
         insertPlays(ids.zip(songs) { id, song -> song.plays.map { it.copy(songId = id) } }.flatten())
     }
 
+    /**
+     * Stores [songs] only if nothing was imported yet, because two imports can't be told apart from
+     * one that was repeated. Returns the number of new plays.
+     */
+    @Transaction
+    suspend fun addIfNone(songs: List<ImportedSongWithPlays>): Int {
+        if (all().isNotEmpty()) return 0
+        replace(songs)
+        return songs.sumOf { song -> song.plays.sumOf { it.plays } }
+    }
+
     @Transaction
     @Query("SELECT * FROM ImportedSong ORDER BY id")
     suspend fun all(): List<ImportedSongWithPlays>

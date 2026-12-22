@@ -162,6 +162,33 @@ interface PlaylistDao {
         touch(id, now)
     }
 
+    @Query("SELECT * FROM Playlist ORDER BY id") suspend fun allPlaylists(): List<Playlist>
+
+    @Query("SELECT * FROM PlaylistSong ORDER BY playlistId, position")
+    suspend fun allPlaces(): List<PlaylistSong>
+
+    /**
+     * Adds those [playlists] that aren't there yet, and returns how many. One that was changed or
+     * renamed since stays as it is now, because removing songs from it was a choice.
+     */
+    @Transaction
+    suspend fun merge(playlists: Map<Playlist, List<PlaylistSong>>): Int {
+        fun identity(playlist: Playlist) = playlist.createdAt to playlist.name
+        val given = playlists.keys.map(::identity).toSet()
+        val known = allPlaylists()
+        val knownIdentities = known.map(::identity).toSet()
+        // An import creates several at the same time, so the time alone only identifies those whose
+        // name is no longer the one in the backup.
+        val renamed = known.filter { identity(it) !in given }.map { it.createdAt }.toSet()
+        val new =
+            playlists.filterKeys { identity(it) !in knownIdentities && it.createdAt !in renamed }
+        for ((playlist, places) in new) {
+            val id = insert(playlist)
+            insert(places.map { it.copy(playlistId = id) })
+        }
+        return new.size
+    }
+
     @Query("SELECT IFNULL(MAX(position) + 1, 0) FROM PlaylistSong WHERE playlistId = :id")
     suspend fun endOf(id: Long): Int
 

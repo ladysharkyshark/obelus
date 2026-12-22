@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import io.github.ladysharkyshark.obelus.backup.Backups
 import io.github.ladysharkyshark.obelus.gain.LoudnessMeter
 import io.github.ladysharkyshark.obelus.gain.LoudnessWorker
 import io.github.ladysharkyshark.obelus.library.Album
@@ -43,6 +44,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val musicolet by lazy {
         MusicoletImporter(database, scanner, File(cacheDir, "musicolet"), scope)
     }
+    val backups by lazy { Backups(database, settings.libraryFolder) }
     val musicFrames = MusicFrames()
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
 

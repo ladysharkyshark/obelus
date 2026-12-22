@@ -42,11 +42,14 @@ import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.SearchTap
 import io.github.ladysharkyshark.obelus.Setting
+import io.github.ladysharkyshark.obelus.ShortSounds
+import io.github.ladysharkyshark.obelus.backup.BackupRows
 import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletRow
 import io.github.ladysharkyshark.obelus.obelus
+import io.github.ladysharkyshark.obelus.playback.askToAddTile
 import io.github.ladysharkyshark.obelus.visualizer.VisualizerSection
 import kotlinx.coroutines.launch
 
@@ -161,6 +164,9 @@ private fun PlaybackSection() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = pagePadding, vertical = 4.dp),
         )
+        SettingsRow(stringResource(R.string.add_tile), stringResource(R.string.add_tile_summary)) {
+            askToAddTile(app)
+        }
     }
 }
 
@@ -222,12 +228,15 @@ private fun HistorySection(open: (Screen) -> Unit) {
             pluralStringResource(R.plurals.months_without_play, it, it)
         }
         MusicoletRow { open(Screen.MusicoletImport) }
+        BackupRows()
     }
 }
 
 @Composable
 private fun InterruptionsSection() {
     val settings = LocalContext.current.obelus.settings
+    val playAlongside by settings.playAlongside.collectAsStateWithLifecycle(false)
+    val pauseWhenUnplugged by settings.pauseWhenUnplugged.collectAsStateWithLifecycle(true)
     val pauseWhenSilent by settings.pauseWhenSilent.collectAsStateWithLifecycle(false)
     SettingsSection(stringResource(R.string.interruptions)) {
         SettingsSwitch(
@@ -235,21 +244,46 @@ private fun InterruptionsSection() {
             R.string.play_alongside_summary,
             settings.playAlongside,
         )
+        if (!playAlongside) {
+            ResumeWithin(R.string.other_app_resume, settings.otherAppMinutes)
+            SettingsChoice(R.string.short_sounds, settings.shortSounds, ShortSounds.entries) {
+                when (it) {
+                    ShortSounds.Lower -> stringResource(R.string.short_sounds_lower)
+                    ShortSounds.Pause -> stringResource(R.string.short_sounds_pause)
+                    ShortSounds.Ignore -> stringResource(R.string.short_sounds_ignore)
+                }
+            }
+        }
+        SettingsSwitch(
+            R.string.resume_after_calls,
+            R.string.resume_after_calls_summary,
+            settings.resumeAfterCalls,
+        )
+        SettingsSwitch(
+            R.string.pause_when_unplugged,
+            R.string.pause_when_unplugged_summary,
+            settings.pauseWhenUnplugged,
+        )
+        if (pauseWhenUnplugged) {
+            ResumeWithin(R.string.unplugged_resume, settings.unpluggedMinutes)
+        }
         SettingsSwitch(
             R.string.pause_when_silent,
             R.string.pause_when_silent_summary,
             settings.pauseWhenSilent,
         )
         if (pauseWhenSilent) {
-            SettingsChoice(
-                R.string.silence_resume,
-                settings.silenceMinutes,
-                listOf(0, 1, 5, 15, 30, 60),
-            ) {
-                if (it == 0) stringResource(R.string.silence_resume_never)
-                else pluralStringResource(R.plurals.silence_resume_within, it, it)
-            }
+            ResumeWithin(R.string.silence_resume, settings.silenceMinutes)
         }
+    }
+}
+
+/** For how long after a pause the music may go on by itself. */
+@Composable
+private fun ResumeWithin(@StringRes title: Int, setting: Setting<Int>) {
+    SettingsChoice(title, setting, listOf(0, 1, 5, 15, 30, 60)) {
+        if (it == 0) stringResource(R.string.silence_resume_never)
+        else pluralStringResource(R.plurals.silence_resume_within, it, it)
     }
 }
 
