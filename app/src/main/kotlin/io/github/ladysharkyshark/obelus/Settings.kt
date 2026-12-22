@@ -194,6 +194,9 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     /** Whether joint albums are listed under each of their artists, instead of under "A & B". */
     val separateArtists = switch("separate_artists", true, Level.Advanced)
 
+    /** Whether artists are filed under the sort name from the tags, "Beatles, The". */
+    val artistSortNames = switch("artist_sort_names", false, Level.Advanced)
+
     /** Whether the page with the genres sorts them into families. */
     val genreFamilies = switch("genre_families", true, Level.Advanced)
 

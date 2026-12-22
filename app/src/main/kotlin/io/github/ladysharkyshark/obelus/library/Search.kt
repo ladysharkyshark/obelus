@@ -36,7 +36,7 @@ class SearchIndex(
     }
 
     private val artists =
-        artists.sortedWith(compareBy(names) { it.sortName }).map { artist ->
+        artists.sortedWith(compareBy(names) { it.filedUnder }).map { artist ->
             // All spellings, except that joint albums are not a spelling of either artist.
             val spellings =
                 artist.albums

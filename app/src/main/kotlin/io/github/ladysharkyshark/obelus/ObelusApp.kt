@@ -16,6 +16,7 @@ import io.github.ladysharkyshark.obelus.library.GenreGroups
 import io.github.ladysharkyshark.obelus.library.LibraryDatabase
 import io.github.ladysharkyshark.obelus.library.LibraryScanner
 import io.github.ladysharkyshark.obelus.library.Song
+import io.github.ladysharkyshark.obelus.library.albumsInOrder
 import io.github.ladysharkyshark.obelus.library.artists
 import io.github.ladysharkyshark.obelus.library.artworkLoader
 import io.github.ladysharkyshark.obelus.library.genres
@@ -82,9 +83,10 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
                 albums.filterNotNull(),
                 dao.albumArtists(),
                 dao.songArtists(),
-                settings.separateArtists,
-                ::artists,
-            )
+                combine(settings.separateArtists, settings.artistSortNames, ::Pair),
+            ) { albums, members, songArtists, (separately, sortNames) ->
+                artists(albums, members, songArtists, separately, sortNames)
+            }
             .conflate()
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.Eagerly, null)
@@ -101,14 +103,22 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
 
     /** All genres with their albums, or null until they are loaded. */
     val genres: StateFlow<List<Genre>?> by lazy {
-        combine(database.library().genres().conflate(), albums.filterNotNull(), ::genres)
+        combine(database.library().genres().conflate(), artists.filterNotNull()) { rows, artists ->
+                genres(rows, artists.albumsInOrder())
+            }
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds), null)
     }
 
     /** The [genres] sorted into families, or null until they are loaded. */
     val genreGroups: StateFlow<GenreGroups?> by lazy {
-        combine(genres.filterNotNull(), database.genres().choices(), ::groups)
+        combine(
+                genres.filterNotNull(),
+                database.genres().choices(),
+                artists.filterNotNull(),
+            ) { genres, choices, artists ->
+                groups(genres, choices, artists.albumsInOrder())
+            }
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds), null)
     }

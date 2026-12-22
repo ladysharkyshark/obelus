@@ -16,6 +16,7 @@ by their descriptions and options. "–" marks what is changed elsewhere in the 
 | --- | --- | --- | --- |
 | `library_folder` | Simple | not set | **Music folder.** The folder that holds the artist folders. Asked for on the first start. |
 | `separate_artists` | Advanced | `true` | **List albums by several artists.** Under each artist, or under their joint name, "A & B". Albums are only separated if their tags have several artists or MusicBrainz IDs, never because of an "&" or a comma in a name. An album stays under the joint name if one of its artists has no name of their own anywhere in the library. |
+| `artist_sort_names` | Advanced | `false` | **Sort artists.** By the name you see, or by the sort name in the tags ("Beatles, The", "Harlow, Jack"), if there is one. This decides their place and letter on the start page, and the order of artists in genres and search results. |
 | `genre_families` | Advanced | `true` | **Group related genres.** Whether the genres page sorts genres into families, such as shoegaze into rock, or lists them one by one. [genres.md](genres.md) explains the families. |
 | `library_order` | – | `Artist` | What the start page groups albums by: album artist, year, or when they were added. Changed on the start page itself. |
 
@@ -151,6 +152,7 @@ Where they take effect:
 | --- | --- |
 | `library_folder` | `ui/ObelusUi.kt`, which starts the scanner |
 | `separate_artists` | `ObelusApp.artists`, which every screen gets its artists from |
+| `artist_sort_names` | `ObelusApp.artists`, as `Artist.filedUnder` |
 | `library_order` | `ui/LibraryScreen.kt` |
 | `genre_families` | `ui/GenreScreens.kt` |
 | `playlist_repeats` | `ui/PlaylistDialogs.kt` |

@@ -7,10 +7,17 @@ import java.util.Locale
 data class Artist(
     val key: String,
     val name: String,
+    /** From the tags, such as "Beatles, The", or else the name. */
     val sortName: String,
     /** Oldest first. */
     val albums: List<Album>,
+    /** Decides the place in every list: one of the names above. */
+    val filedUnder: String = name,
 )
+
+/** Every album once, in the order of the artists. */
+fun List<Artist>.albumsInOrder(): List<Album> =
+    sortedWith(compareBy(nameOrder()) { it.filedUnder }).flatMap { it.albums }.distinct()
 
 /**
  * Tells which keys mean the same artist. Files without a MusicBrainz ID only have a key made of the
@@ -66,12 +73,14 @@ class ArtistKeys(albums: List<Album>, members: List<AlbumArtist>, songArtists: L
  * their [members], as far as all of those have a name: in the tags of the album, of another one, or
  * in [songArtists]. Otherwise, they are listed under the joint name.
  * Songs and albums without MusicBrainz IDs are matched by [ArtistKeys].
+ * With [sortNames], artists are filed under the sort name from the tags.
  */
 fun artists(
     albums: List<Album>,
     members: List<AlbumArtist>,
     songArtists: List<ArtistName>,
     separately: Boolean,
+    sortNames: Boolean = false,
 ): List<Artist> {
     val keys = ArtistKeys(albums, members, songArtists)
     val membersOf =
@@ -104,12 +113,14 @@ fun artists(
         .groupBy { it.key }
         .map { (key, credits) ->
             val name = credits.maxBy { it.album.date }.name
+            // Not every album has the tag with the sort name.
+            val sortName = credits.map { it.sortName }.find { it != name } ?: name
             Artist(
                 key = key,
                 name = name,
-                // Not every album has the tag with the sort name.
-                sortName = credits.map { it.sortName }.find { it != name } ?: name,
+                sortName = sortName,
                 albums = credits.map { it.album }.distinct().sortedBy { it.date },
+                filedUnder = if (sortNames) sortName else name,
             )
         }
 }
