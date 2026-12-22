@@ -4,14 +4,17 @@ import android.app.Application
 import android.content.Context
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
-import io.github.ladysharkyshark.obelus.gain.GainPreferences
 import io.github.ladysharkyshark.obelus.gain.LoudnessMeter
 import io.github.ladysharkyshark.obelus.gain.LoudnessWorker
 import io.github.ladysharkyshark.obelus.library.Album
+import io.github.ladysharkyshark.obelus.library.Artist
+import io.github.ladysharkyshark.obelus.library.Favorite
 import io.github.ladysharkyshark.obelus.library.Genre
 import io.github.ladysharkyshark.obelus.library.LibraryDatabase
 import io.github.ladysharkyshark.obelus.library.LibraryScanner
 import io.github.ladysharkyshark.obelus.library.ScanState
+import io.github.ladysharkyshark.obelus.library.Song
+import io.github.ladysharkyshark.obelus.library.artists
 import io.github.ladysharkyshark.obelus.library.artworkLoader
 import io.github.ladysharkyshark.obelus.library.genres
 import kotlin.time.Duration.Companion.seconds
@@ -31,11 +34,10 @@ import kotlinx.coroutines.launch
 class ObelusApp : Application(), SingletonImageLoader.Factory {
     /** For work that should outlive the screen or service that started it. */
     val scope: CoroutineScope = MainScope()
-    val settings by lazy { Settings(this) }
+    val settings by lazy { Settings(dataStore) }
     val database by lazy { LibraryDatabase.open(this) }
     val scanner by lazy { LibraryScanner(database.library(), scope) }
-    val gainPreferences by lazy { GainPreferences(this) }
-    val loudnessMeter by lazy { LoudnessMeter(database.loudness(), gainPreferences) }
+    val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
 
     /**
      * All albums, or null until they are loaded. Kept in memory because nearly every screen needs
@@ -50,11 +52,31 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
             .stateIn(scope, SharingStarted.Eagerly, null)
     }
 
+    /** All album artists with their albums, or null until they are loaded. */
+    val artists: StateFlow<List<Artist>?> by lazy {
+        val dao = database.library()
+        combine(
+                albums.filterNotNull(),
+                dao.albumArtists(),
+                dao.namesOfAlbumArtists(),
+                settings.separateArtists,
+                ::artists,
+            )
+            .conflate()
+            .flowOn(Dispatchers.Default)
+            .stateIn(scope, SharingStarted.Eagerly, null)
+    }
+
     /** All genres with their albums, or null until they are loaded. */
     val genres: StateFlow<List<Genre>?> by lazy {
         combine(database.library().genres().conflate(), albums.filterNotNull(), ::genres)
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds), null)
+    }
+
+    suspend fun setFavorite(song: Song, value: Boolean) {
+        if (value) database.listening().addFavorite(Favorite(song.key, System.currentTimeMillis()))
+        else database.listening().removeFavorite(song.key)
     }
 
     override fun onCreate() {

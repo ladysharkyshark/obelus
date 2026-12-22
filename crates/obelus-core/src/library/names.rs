@@ -13,6 +13,15 @@ pub struct Person {
     pub name: String,
 }
 
+/// One of several album artists. Tags often have an ID for each, but only one name for all of
+/// them, "A & B". Whoever uses this has to find the missing names elsewhere in the library.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct Member {
+    pub key: String,
+    pub name: Option<String>,
+    pub sort_name: Option<String>,
+}
+
 impl Credit {
     /// Tidies up the values of the tags. The same name can be there twice, for example because
     /// both "ALBUMARTIST" and "ALBUM ARTIST" are filled in, or as one text: "A; A".
@@ -115,6 +124,32 @@ impl Credit {
                     _ => name_key(name),
                 },
                 name: name.clone(),
+            })
+            .collect()
+    }
+
+    /// The artists who share this credit, or nothing if it can't be told that there are several.
+    /// Names are never split, because "&" and commas are part of many.
+    pub fn members(&self) -> Vec<Member> {
+        let people = self.people();
+        let ids = &self.musicbrainz_ids;
+        let members: Vec<_> = if people.len() == ids.len() || ids.is_empty() {
+            let named = people.into_iter();
+            named.map(|it| (it.key, Some(it.name))).collect()
+        } else {
+            ids.iter().map(|id| (id.clone(), None)).collect()
+        };
+        if members.len() < 2 {
+            return Vec::new();
+        }
+        let has_sort_names = self.sort_names.len() == members.len();
+        members
+            .into_iter()
+            .enumerate()
+            .map(|(index, (key, name))| Member {
+                key,
+                name,
+                sort_name: has_sort_names.then(|| self.sort_names[index].clone()),
             })
             .collect()
     }
@@ -249,6 +284,31 @@ mod tests {
             keys(credit(&["A feat. B"], &[], &["1", "2"])),
             ["name:a feat. b"]
         );
+    }
+
+    #[test]
+    fn finds_members_of_joint_credits() {
+        let members = |names: &[&str], artists: &[&str], ids: &[&str]| -> Vec<_> {
+            let members = credit(names, artists, ids).members().into_iter();
+            members.map(|it| (it.key, it.name)).collect()
+        };
+        let named = |key: &str, name: &str| (key.to_owned(), Some(name.to_owned()));
+        assert_eq!(
+            members(&["A & B"], &["A", "B"], &["1", "2"]),
+            [named("1", "A"), named("2", "B")]
+        );
+        assert_eq!(
+            members(&["A & B"], &[], &["1", "2"]),
+            [("1".to_owned(), None), ("2".to_owned(), None)]
+        );
+        assert_eq!(
+            members(&["A", "B"], &[], &[]),
+            [named("name:a", "A"), named("name:b", "B")]
+        );
+        // One artist, whatever the name looks like.
+        assert_eq!(members(&["Me & Myself"], &[], &["1"]), []);
+        assert_eq!(members(&["Me & Myself"], &[], &[]), []);
+        assert_eq!(members(&["Me", "Myself"], &[], &["1"]), []);
     }
 
     #[test]

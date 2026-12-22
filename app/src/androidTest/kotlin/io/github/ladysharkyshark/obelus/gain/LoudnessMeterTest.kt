@@ -4,6 +4,8 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ladysharkyshark.obelus.Settings
+import io.github.ladysharkyshark.obelus.dataStore
 import io.github.ladysharkyshark.obelus.core.Format
 import io.github.ladysharkyshark.obelus.library.Album
 import io.github.ladysharkyshark.obelus.library.LibraryDatabase
@@ -28,19 +30,19 @@ class LoudnessMeterTest {
         Room.inMemoryDatabaseBuilder<LibraryDatabase>(context)
             .setDriver(AndroidSQLiteDriver())
             .build()
-    private val preferences = GainPreferences(context)
-    private val meter = LoudnessMeter(database.loudness(), preferences)
+    private val settings = Settings(context.dataStore)
+    private val meter = LoudnessMeter(database.loudness(), settings)
     private lateinit var measureBefore: Measure
 
     @Before
     fun setUp() = runBlocking {
-        measureBefore = preferences.measure.first()
-        preferences.setMeasure(Measure.WHERE_NEEDED)
+        measureBefore = settings.gainMeasure.first()
+        settings.gainMeasure.set(Measure.WHERE_NEEDED)
     }
 
     @After
     fun tearDown() = runBlocking {
-        preferences.setMeasure(measureBefore)
+        settings.gainMeasure.set(measureBefore)
         database.close()
     }
 
@@ -80,6 +82,7 @@ class LoudnessMeterTest {
                     album = album(song.albumFolder),
                     songs = listOf(song),
                     artists = emptyList(),
+                    albumArtists = emptyList(),
                     genres = emptyList(),
                     findings = emptyList(),
                 )

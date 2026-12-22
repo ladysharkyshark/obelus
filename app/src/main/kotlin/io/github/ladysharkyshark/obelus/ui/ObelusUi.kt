@@ -117,8 +117,8 @@ private fun Screens() {
     val player = rememberPlayer()
     val backStack = rememberNavBackStack(Screen.Library)
     val open: (Screen) -> Unit = { screen ->
-        // From the player, albums and artists open below it, so that "back" doesn't return to it.
-        if (backStack.last() == Screen.Player) backStack.removeLast()
+        // Pages opened from the player lead back to it, but it is never there twice.
+        if (screen == Screen.Player) backStack.remove(Screen.Player)
         if (backStack.lastOrNull() != screen) backStack.add(screen)
     }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeLast() }
