@@ -1,0 +1,63 @@
+# Backups
+
+**Settings → Listening history → Back up** saves a file named like `obelus-2026-12-22.json.gz`. It
+holds every play and every favorite, but no music, settings or queue.
+
+**Restore a backup** merges such a file into what is already on the phone:
+
+- Nothing on the phone is deleted or replaced, so restoring an old file is safe.
+- A play that is already there isn't counted again. Two plays are the same if they started in the same
+  millisecond and have the same title, artist and album. If one was backed up while the song was still
+  playing, the longer listening time wins.
+- A song that is already a favorite keeps its date. One that stopped being a favorite after the backup
+  becomes one again.
+- The whole file is read and checked first, and then stored in a single step. A damaged or incomplete
+  file changes nothing.
+
+Songs with MusicBrainz IDs are recognized wherever their files are. Others are known by their path. If
+the music folder is a different one now, their paths are changed to match, except for files that still
+are at the old place. So on a new phone, choose the music folder first and then restore.
+
+## The file
+
+Gzipped JSON in UTF-8, so `zcat obelus-*.json.gz | jq` shows it:
+
+```json
+{
+  "obelusBackup": 1,
+  "createdAt": 1797926400000,
+  "libraryFolder": "/storage/emulated/0/Music",
+  "plays": [
+    {
+      "songKey": "0b9ab1c5-4bd6-4c0e-8b4f-7e1c5b0a7a11",
+      "startedAt": 1797922800000,
+      "listenedMs": 181000,
+      "durationMs": 215000,
+      "title": "A song",
+      "artist": "Somebody",
+      "album": "An album",
+      "albumArtist": "Somebody"
+    }
+  ],
+  "favorites": [{ "songKey": "0b9ab1c5-4bd6-4c0e-8b4f-7e1c5b0a7a11", "addedAt": 1797922900000 }]
+}
+```
+
+Dates are in milliseconds since 1970. `songKey` is the MusicBrainz release track ID, or the path of the
+file if it has none. Empty lists are left out.
+
+## Adding to it
+
+The code is in the package [`backup`](../app/src/main/kotlin/io/github/ladysharkyshark/obelus/backup).
+
+1. Add a property with a default value to `Backup`, or to one of the classes in it. The default is what
+   files from before it get. It has a class of its own instead of one of the database's, so that a new
+   database version can't change what old files mean.
+2. Fill it in `Backups.write`, and merge it in `Backups.restore`. Put song keys through `songKey()`
+   there. Everything has to be stored in the same transaction, so extend `ListeningDao.merge` or wrap it.
+3. Test in `BackupTest` that it comes back, and that restoring twice changes nothing.
+
+Older versions of the app skip what they don't know, so a new property needs no new version number.
+Raise `VERSION` only if an older app would misunderstand the file. It then refuses the file and asks for
+an update. Never rename or remove a property, and don't change the example in `BackupFileTest`: files
+like it are on people's computers.

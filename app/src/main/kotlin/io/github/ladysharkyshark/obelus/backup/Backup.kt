@@ -1,0 +1,134 @@
+package io.github.ladysharkyshark.obelus.backup
+
+import io.github.ladysharkyshark.obelus.library.Favorite
+import io.github.ladysharkyshark.obelus.library.ListeningDao
+import io.github.ladysharkyshark.obelus.library.Merged
+import io.github.ladysharkyshark.obelus.library.Play
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+private const val VERSION = 1
+
+/**
+ * What a backup file holds, as gzipped JSON. Separate from the database's own classes, because
+ * those change while old files stay as they are. docs/backup.md explains how to add to it.
+ */
+@Serializable
+data class Backup(
+    /** Has this name to tell our files from other JSON. */
+    @SerialName("obelusBackup") val version: Int,
+    val createdAt: Long,
+    /** Songs without MusicBrainz IDs are known by their path, which starts with this. */
+    val libraryFolder: String? = null,
+    val plays: List<SavedPlay> = emptyList(),
+    val favorites: List<SavedFavorite> = emptyList(),
+)
+
+/** See [Play]. */
+@Serializable
+data class SavedPlay(
+    val songKey: String,
+    val startedAt: Long,
+    val listenedMs: Long,
+    val durationMs: Long,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val albumArtist: String,
+)
+
+/** See [Favorite]. */
+@Serializable data class SavedFavorite(val songKey: String, val addedAt: Long)
+
+/** The file needs a newer version of the app. */
+class NewerBackupException : Exception()
+
+class Backups(private val dao: ListeningDao, private val libraryFolder: Flow<String?>) {
+    /** Closes [output]. */
+    suspend fun write(output: OutputStream): Backup =
+        withContext(Dispatchers.IO) {
+            output.use {
+                val (plays, favorites) = dao.history()
+                val backup =
+                    Backup(
+                        version = VERSION,
+                        createdAt = System.currentTimeMillis(),
+                        libraryFolder = libraryFolder.first(),
+                        plays =
+                            plays.map {
+                                SavedPlay(
+                                    songKey = it.songKey,
+                                    startedAt = it.startedAt,
+                                    listenedMs = it.listenedMs,
+                                    durationMs = it.durationMs,
+                                    title = it.title,
+                                    artist = it.artist,
+                                    album = it.album,
+                                    albumArtist = it.albumArtist,
+                                )
+                            },
+                        favorites = favorites.map { SavedFavorite(it.songKey, it.addedAt) },
+                    )
+                GZIPOutputStream(it).bufferedWriter().use { writer ->
+                    writer.write(Json.encodeToString(backup))
+                }
+                backup
+            }
+        }
+
+    /**
+     * Adds what [input] has and the database lacks, and closes it. Changes nothing if the file
+     * can't be read to its end: that throws an [java.io.IOException], an [IllegalArgumentException]
+     * or a [NewerBackupException].
+     */
+    suspend fun restore(input: InputStream): Merged =
+        withContext(Dispatchers.IO) {
+            val backup = input.use(::readBackup)
+            val songKeys = HashMap<String, String>()
+            val folder = libraryFolder.first()
+            fun songKey(saved: String) =
+                songKeys.getOrPut(saved) { movedKey(saved, backup.libraryFolder, folder) }
+            dao.merge(
+                backup.plays.map {
+                    Play(
+                        songKey = songKey(it.songKey),
+                        startedAt = it.startedAt,
+                        listenedMs = it.listenedMs,
+                        durationMs = it.durationMs,
+                        title = it.title,
+                        artist = it.artist,
+                        album = it.album,
+                        albumArtist = it.albumArtist,
+                    )
+                },
+                backup.favorites.map { Favorite(songKey(it.songKey), it.addedAt) },
+            )
+        }
+}
+
+@Serializable private data class Header(@SerialName("obelusBackup") val version: Int)
+
+private val json = Json { ignoreUnknownKeys = true }
+
+fun readBackup(input: InputStream): Backup {
+    val text = GZIPInputStream(input).bufferedReader().readText()
+    // The rest of a newer file may not even be readable.
+    if (json.decodeFromString<Header>(text).version > VERSION) throw NewerBackupException()
+    return json.decodeFromString(text)
+}
+
+/** Follows a song that is known by its path from the old music folder to the current one. */
+fun movedKey(key: String, oldFolder: String?, folder: String?): String =
+    if (oldFolder == null || folder == null || oldFolder == folder) key
+    else if (!key.startsWith("$oldFolder/") || File(key).exists()) key
+    else folder + key.removePrefix(oldFolder)
