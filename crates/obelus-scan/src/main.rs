@@ -98,7 +98,9 @@ fn report(out: &mut impl Write, args: &Args, library: &library::Library) -> io::
             .sum();
         writeln!(out, "{heading} ({count})")?;
         for (problem, folders) in problems {
-            writeln!(out, "    {problem}")?;
+            if !problem.is_empty() {
+                writeln!(out, "    {problem}")?;
+            }
             for (folder, paths) in folders {
                 match paths[..] {
                     [path] => writeln!(out, "        {}", relative(path))?,

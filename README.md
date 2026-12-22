@@ -1,6 +1,7 @@
 # Obelus
 
-An Android music player with a Material 3 interface and a Rust core. Early days: it plays one song.
+An Android music player with a Material 3 interface and a Rust core. Early days, but it scans a
+folder of music, shows it by album artist, and plays it.
 
 ## Running it
 
@@ -10,12 +11,18 @@ You need Nix with flakes enabled, and a phone on Android 17 with USB debugging o
 ./run.sh
 ```
 
-This builds the debug app, installs it over adb and opens it. The first run downloads the toolchain.
+This builds the app, installs it over adb and opens it. The first run downloads the toolchain.
 `nix develop` gives you the same tools in a shell, where `gradle :app:assembleDebug` only builds the
 APK and `cargo test` runs the Rust tests.
 
-The playback tests run on the phone, with its screen on and nothing else playing. They play quiet
-tones for a few seconds. (`gradle connectedAndroidTest` also works, but uninstalls the app and its
+Android only installs an update over an app signed with the same key, and uninstalling loses the
+listening history. So the app is always signed with the key at `signing-key.jks`, which Git ignores.
+To try the app without that key, run `gradle :app:installDebug`. This installs a separate and much
+slower app, with a library and history of its own.
+
+`gradle :app:testDebugUnitTest` runs the tests that don't need a phone. The others run on the phone,
+with its screen on and nothing else playing. They play quiet tones for a few seconds, and empty the
+queue. (`gradle connectedAndroidTest` also works, but uninstalls the app and its
 settings afterwards.)
 
 ```sh
@@ -34,7 +41,9 @@ suspicious: files it had to skip, damaged text, missing tags and so on. It only 
 nix develop --command cargo run --release --quiet -p obelus-scan -- ~/Music
 ```
 
-Songs have to be at `Artist/(year) Album/## - Track.ext`, or in `Disc #` folders inside the album.
+Songs have to be in a folder for the album, inside a folder for the artist. Tags always win. What
+they leave out is taken from the path, which is best understood if it looks like
+`Artist/(year) Album/Disc #/## - Track.ext`.
 
 ## ReplayGain
 
@@ -53,4 +62,8 @@ wrongly. Results are stored in the app's database, and music files are never cha
 - `crates/obelus-core`: the Rust core. Functions marked `#[uniffi::export]` are callable from Kotlin.
 - `crates/obelus-scan`: the command line tool described above.
 - `crates/uniffi-bindgen`: generates the Kotlin side of those functions during the build.
-- `app`: the Android app. `app/build.gradle.kts` runs Cargo, so Gradle builds everything.
+- `app`: the Android app. `app/build.gradle.kts` runs Cargo, so Gradle builds everything. Its code
+  is split into `library` (scanning, the database, artwork), `playback` (the service, the queue,
+  listening history) and `ui`.
+- `app/schemas`: the database as of each version. Every change to the tables needs a new version and
+  a migration, because listening history can't be scanned again.

@@ -164,7 +164,7 @@ private fun SongsOfAlbum(
                         )
                     } else {
                         Text(
-                            "${song.track}",
+                            if (song.track == 0) "" else "${song.track}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

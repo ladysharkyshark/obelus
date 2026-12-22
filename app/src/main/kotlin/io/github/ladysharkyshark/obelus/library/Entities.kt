@@ -60,6 +60,7 @@ data class Song(
     val album: String,
     val albumArtist: String,
     val disc: Int,
+    /** Zero if it is unknown. */
     val track: Int,
     val durationMs: Long,
     val artwork: String?,
@@ -133,6 +134,7 @@ data class ScanFinding(
     /** The place of [heading] in the report. */
     val rank: Int,
     val heading: String,
+    /** Empty if the heading says it all. */
     val detail: String,
 )
 

@@ -164,18 +164,26 @@ fun ScanReportScreen(back: () -> Unit) {
                     )
                     HorizontalDivider()
                 }
-                if (isOpen) items(entries, key = ScanFinding::id) { FindingRow(it, folder) }
+                if (isOpen) {
+                    // The same thing on several songs of a folder is one entry.
+                    val groups = entries.groupBy { it.detail to it.path.substringBeforeLast('/') }
+                    items(groups.values.toList(), key = { it.first().id }) {
+                        FindingRow(it, folder)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun FindingRow(finding: ScanFinding, folder: String?) {
+private fun FindingRow(findings: List<ScanFinding>, folder: String?) {
+    val (path, detail) = findings.first().run { path.removePrefix("$folder/") to detail }
     Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-        Text(finding.detail, style = MaterialTheme.typography.bodyMedium)
+        if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium)
         Text(
-            finding.path.removePrefix("$folder/"),
+            if (findings.size == 1) path
+            else "${path.substringBeforeLast('/')} (${songCount(findings.size)})",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

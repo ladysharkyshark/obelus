@@ -63,6 +63,8 @@ sealed interface Screen : NavKey {
 
     @Serializable data class Genre(val key: String) : Screen
 
+    @Serializable data object Search : Screen
+
     @Serializable data object Player : Screen
 
     @Serializable data object Settings : Screen
@@ -130,6 +132,7 @@ private fun Screens() {
                     entry<Screen.Album> { AlbumScreen(it.folder, player, open, back) }
                     entry<Screen.Artist> { ArtistScreen(it.key, player, open, back) }
                     entry<Screen.Genre> { GenreScreen(it.key, player, open, back) }
+                    entry<Screen.Search> { SearchScreen(player, open, back) }
                     entry<Screen.Settings> { SettingsScreen(open, back) }
                     entry<Screen.ScanReport> { ScanReportScreen(back) }
                     entry<Screen.Player>(metadata = slideUp) { PlayerScreen(player, open, back) }

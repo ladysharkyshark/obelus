@@ -28,40 +28,33 @@ android {
         applicationId = "io.github.ladysharkyshark.obelus"
         minSdk = 37
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // JNA ships libraries for many ABIs. We only build Rust for this one.
         ndk { abiFilters += targetAbi }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Android only installs an update over an app that was signed with the same key. So all test
-    // builds use this one, wherever they are built. It is secret, and not in the repository.
-    val testKey = rootProject.file("test-key.jks")
-    signingConfigs {
-        getByName("debug") {
-            if (testKey.exists()) {
-                storeFile = testKey
-                storePassword = "obelus"
-                keyAlias = "test"
-                keyPassword = "obelus"
-            }
+    // Android only installs an update over an app that was signed with the same key, so every
+    // release has to use this one. It is secret, and not in the repository. Without it, releases
+    // are left unsigned.
+    val signingKey = rootProject.file("signing-key.jks")
+    if (signingKey.exists()) {
+        signingConfigs.create("release") {
+            storeFile = signingKey
+            storePassword = "obelus"
+            keyAlias = "test"
+            keyPassword = "obelus"
         }
     }
 
     buildTypes {
+        // A separate app beside the release, with a library and history of its own.
         debug {
-            // Lets development builds sit beside a future release build.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
-        // As fast as a release, but installs over the debug build and keeps its data.
-        create("preview") {
-            initWith(getByName("release"))
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-preview"
-            signingConfig = signingConfigs.getByName("debug")
-        }
+        release { signingConfig = signingConfigs.findByName("release") }
     }
 
     // The phone tests play the same sounds as the Rust tests.
