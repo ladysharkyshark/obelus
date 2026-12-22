@@ -1,6 +1,7 @@
 package io.github.ladysharkyshark.obelus.library
 
 import android.content.Context
+import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
@@ -13,7 +14,7 @@ import io.github.ladysharkyshark.obelus.gain.SongLoudness
  * behind, which cannot. So every change to the schema needs a migration.
  */
 @Database(
-    version = 1,
+    version = 2,
     entities =
         [
             Album::class,
@@ -27,6 +28,7 @@ import io.github.ladysharkyshark.obelus.gain.SongLoudness
             QueueState::class,
             SongLoudness::class,
         ],
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao

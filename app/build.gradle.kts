@@ -66,6 +66,8 @@ android {
 
     // The phone tests play the same sounds as the Rust tests.
     sourceSets["androidTest"].assets.directories += "../crates/obelus-core/tests/audio"
+    // And they upgrade databases from older versions of the app.
+    sourceSets["androidTest"].assets.directories += "schemas"
 
     buildFeatures { compose = true }
 }
@@ -99,6 +101,7 @@ dependencies {
 
     testImplementation(libs.junit)
 
+    androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
 }

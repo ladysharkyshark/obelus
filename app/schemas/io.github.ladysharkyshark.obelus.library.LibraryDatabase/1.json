@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "973d9b37cdb0bf5c413d75fadff8fa66",
+    "identityHash": "f3793f0769ba8bf8805fca61a0b02b62",
     "entities": [
       {
         "tableName": "Album",
@@ -633,66 +633,11 @@
             "id"
           ]
         }
-      },
-      {
-        "tableName": "loudness",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`path` TEXT NOT NULL, `size` INTEGER NOT NULL, `modified` INTEGER NOT NULL, `trackLufs` REAL, `trackPeak` REAL, `albumLufs` REAL, `albumPeak` REAL, `error` TEXT, PRIMARY KEY(`path`))",
-        "fields": [
-          {
-            "fieldPath": "path",
-            "columnName": "path",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "size",
-            "columnName": "size",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "modified",
-            "columnName": "modified",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "trackLufs",
-            "columnName": "trackLufs",
-            "affinity": "REAL"
-          },
-          {
-            "fieldPath": "trackPeak",
-            "columnName": "trackPeak",
-            "affinity": "REAL"
-          },
-          {
-            "fieldPath": "albumLufs",
-            "columnName": "albumLufs",
-            "affinity": "REAL"
-          },
-          {
-            "fieldPath": "albumPeak",
-            "columnName": "albumPeak",
-            "affinity": "REAL"
-          },
-          {
-            "fieldPath": "error",
-            "columnName": "error",
-            "affinity": "TEXT"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "path"
-          ]
-        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '973d9b37cdb0bf5c413d75fadff8fa66')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f3793f0769ba8bf8805fca61a0b02b62')"
     ]
   }
 }

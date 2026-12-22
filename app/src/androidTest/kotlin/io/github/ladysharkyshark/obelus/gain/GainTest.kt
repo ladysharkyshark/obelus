@@ -36,6 +36,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
+private const val TIMEOUT_MS = 900_000
+
 private val CHORDS =
     mapOf(
         "chord.flac" to Format.FLAC,
@@ -89,7 +91,12 @@ class GainTest {
         val meter = Meter()
         val finished = CompletableDeferred<Unit>()
         withContext(Dispatchers.Main) {
-            val player = ExoPlayer.Builder(context, renderersFactory(meter)).setStuckPlayingDetectionTimeoutMs(900_000).setStuckPlayingNotEndingTimeoutMs(900_000).build()
+            val player =
+                ExoPlayer.Builder(context, renderersFactory(meter))
+                    // An emulator without hardware acceleration needs minutes for these seconds.
+                    .setStuckPlayingDetectionTimeoutMs(TIMEOUT_MS)
+                    .setStuckPlayingNotEndingTimeoutMs(TIMEOUT_MS)
+                    .build()
             try {
                 player.volume = 0f // Comes after the meter.
                 player.addListener(
@@ -110,7 +117,7 @@ class GainTest {
                 )
                 player.prepare()
                 player.play()
-                withTimeout(900_000) { finished.await() }
+                withTimeout(TIMEOUT_MS.toLong()) { finished.await() }
             } finally {
                 player.release()
             }
