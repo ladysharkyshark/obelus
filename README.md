@@ -70,6 +70,10 @@ Songs have to be in a folder for the album, inside a folder for the artist. Tags
 they leave out is taken from the path, which is best understood if it looks like
 `Artist/(year) Album/Disc #/## - Track.ext`.
 
+Artists are told apart by their MusicBrainz IDs. Files without an ID belong to the artist of that name,
+whatever the case of the letters. Only if several artists with different IDs share the name are they
+listed separately, because there is no telling whose they are.
+
 ## Settings
 
 [docs/settings.md](docs/settings.md) lists every setting with its default, and explains how to add one.

@@ -9,6 +9,7 @@ import io.github.ladysharkyshark.obelus.gain.LoudnessMeter
 import io.github.ladysharkyshark.obelus.gain.LoudnessWorker
 import io.github.ladysharkyshark.obelus.library.Album
 import io.github.ladysharkyshark.obelus.library.Artist
+import io.github.ladysharkyshark.obelus.library.ArtistKeys
 import io.github.ladysharkyshark.obelus.library.Favorite
 import io.github.ladysharkyshark.obelus.library.Genre
 import io.github.ladysharkyshark.obelus.library.GenreGroups
@@ -80,13 +81,22 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
         combine(
                 albums.filterNotNull(),
                 dao.albumArtists(),
-                dao.namesOfAlbumArtists(),
+                dao.songArtists(),
                 settings.separateArtists,
                 ::artists,
             )
             .conflate()
             .flowOn(Dispatchers.Default)
             .stateIn(scope, SharingStarted.Eagerly, null)
+    }
+
+    /** Which keys mean the same artist, or null until that is known. */
+    val artistKeys: StateFlow<ArtistKeys?> by lazy {
+        val dao = database.library()
+        combine(albums.filterNotNull(), dao.albumArtists(), dao.songArtists(), ::ArtistKeys)
+            .conflate()
+            .flowOn(Dispatchers.Default)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds), null)
     }
 
     /** All genres with their albums, or null until they are loaded. */
