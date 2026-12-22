@@ -1,0 +1,106 @@
+package io.github.ladysharkyshark.obelus.ui
+
+import android.app.UiModeManager
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeUp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ladysharkyshark.obelus.CoverTap
+import io.github.ladysharkyshark.obelus.QueuePosition
+import io.github.ladysharkyshark.obelus.R
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Settings do what they say, at once. */
+@RunWith(AndroidJUnit4::class)
+class SettingsTest : AppTest() {
+    private val uiMode = app.getSystemService(UiModeManager::class.java)
+
+    @After
+    fun followTheSystemAgain() = uiMode.setApplicationNightMode(UiModeManager.MODE_NIGHT_AUTO)
+
+    @Test
+    fun queuePositionIsChosenInSettings() {
+        tap(R.string.settings)
+        waitForText(string(R.string.queue_position_below))
+        compose.onNode(hasText(string(R.string.queue_position_below))).performScrollTo().performClick()
+        tapText(string(R.string.queue_position_right))
+        eventuallyEquals("the setting", QueuePosition.Right) {
+            runBlocking { app.settings.queuePosition.first() }
+        }
+        pressBack()
+
+        queue(shortAlbum.title)
+        openPlayer()
+        compose.onRoot().performTouchInput {
+            swipe(Offset(width * 0.9f, centerY), Offset(width * 0.1f, centerY))
+        }
+        waitForQueuePage()
+    }
+
+    @Test
+    fun swipingToTheQueueCanBeTurnedOff() {
+        queue(shortAlbum.title)
+        openPlayer()
+        compose.onRoot().performTouchInput { swipeUp() }
+        waitForQueuePage()
+        tap(R.string.back_to_player)
+        waitForPlayerPage()
+
+        runBlocking { app.settings.queueSwipe.set(false) }
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { swipeUp() }
+        waitForPlayerPage()
+        openQueuePage()
+    }
+
+    @Test
+    fun tappingTheCoverCanShowLyrics() {
+        runBlocking { app.settings.coverTap.set(CoverTap.Lyrics) }
+        queue(shortAlbum.title)
+        openPlayer()
+        waitForPlayerPage()
+        compose.onRoot().performTouchInput { click(Offset(centerX, height * 0.3f)) }
+        waitForText("Second line")
+    }
+
+    @Test
+    fun pureBlackOnlyChangesTheDarkTheme() {
+        assertNotEquals("light", Color.Black, backgroundWith(dark = false, pureBlack = true))
+        assertNotEquals("dark", Color.Black, backgroundWith(dark = true, pureBlack = false))
+        assertEquals("pure black", Color.Black, backgroundWith(dark = true, pureBlack = true))
+    }
+
+    /** The color of the library's left edge, where nothing else is. */
+    private fun backgroundWith(dark: Boolean, pureBlack: Boolean): Color {
+        uiMode.setApplicationNightMode(
+            if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO
+        )
+        runBlocking { app.settings.pureBlack.set(pureBlack) }
+        // The app restarts its activity for the first one.
+        eventuallyEquals("dark mode", dark) {
+            var isDark = false
+            activity.onActivity { isDark = it.resources.configuration.isNightModeActive }
+            isDark
+        }
+        waitForDescription(shortAlbum.title)
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        val image = compose.onRoot().captureToImage().asAndroidBitmap()
+        return Color(image.getPixel(2, image.height / 2))
+    }
+}
