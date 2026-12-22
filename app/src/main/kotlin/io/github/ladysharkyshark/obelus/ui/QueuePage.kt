@@ -190,7 +190,11 @@ private fun QueueRow(
                         tint = colors.onSurfaceVariant,
                     )
                 }
-                DropdownMenu(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
+                DropdownMenu(
+                    expanded = isMenuOpen,
+                    onDismissRequest = { isMenuOpen = false },
+                    containerColor = colors.surfaceContainerHigh,
+                ) {
                     MenuItem(R.string.remove_from_queue, { isMenuOpen = false }, onRemove)
                 }
             }

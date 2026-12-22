@@ -251,12 +251,12 @@ impl Fields<'_> {
         } else {
             "artist ID"
         };
-        Credit {
-            names: self.texts(field, name),
-            sort_names: self.texts(field, sort),
-            artists: self.texts(field, artists),
-            musicbrainz_ids: self.ids(id_field, id),
-        }
+        Credit::new(
+            self.texts(field, name),
+            self.texts(field, sort),
+            self.texts(field, artists),
+            self.ids(id_field, id),
+        )
     }
 
     fn parse<T: FromStr>(&mut self, field: &'static str, key: ItemKey) -> Option<T> {

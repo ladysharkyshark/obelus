@@ -306,7 +306,11 @@ fun SongMenu(
     open: (Screen) -> Unit,
     more: @Composable ColumnScope.() -> Unit = {},
 ) {
-    DropdownMenu(expanded = isOpen, onDismissRequest = close) {
+    DropdownMenu(
+        expanded = isOpen,
+        onDismissRequest = close,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
         val app = LocalContext.current.obelus
         more()
         MenuItem(R.string.play_next, close) { player?.playNext(listOf(song)) }

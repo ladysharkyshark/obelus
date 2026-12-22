@@ -24,7 +24,12 @@ data class SearchResults(
 private const val MAX_SONGS = 100
 
 /** Prepares the names of a library once, so that searching it can follow every key press. */
-class SearchIndex(albums: List<Album>, songs: List<SearchableSong>) {
+class SearchIndex(
+    albums: List<Album>,
+    songs: List<SearchableSong>,
+    /** The order of equally good matches. */
+    names: Comparator<String>,
+) {
     private class Entry<T>(val item: T, name: String, more: String) {
         val name = searchable(name)
         val all = "${this.name} ${searchable(more)}"
@@ -32,13 +37,16 @@ class SearchIndex(albums: List<Album>, songs: List<SearchableSong>) {
 
     private val artists =
         albums
+            .sortedWith(compareBy(names) { it.artistSort })
             .groupBy { it.artistKey }
             .map { (_, albums) ->
                 val names = albums.flatMap { listOf(it.artist, it.artistSort) }.distinct()
                 Entry(albums.sortedByDescending { it.date }, names.joinToString(" "), "")
             }
-    private val albums = albums.map { Entry(it, it.title, "${it.artist} ${it.artistSort}") }
-    private val songs = songs.map { Entry(it.path, it.title, "${it.album} ${it.people}") }
+    private val albums =
+        albums.sortedWith(compareBy(names) { it.title }).map { Entry(it, it.title, "${it.artist} ${it.artistSort}") }
+    private val songs =
+        songs.sortedWith(compareBy(names) { it.title }).map { Entry(it.path, it.title, "${it.album} ${it.people}") }
 
     /** Finds what contains every word of [query], in any order and also inside of words. */
     fun search(query: String): SearchResults {

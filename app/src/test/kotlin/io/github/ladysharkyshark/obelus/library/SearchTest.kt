@@ -34,6 +34,7 @@ class SearchTest {
                 SearchableSong("3", "Don’t", "The Hip‐Hop Mix", "R.E.X."),
                 SearchableSong("4", "...", "The Hip‐Hop Mix", "R.E.X."),
             ),
+            naturalOrder(),
         )
 
     private fun artists(query: String) = index.search(query).artists.map { it.first().artist }
@@ -53,7 +54,7 @@ class SearchTest {
     fun ignoresAccentsAndPunctuation() {
         assertEquals(listOf("Öde"), index.search("ode").albums.map { it.title })
         assertEquals(listOf("3"), songs("don't"))
-        assertEquals(listOf("3", "4"), songs("hip hop"))
+        assertEquals(listOf("4", "3"), songs("hip hop"))
         assertEquals(listOf("4"), songs("..."))
     }
 

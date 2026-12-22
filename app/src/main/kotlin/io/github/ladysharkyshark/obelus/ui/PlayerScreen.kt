@@ -1,6 +1,5 @@
 package io.github.ladysharkyshark.obelus.ui
 
-import android.media.MediaRouter2
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -43,7 +42,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -152,7 +150,8 @@ private fun NowPlaying(
     player: Player?,
     showQueue: () -> Unit,
 ) {
-    var wantsLyrics by rememberSaveable { mutableStateOf(false) }
+    val app = LocalContext.current.obelus
+    val wantsLyrics by app.settings.showLyrics.collectAsStateWithLifecycle(false)
     val showLyrics = wantsLyrics && song?.hasLyrics == true
 
     Column(
@@ -178,7 +177,7 @@ private fun NowPlaying(
         ) {
             IconToggleButton(
                 checked = showLyrics,
-                onCheckedChange = { wantsLyrics = it },
+                onCheckedChange = { app.scope.launch { app.settings.setShowLyrics(it) } },
                 enabled = song?.hasLyrics == true,
                 colors =
                     IconButtonDefaults.iconToggleButtonColors(
@@ -187,10 +186,6 @@ private fun NowPlaying(
                     ),
             ) {
                 Icon(painterResource(R.drawable.ic_lyrics), stringResource(R.string.lyrics))
-            }
-            val context = LocalContext.current
-            IconButton(onClick = { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }) {
-                Icon(painterResource(R.drawable.ic_speaker), stringResource(R.string.speakers))
             }
             IconButton(onClick = showQueue) {
                 Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))

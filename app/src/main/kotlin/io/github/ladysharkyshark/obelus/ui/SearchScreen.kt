@@ -49,6 +49,7 @@ import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
 import io.github.ladysharkyshark.obelus.library.SearchIndex
 import io.github.ladysharkyshark.obelus.library.Song
+import io.github.ladysharkyshark.obelus.library.nameOrder
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.play
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +70,9 @@ fun SearchScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val index by
         produceState<SearchIndex?>(null) {
-            combine(app.albums.filterNotNull(), app.database.library().searchable(), ::SearchIndex)
+            combine(app.albums.filterNotNull(), app.database.library().searchable()) { albums, songs ->
+                    SearchIndex(albums, songs, nameOrder())
+                }
                 .conflate()
                 .flowOn(Dispatchers.Default)
                 .collect { value = it }

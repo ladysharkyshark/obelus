@@ -23,6 +23,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -196,18 +197,21 @@ private val slideUp =
             )
         }
 
-/** Connects to [PlaybackService] while the app is visible. Null until connected. */
+/**
+ * Connects to [PlaybackService], or null until then. Stays connected in the background, because the
+ * pages would lose their place without a queue to show.
+ */
 @Composable
 private fun rememberPlayer(): Player? {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var player by remember { mutableStateOf<Player?>(null) }
 
-    LifecycleStartEffect(context) {
+    DisposableEffect(context) {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val connection = MediaController.Builder(context, token).buildAsync()
         val job = scope.launch { player = connection.await() }
-        onStopOrDispose {
+        onDispose {
             job.cancel()
             player = null
             MediaController.releaseFuture(connection)
