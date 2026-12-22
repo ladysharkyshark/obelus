@@ -79,6 +79,11 @@ they leave out is taken from the path, which is best understood if it looks like
 Play counts, favorites and playlists can be brought along from a Musicolet backup, in the settings.
 [docs/musicolet.md](docs/musicolet.md) explains what is imported, and the format of the backup.
 
+## Backing up
+
+Uninstalling the app or changing phones loses the listening history, unless you save it to a file in
+the settings first. [docs/backup.md](docs/backup.md) describes the file and how to add to it.
+
 ## ReplayGain
 
 Obelus evens out the volume of songs, by track, by album, or automatically: by album while songs of
@@ -114,6 +119,6 @@ add an entry to the enum `Visualizer` in `Settings.kt`, and the compiler points 
 - `crates/uniffi-bindgen`: generates the Kotlin side of those functions during the build.
 - `app`: the Android app. `app/build.gradle.kts` runs Cargo, so Gradle builds everything. Its code
   is split into `library` (scanning, the database, playlists, artwork), `playback` (the service, the
-  queue, listening history), `musicolet` (importing), `gain`, `visualizer` and `ui`.
+  queue, listening history), `backup`, `musicolet` (importing), `gain`, `visualizer` and `ui`.
 - `app/schemas`: the database as of each version. Every change to the tables needs a new version and
   a migration, because listening history can't be scanned again.
