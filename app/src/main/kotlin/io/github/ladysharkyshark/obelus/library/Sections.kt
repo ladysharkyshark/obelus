@@ -58,7 +58,11 @@ private fun String.asYear() = if (isEmpty()) "?" else "\u2019$this"
 private fun byArtist(albums: List<Album>): List<Section> {
     val names = nameOrder()
     val alphabet =
-        AlphabeticIndex<Unit>(Locale.getDefault()).addLabels(*otherAlphabets).buildImmutableIndex()
+        AlphabeticIndex<Unit>(Locale.getDefault())
+            .addLabels(*otherAlphabets)
+            // Above this number, it would leave out letters of every alphabet.
+            .setMaxLabelCount(1000)
+            .buildImmutableIndex()
     return albums
         .groupBy { it.artistKey }
         .map { (key, albums) ->
