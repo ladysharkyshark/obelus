@@ -12,6 +12,7 @@ chardetng.workspace = true
 ebur128.workspace = true
 encoding_rs.workspace = true
 lofty.workspace = true
+realfft.workspace = true
 symphonia.workspace = true
 symphonia-adapter-libopus.workspace = true
 unicode-normalization.workspace = true

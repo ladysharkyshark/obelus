@@ -18,6 +18,9 @@ import io.github.ladysharkyshark.obelus.MainActivity
 import io.github.ladysharkyshark.obelus.gain.GainController
 import io.github.ladysharkyshark.obelus.library.ArtworkBitmapLoader
 import io.github.ladysharkyshark.obelus.obelus
+import io.github.ladysharkyshark.obelus.visualizer.MusicPosition
+import io.github.ladysharkyshark.obelus.visualizer.MusicTap
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
@@ -59,12 +62,17 @@ class PlaybackService : MediaSessionService() {
 
         val gain = GainController(runBlocking { settings.gain.first() })
         exoPlayer =
-            ExoPlayer.Builder(this, gain.renderersFactory(this))
+            ExoPlayer.Builder(this, gain.renderersFactory(this, MusicTap(obelus.musicFrames)))
                 .setAudioAttributes(MUSIC, /* handleAudioFocus = */ !playAlongside)
                 .setHandleAudioBecomingNoisy(true) // Pause when headphones are unplugged.
                 .setWakeMode(C.WAKE_MODE_LOCAL)
                 .setDeviceVolumeControlEnabled(true) // Also reports when the volume changes.
                 .build()
+        obelus.musicFrames.heard = {
+            exoPlayer.currentMediaItem?.let {
+                MusicPosition(it.mediaId, exoPlayer.currentPosition.milliseconds.inWholeMicroseconds)
+            }
+        }
         gain.start(exoPlayer, obelus.loudnessMeter, settings.gain, scope)
         player = QueuePlayer(exoPlayer)
         player.addListener(PlayerListener())
@@ -101,6 +109,7 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         audioManager.removeOnModeChangedListener(callListener)
         scope.cancel()
+        obelus.musicFrames.heard = { null }
         session.release()
         player.release()
         super.onDestroy()
