@@ -13,6 +13,8 @@ import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.Shortcut
 import io.github.ladysharkyshark.obelus.playback.PlayTile
 import io.github.ladysharkyshark.obelus.playback.PlaybackService
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
 import org.junit.Assert.assertEquals
@@ -138,9 +140,14 @@ class OutsideTest : AppTest() {
         activity.close()
         onMain { player.release() }
         // Both at once: Android sends buttons to the session for as long as there is one, and Media3
-        // can start the service, with a new session, once more to update the notification.
+        // can start the service, with a new session, once more to update the notification. Mostly it
+        // stops that by itself. Stopping it too soon crashes the app, so leave it some time.
+        var next = TimeSource.Monotonic.markNow()
         eventually("the service and its session are gone") {
-            app.stopService(Intent(app, PlaybackService::class.java))
+            if (next.hasPassedNow()) {
+                app.stopService(Intent(app, PlaybackService::class.java))
+                next += 3.seconds
+            }
             !hasSession() && !isServiceRunning()
         }
     }
