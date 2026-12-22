@@ -15,50 +15,63 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ladysharkyshark.obelus.PREAMPS
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.Setting
+import io.github.ladysharkyshark.obelus.Settings
 import io.github.ladysharkyshark.obelus.core.GainMode
 import io.github.ladysharkyshark.obelus.obelus
-import io.github.ladysharkyshark.obelus.ui.SettingsChoice
-import io.github.ladysharkyshark.obelus.ui.SettingsSection
+import io.github.ladysharkyshark.obelus.ui.Condition
+import io.github.ladysharkyshark.obelus.ui.SettingsGroup
+import io.github.ladysharkyshark.obelus.ui.SettingsRow
+import io.github.ladysharkyshark.obelus.ui.choiceRow
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private const val MAX_PREAMP = 12f
-
-/** The volume leveling part of the settings screen. */
-@Composable
-fun GainSection() {
-    val context = LocalContext.current
-    val settings = context.obelus.settings
-    val mode by settings.gainMode.collectAsStateWithLifecycle(settings.gainMode.default)
-    val measureMore = { LoudnessWorker.schedule(context) }
-
-    SettingsSection(stringResource(R.string.gain_title)) {
-        SettingsChoice(R.string.gain_mode, settings.gainMode, GainMode.entries, measureMore) {
-            stringResource(it.label)
+/** The volume leveling part of the settings page. */
+fun gainGroup(settings: Settings): SettingsGroup {
+    val leveling =
+        Condition(settings.gainMode.map { it != GainMode.OFF }) {
+            getString(R.string.no_effect_while_off, getString(R.string.gain_mode))
         }
-        if (mode != GainMode.OFF) {
+    return SettingsGroup(
+        R.string.gain_title,
+        choiceRow(
+            R.string.gain_mode,
+            settings.gainMode,
+            GainMode.entries,
+            onChanged = LoudnessWorker::schedule,
+        ) {
+            getString(it.label)
+        },
+        SettingsRow(
+            R.string.gain_preamp,
+            settings.gainPreamp.level!!,
+            settings.gainPreamp,
+            label = { getString(R.string.gain_decibels, it) },
+            condition = leveling,
+        ) {
             Preamp(settings.gainPreamp)
-            SettingsChoice(
-                R.string.gain_clipping,
-                settings.gainPreservePeaks,
-                listOf(false, true),
-            ) {
-                stringResource(
-                    if (it) R.string.gain_clipping_lower else R.string.gain_clipping_limit
-                )
-            }
-            SettingsChoice(
-                R.string.gain_measure,
-                settings.gainMeasure,
-                Measure.entries,
-                measureMore,
-            ) {
-                stringResource(it.label)
-            }
-        }
-    }
+        },
+        choiceRow(
+            R.string.gain_clipping,
+            settings.gainPreservePeaks,
+            listOf(false, true),
+            leveling,
+        ) {
+            getString(if (it) R.string.gain_clipping_lower else R.string.gain_clipping_limit)
+        },
+        choiceRow(
+            R.string.gain_measure,
+            settings.gainMeasure,
+            Measure.entries,
+            leveling,
+            onChanged = LoudnessWorker::schedule,
+        ) {
+            getString(it.label)
+        },
+    )
 }
 
 @Composable
@@ -76,7 +89,7 @@ private fun Preamp(setting: Setting<Float>) {
                 value = preamp,
                 onValueChange = { preamp = (it * 2).roundToInt() / 2f },
                 onValueChangeFinished = { app.scope.launch { setting.set(preamp) } },
-                valueRange = -MAX_PREAMP..MAX_PREAMP,
+                valueRange = PREAMPS,
                 modifier = Modifier.semantics { contentDescription = title },
             )
         },

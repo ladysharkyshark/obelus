@@ -6,8 +6,10 @@ import android.content.Intent
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -147,6 +149,10 @@ abstract class AppTest {
     protected fun tapText(text: String) {
         waitForText(text)
         compose.onNode(hasText(text)).performClick()
+    }
+
+    protected fun tapInDialog(text: String) {
+        compose.onNode(hasText(text) and hasAnyAncestor(isDialog())).performClick()
     }
 
     protected fun isShown(text: String) =

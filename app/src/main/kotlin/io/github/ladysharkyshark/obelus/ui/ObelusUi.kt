@@ -88,6 +88,8 @@ sealed interface Screen : NavKey {
 
     @Serializable data object Settings : Screen
 
+    @Serializable data object SettingsSearch : Screen
+
     @Serializable data object ScanReport : Screen
 
     @Serializable data object MusicoletImport : Screen
@@ -180,6 +182,7 @@ private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
                     entry<Screen.UnsortedGenres> { UnsortedGenresScreen(open, back) }
                     entry<Screen.Search> { SearchScreen(player, open, back) }
                     entry<Screen.Settings> { SettingsScreen(open, back) }
+                    entry<Screen.SettingsSearch> { SettingsSearchScreen(open, back) }
                     entry<Screen.ScanReport> { ScanReportScreen(back) }
                     entry<Screen.MusicoletImport> { MusicoletScreen(back) }
                     entry<Screen.Player>(metadata = slideUp) { PlayerScreen(player, open, back) }

@@ -2,6 +2,7 @@ package io.github.ladysharkyshark.obelus
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -15,33 +16,79 @@ import io.github.ladysharkyshark.obelus.gain.Measure
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.intOrNull
+
+/** How much of the settings page is visible. Each level adds to the ones before it. */
+enum class Level {
+    Simple,
+    Advanced,
+    Expert,
+}
 
 val Context.dataStore by preferencesDataStore(name = "settings")
 
 /** What the start page groups albums by. */
-enum class LibraryOrder { Artist, Year, Added }
+enum class LibraryOrder {
+    Artist,
+    Year,
+    Added,
+}
 
 /** What the playlists made by hand are sorted by. */
-enum class PlaylistOrder { Recent, Name }
+enum class PlaylistOrder {
+    Recent,
+    Name,
+}
 
 /** What tapping a song in the search results does. */
-enum class SearchTap { PlaySong, PlayAlbum, AddToQueue }
+enum class SearchTap {
+    PlaySong,
+    PlayAlbum,
+    AddToQueue,
+}
 
 /** What tapping the cover in the player does. */
-enum class CoverTap { Nothing, Lyrics, Visualizer }
+enum class CoverTap {
+    Nothing,
+    Lyrics,
+    Visualizer,
+}
 
 /** The pictures that move to the music. Each is a shader in assets/visualizers. */
-enum class Visualizer { LivingCover, Ribbons, Scope, Ink, Halftone }
+enum class Visualizer {
+    LivingCover,
+    Ribbons,
+    Scope,
+    Ink,
+    Halftone,
+}
 
 /** Where the page with the queue is, seen from the player. */
-enum class QueuePosition { Below, Right }
+enum class QueuePosition {
+    Below,
+    Right,
+}
 
 /** What happens to the music during notification sounds and spoken directions. */
-enum class ShortSounds { Lower, Pause, Ignore }
+enum class ShortSounds {
+    Lower,
+    Pause,
+    Ignore,
+}
 
 /** What the buttons beside play, previous and next can do, wherever Android shows them. */
-enum class OutsideButton { Shuffle, Favorite, Repeat, None }
+enum class OutsideButton {
+    Shuffle,
+    Favorite,
+    Repeat,
+    None,
+}
 
 /** How much of a song has to be heard to count as a play: a time or a share, whichever is less. */
 enum class PlayRule(val ms: Long, val percent: Int) {
@@ -53,18 +100,71 @@ enum class PlayRule(val ms: Long, val percent: Int) {
     NearlyAll(Long.MAX_VALUE, 90),
 }
 
+// Values outside of these ranges, such as from an edited backup, count as not set.
+
+/** In decibels. */
+val PREAMPS = -12f..12f
+
+/** In milliseconds. */
+val VISUALIZER_DELAYS = -500..500
+
+private val MINUTES = 0..24 * 60
+
 /** A choice of the user. Collecting it gives the current value, and then every change. */
 class Setting<T>
 internal constructor(
-    /** Never changes, because it is what the value is stored under. */
-    val name: String,
+    private val key: Preferences.Key<Any>,
     val default: T,
-    /** The default as it would be stored. */
-    val storedDefault: Any?,
+    /** The first level of the settings page that shows it. Null for what is changed elsewhere. */
+    val level: Level?,
+    private val read: (Any) -> T?,
+    private val write: (T & Any) -> Any,
     values: Flow<T>,
-    private val store: suspend (T) -> Unit,
+    private val dataStore: DataStore<Preferences>,
 ) : Flow<T> by values {
-    suspend fun set(value: T) = store(value)
+    /** Never changes, because it is what the value is stored under. */
+    val name: String
+        get() = key.name
+
+    /** The default as it would be stored. */
+    val storedDefault: Any? = default?.let(write)
+
+    suspend fun set(value: T) {
+        dataStore.edit { store(value, it) }
+    }
+
+    internal fun store(value: T, preferences: MutablePreferences) {
+        if (value == null) preferences.remove(key) else preferences[key] = write(value)
+    }
+
+    internal fun saved(): Flow<JsonPrimitive> = map {
+        when (val stored = it?.let(write)) {
+            is Boolean -> JsonPrimitive(stored)
+            is Number -> JsonPrimitive(stored)
+            else -> JsonPrimitive(stored as String?)
+        }
+    }
+
+    /** What [saved] would change, if anything. Nothing if it can't be understood. */
+    internal suspend fun changeTo(saved: JsonPrimitive): Change<T>? {
+        val stored: Any? =
+            when (storedDefault) {
+                is Boolean -> saved.booleanOrNull
+                is Int -> saved.intOrNull
+                is Float -> saved.floatOrNull
+                else -> saved.contentOrNull
+            }
+        return stored?.let(read)?.let { changeTo(first(), it) }
+    }
+
+    internal fun changeToDefault(): Flow<Change<T>?> = map { changeTo(it, default) }
+
+    private fun changeTo(from: T, to: T) = if (from == to) null else Change(this, from, to)
+}
+
+/** Something that resetting or restoring would do to a setting. */
+class Change<T>(val setting: Setting<T>, val from: T, val to: T) {
+    internal fun store(preferences: MutablePreferences) = setting.store(to, preferences)
 }
 
 /**
@@ -78,33 +178,41 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     // Library
 
     /** The folder that contains the artist folders. Null until it has been chosen. */
-    val libraryFolder = setting<String?, _>(stringPreferencesKey("library_folder"), null, { it }, { it!! })
-    val libraryOrder = choice("library_order", LibraryOrder.Artist)
+    val libraryFolder =
+        setting<String?, _>(
+            stringPreferencesKey("library_folder"),
+            null,
+            Level.Simple,
+            { it },
+            { it!! },
+        )
+    val libraryOrder = choice("library_order", LibraryOrder.Artist, level = null)
 
     /** Whether joint albums are listed under each of their artists, instead of under "A & B". */
-    val separateArtists = switch("separate_artists", true)
+    val separateArtists = switch("separate_artists", true, Level.Advanced)
 
     /** Whether the page with the genres sorts them into families. */
-    val genreFamilies = switch("genre_families", true)
+    val genreFamilies = switch("genre_families", true, Level.Advanced)
 
     // Playlists
 
     /** Whether adding songs that a playlist already has adds them again. */
-    val playlistRepeats = switch("playlist_repeats", false)
-    val playlistOrder = choice("playlist_order", PlaylistOrder.Recent)
+    val playlistRepeats = switch("playlist_repeats", false, Level.Advanced)
+    val playlistOrder = choice("playlist_order", PlaylistOrder.Recent, level = null)
 
     // Playback
 
-    val searchTap = choice("search_tap", SearchTap.PlaySong)
+    val searchTap = choice("search_tap", SearchTap.PlaySong, Level.Simple)
 
     /** Whether shuffling leaves the songs before the current one where they are. */
-    val shuffleUpcomingOnly = switch("shuffle_upcoming_only", false)
+    val shuffleUpcomingOnly = switch("shuffle_upcoming_only", false, Level.Advanced)
 
     /** Always three. Most phones show the first two. */
     val outsideButtons =
         setting(
             stringPreferencesKey("outside_buttons"),
             listOf(OutsideButton.Shuffle, OutsideButton.Favorite, OutsideButton.Repeat),
+            Level.Advanced,
             { stored ->
                 stored
                     .split(',')
@@ -116,119 +224,167 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     // Volume leveling
 
-    val gainMode = choice("gain_mode", GainMode.AUTOMATIC)
+    val gainMode = choice("gain_mode", GainMode.AUTOMATIC, Level.Simple)
 
     /** In decibels, on top of what evens out the songs. */
-    val gainPreamp = setting(floatPreferencesKey("gain_preamp"), 0f, { it }, { it })
+    val gainPreamp =
+        setting(
+            floatPreferencesKey("gain_preamp"),
+            0f,
+            Level.Advanced,
+            { stored -> stored.takeIf { it in PREAMPS } },
+            { it },
+        )
 
-    /** Whether songs that would get too loud play quieter, instead of having their peaks softened. */
-    val gainPreservePeaks = switch("gain_preserve_peaks", false)
-    val gainMeasure = choice("gain_measure", Measure.WHERE_NEEDED)
+    /**
+     * Whether songs that would get too loud play quieter, instead of having their peaks softened.
+     */
+    val gainPreservePeaks = switch("gain_preserve_peaks", false, Level.Expert)
+    val gainMeasure = choice("gain_measure", Measure.WHERE_NEEDED, Level.Expert)
 
     val gain: Flow<GainSettings> =
         combine(gainMode, gainPreamp, gainPreservePeaks, ::GainSettings).distinctUntilChanged()
 
     // Appearance
 
-    val queuePosition = choice("queue_position", QueuePosition.Below)
+    val queuePosition = choice("queue_position", QueuePosition.Below, Level.Advanced)
 
     /** Whether swiping leads from the player to the queue and back. Buttons always do. */
-    val queueSwipe = switch("queue_swipe", true)
-    val coverTap = choice("cover_tap", CoverTap.Nothing)
+    val queueSwipe = switch("queue_swipe", true, Level.Advanced)
+    val coverTap = choice("cover_tap", CoverTap.Nothing, Level.Simple)
 
     /** Whether the dark theme has a black background instead of a dark gray one. */
-    val pureBlack = switch("pure_black", false)
-    val springyMotion = switch("springy_motion", true)
+    val pureBlack = switch("pure_black", false, Level.Simple)
+    val springyMotion = switch("springy_motion", true, Level.Advanced)
 
     /** Whether the player shows lyrics instead of the cover, for songs that have any. */
-    val showLyrics = switch("show_lyrics", false)
+    val showLyrics = switch("show_lyrics", false, level = null)
 
     /** Whether lyrics are on a card in the color of the cover, instead of on the page itself. */
-    val lyricsColored = switch("lyrics_colored", false)
+    val lyricsColored = switch("lyrics_colored", false, Level.Advanced)
 
     /** Whether the screen stays on for as long as lyrics are visible. */
-    val lyricsKeepScreenOn = switch("lyrics_keep_screen_on", false)
+    val lyricsKeepScreenOn = switch("lyrics_keep_screen_on", false, Level.Simple)
 
     // Visualizer
 
-    val visualizer = choice("visualizer", Visualizer.LivingCover)
+    val visualizer = choice("visualizer", Visualizer.LivingCover, Level.Simple)
 
     /** Whether the player shows the visualizer instead of the cover. Lyrics go before both. */
-    val showVisualizer = switch("show_visualizer", false)
+    val showVisualizer = switch("show_visualizer", false, level = null)
 
     /** In milliseconds. Makes up for headphones that report their own delay wrongly. */
-    val visualizerDelay = number("visualizer_delay", 0)
+    val visualizerDelay = number("visualizer_delay", 0, Level.Expert, VISUALIZER_DELAYS)
 
     /** Whether the screen stays on for as long as the visualizer is visible. */
-    val visualizerKeepScreenOn = switch("visualizer_keep_screen_on", false)
+    val visualizerKeepScreenOn = switch("visualizer_keep_screen_on", false, Level.Advanced)
 
     // Listening history
 
     /** Applies to everything heard so far as well, because the history has the exact times. */
-    val playRule = choice("play_rule", PlayRule.HalfOrThirtySeconds)
+    val playRule = choice("play_rule", PlayRule.HalfOrThirtySeconds, Level.Advanced)
 
     /** After how many months without a play a favorite is a forgotten one. */
-    val forgottenMonths = number("forgotten_months", 3)
+    val forgottenMonths = number("forgotten_months", 3, Level.Advanced, 1..1200)
 
     // Interruptions
 
     /** Whether music keeps playing when another app starts making sound. */
-    val playAlongside = switch("play_alongside", false)
+    val playAlongside = switch("play_alongside", false, Level.Simple)
 
-    /** For how long after another app paused the music it resumes once that is quiet. 0 is never. */
-    val otherAppMinutes = number("other_app_minutes", 0)
-    val shortSounds = choice("short_sounds", ShortSounds.Lower)
-    val resumeAfterCalls = switch("resume_after_calls", true)
-    val pauseWhenUnplugged = switch("pause_when_unplugged", true)
+    /**
+     * For how long after another app paused the music it resumes once that is quiet. 0 is never.
+     */
+    val otherAppMinutes = number("other_app_minutes", 0, Level.Advanced, MINUTES)
+    val shortSounds = choice("short_sounds", ShortSounds.Lower, Level.Advanced)
+    val resumeAfterCalls = switch("resume_after_calls", true, Level.Advanced)
+    val pauseWhenUnplugged = switch("pause_when_unplugged", true, Level.Advanced)
 
     /** For how long after that the music resumes when headphones are connected. 0 means never. */
-    val unpluggedMinutes = number("unplugged_minutes", 0)
-    val pauseWhenSilent = switch("pause_when_silent", false)
+    val unpluggedMinutes = number("unplugged_minutes", 0, Level.Advanced, MINUTES)
+    val pauseWhenSilent = switch("pause_when_silent", false, Level.Advanced)
 
     /** For how long after pausing at zero volume the music resumes by itself. 0 means never. */
-    val silenceMinutes = number("silence_minutes", 5)
+    val silenceMinutes = number("silence_minutes", 5, Level.Expert, MINUTES)
 
     // Internet
 
     /** Goes before every other setting here. Whatever goes online has to ask for both. */
-    val internet = switch("internet", true)
-    val musicBrainzGenres = switch("musicbrainz_genres", true)
+    val internet = switch("internet", true, Level.Simple)
+    val musicBrainzGenres = switch("musicbrainz_genres", true, Level.Advanced)
 
     /** Whether to look up missing genres right now. */
     val findGenresOnline: Flow<Boolean> =
         combine(internet, musicBrainzGenres) { internet, genres -> internet && genres }
             .distinctUntilChanged()
 
-    private fun switch(name: String, default: Boolean) =
-        setting(booleanPreferencesKey(name), default, { it }, { it })
+    // The settings page
 
-    private fun number(name: String, default: Int) =
-        setting(intPreferencesKey(name), default, { it }, { it })
+    val level = choice("settings_level", Level.Simple, level = null)
 
-    private inline fun <reified T : Enum<T>> choice(name: String, default: T) =
+    /** What can be reset and backed up. The music folder is only right for this phone. */
+    private val movable = all.filter { it.level != null && it != libraryFolder }
+
+    /** The values of everything on the settings page by name, for a backup. */
+    val saved: Flow<Map<String, JsonPrimitive>> =
+        combine(movable.map { setting -> setting.saved().map { setting.name to it } }) {
+            it.toMap()
+        }
+
+    /** What it takes to get to values from [saved]. Skips what this version doesn't understand. */
+    suspend fun changesTo(saved: Map<String, JsonPrimitive>): List<Change<*>> =
+        movable.mapNotNull { setting ->
+            saved[setting.name]?.let { setting.changeTo(it) }
+        }
+
+    /** What it takes to get back to the defaults. */
+    val changesToDefaults: Flow<List<Change<*>>> =
+        combine(movable.map { it.changeToDefault() }) { it.filterNotNull() }
+
+    /** Makes all [changes] at once. */
+    suspend fun apply(changes: List<Change<*>>) {
+        dataStore.edit { preferences -> changes.forEach { it.store(preferences) } }
+    }
+
+    private fun switch(name: String, default: Boolean, level: Level?) =
+        setting(booleanPreferencesKey(name), default, level, { it }, { it })
+
+    private fun number(name: String, default: Int, level: Level?, range: IntRange) =
+        setting(
+            intPreferencesKey(name),
+            default,
+            level,
+            { stored -> stored.takeIf { it in range } },
+            { it },
+        )
+
+    private inline fun <reified T : Enum<T>> choice(name: String, default: T, level: Level?) =
         setting(
             stringPreferencesKey(name),
             default,
+            level,
             { stored -> enumValues<T>().find { it.name == stored } },
             { it.name },
         )
 
     /** [read] returns null for what it doesn't understand, which then counts as not set. */
+    @Suppress("UNCHECKED_CAST") // Only values that belong to the key are ever stored under it.
     private fun <T, S : Any> setting(
         key: Preferences.Key<S>,
         default: T,
+        level: Level?,
         read: (S) -> T?,
         write: (T & Any) -> S,
     ): Setting<T> =
         Setting(
-                name = key.name,
+                key = key as Preferences.Key<Any>,
                 default = default,
-                storedDefault = default?.let(write),
+                level = level,
+                read = read as (Any) -> T?,
+                write = write,
                 values =
                     dataStore.data.map { it[key]?.let(read) ?: default }.distinctUntilChanged(),
-                store = { value ->
-                    dataStore.edit { if (value == null) it.remove(key) else it[key] = write(value) }
-                },
+                dataStore = dataStore,
             )
             .also(mutableAll::add)
 }
