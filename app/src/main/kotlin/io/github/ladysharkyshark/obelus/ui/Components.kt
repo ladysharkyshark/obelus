@@ -307,6 +307,8 @@ fun SongMenu(
     open: (Screen) -> Unit,
     more: @Composable ColumnScope.() -> Unit = {},
 ) {
+    var isAddingToPlaylist by remember { mutableStateOf(false) }
+    if (isAddingToPlaylist) AddToPlaylist({ listOf(song) }) { isAddingToPlaylist = false }
     DropdownMenu(
         expanded = isOpen,
         onDismissRequest = close,
@@ -316,6 +318,7 @@ fun SongMenu(
         more()
         MenuItem(R.string.play_next, close) { player?.playNext(listOf(song)) }
         MenuItem(R.string.add_to_queue, close) { player?.addToQueue(listOf(song)) }
+        MenuItem(R.string.add_to_playlist, close) { isAddingToPlaylist = true }
         val isFavorite by rememberIsFavorite(song.key)
         MenuItem(if (isFavorite) R.string.remove_favorite else R.string.add_favorite, close) {
             app.scope.launch { app.setFavorite(song, !isFavorite) }

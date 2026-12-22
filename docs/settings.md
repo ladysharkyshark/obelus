@@ -12,6 +12,13 @@ explains how settings work in the code.
 | `separate_artists` | `true` | **List albums by several artists.** Under each artist, or under their joint name, "A & B". Albums are only separated if their tags have several artists or MusicBrainz IDs, never because of an "&" or a comma in a name. An album stays under the joint name if one of its artists has no name of their own anywhere in the library. |
 | `library_order` | `Artist` | What the start page groups albums by: album artist, year, or when they were added. Changed on the start page itself. |
 
+## Playlists
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `playlist_repeats` | `false` | **Allow the same song twice.** Whether adding songs to a playlist that already has them adds them again. Otherwise they are left out, and a message says so. |
+| `playlist_order` | `Recent` | What your playlists are sorted by: recently changed first, or by name. Changed on the page with the playlists. |
+
 ## Playback
 
 | Name | Default | What it does |
@@ -101,6 +108,8 @@ Where they take effect:
 | `library_folder` | `ui/ObelusUi.kt`, which starts the scanner |
 | `separate_artists` | `ObelusApp.artists`, which every screen gets its artists from |
 | `library_order` | `ui/LibraryScreen.kt` |
+| `playlist_repeats` | `ui/PlaylistDialogs.kt` |
+| `playlist_order` | `ui/PlaylistsScreen.kt` |
 | `search_tap` | `ui/SearchScreen.kt` |
 | `shuffle_upcoming_only` | `playback/PlaybackService.kt`, for `QueuePlayer` |
 | `outside_buttons` | `playback/OutsideButtons.kt` |
