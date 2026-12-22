@@ -27,12 +27,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +76,8 @@ fun LyricsCard(song: Song, player: Player?) {
         shape = RoundedCornerShape(28.dp),
         modifier =
             Modifier.fillMaxSize()
+                // Scrolling past the last line shouldn't lead to the queue below.
+                .nestedScroll(KeepsScrolling)
                 .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier)
                 // A card has an edge that explains why the text ends there.
                 .then(if (isColored) Modifier else Modifier.fadingEdges()),
@@ -84,6 +90,12 @@ fun LyricsCard(song: Song, player: Player?) {
             else -> PlainLyrics(found.lines)
         }
     }
+}
+
+/** Leaves nothing of a scroll for what is around it. */
+private object KeepsScrolling : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+        available
 }
 
 private fun Modifier.fadingEdges() =

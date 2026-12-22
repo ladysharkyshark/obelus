@@ -33,6 +33,8 @@ explains how settings work in the code.
 
 | Name | Default | What it does |
 | --- | --- | --- |
+| `queue_position` | `Below` | **Queue.** Whether the page with the queue is below the player or to its right. |
+| `queue_swipe` | `true` | **Swipe between player and queue.** The buttons at the bottom of both pages, and Android's back button, work either way. |
 | `cover_tap` | `Nothing` | **When you tap the album art.** In the player: nothing, or show the lyrics if the song has any. The small cover beside the title then leads back. |
 | `pure_black` | `false` | **Pure black background.** Applies while the phone is in dark mode. |
 | `springy_motion` | `true` | **Springy motion.** Things bounce a little, buttons change shape, and the album art steps back while paused. |
@@ -91,7 +93,7 @@ Where they take effect:
 | `shuffle_upcoming_only` | `playback/PlaybackService.kt`, for `QueuePlayer` |
 | `outside_buttons` | `playback/OutsideButtons.kt` |
 | `gain_*` | `gain/GainController.kt` and `gain/LoudnessMeter.kt` |
-| `cover_tap`, `show_lyrics` | `ui/PlayerScreen.kt` |
+| `queue_position`, `queue_swipe`, `cover_tap`, `show_lyrics` | `ui/PlayerScreen.kt` |
 | `lyrics_*` | `ui/LyricsCard.kt` |
 | `pure_black` | `ui/Theme.kt` |
 | `springy_motion` | `ui/Theme.kt` and `ui/PlayerScreen.kt` |
