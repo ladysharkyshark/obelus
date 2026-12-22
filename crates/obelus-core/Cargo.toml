@@ -8,4 +8,11 @@ publish.workspace = true
 crate-type = ["lib", "cdylib"]
 
 [dependencies]
+chardetng.workspace = true
+encoding_rs.workspace = true
+lofty.workspace = true
 uniffi.workspace = true
+walkdir.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

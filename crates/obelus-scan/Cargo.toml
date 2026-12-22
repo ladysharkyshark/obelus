@@ -1,0 +1,9 @@
+[package]
+name = "obelus-scan"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap = { workspace = true, features = ["derive"] }
+obelus-core.workspace = true

@@ -8,4 +8,11 @@ edition = "2024"
 publish = false
 
 [workspace.dependencies]
+chardetng = "1.0.0"
+clap = "4.6.10"
+encoding_rs = "0.8.44"
+lofty = "0.26.0"
+obelus-core = { path = "crates/obelus-core" }
+tempfile = "3.27.0"
 uniffi = "0.33.0"
+walkdir = "3.1.1"
