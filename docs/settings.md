@@ -35,12 +35,24 @@ explains how settings work in the code.
 | --- | --- | --- |
 | `queue_position` | `Below` | **Queue.** Whether the page with the queue is below the player or to its right. |
 | `queue_swipe` | `true` | **Swipe between player and queue.** The buttons at the bottom of both pages, and Android's back button, work either way. |
-| `cover_tap` | `Nothing` | **When you tap the album art.** In the player: nothing, or show the lyrics if the song has any. The small cover beside the title then leads back. |
+| `cover_tap` | `Nothing` | **When you tap the album art.** In the player: nothing, show the lyrics if the song has any, or show the visualizer. The small cover beside the title then leads back. |
 | `pure_black` | `false` | **Pure black background.** Applies while the phone is in dark mode. |
 | `springy_motion` | `true` | **Springy motion.** Things bounce a little, buttons change shape, and the album art steps back while paused. |
 | `lyrics_colored` | `false` | **Lyrics background.** None, so that lyrics are on the page itself, or a card in the color of the album art. |
 | `lyrics_keep_screen_on` | `false` | **Keep the screen on for lyrics.** For as long as the player shows them, also while paused. |
 | `show_lyrics` | `false` | Whether the player shows lyrics or the album art. Changed with the lyrics button of the player. |
+
+## Visualizer
+
+A picture in the place of the album art that moves to the music. If both lyrics and the visualizer
+are switched on, songs with lyrics show those, and other songs show the visualizer.
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `visualizer` | `LivingCover` | **What moves to the music.** Living cover, ribbons, scope (the sound wave), ink or halftone. |
+| `visualizer_delay` | `0` | **Delay.** From -500 to 500 ms. Android knows how long the sound takes to reach most headphones. If it is wrong about yours, this corrects it: raise it if the picture is ahead of the sound. |
+| `visualizer_keep_screen_on` | `false` | **Keep the screen on for the visualizer.** For as long as the player shows it, also while paused. |
+| `show_visualizer` | `false` | Whether the player shows the visualizer or the album art. Changed with the visualizer button of the player. |
 
 ## Listening history
 
@@ -93,7 +105,8 @@ Where they take effect:
 | `shuffle_upcoming_only` | `playback/PlaybackService.kt`, for `QueuePlayer` |
 | `outside_buttons` | `playback/OutsideButtons.kt` |
 | `gain_*` | `gain/GainController.kt` and `gain/LoudnessMeter.kt` |
-| `queue_position`, `queue_swipe`, `cover_tap`, `show_lyrics` | `ui/PlayerScreen.kt` |
+| `queue_position`, `queue_swipe`, `cover_tap`, `show_lyrics`, `show_visualizer` | `ui/PlayerScreen.kt` |
+| `visualizer`, `visualizer_*` | `visualizer/VisualizerCard.kt` |
 | `lyrics_*` | `ui/LyricsCard.kt` |
 | `pure_black` | `ui/Theme.kt` |
 | `springy_motion` | `ui/Theme.kt` and `ui/PlayerScreen.kt` |

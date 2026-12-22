@@ -46,6 +46,7 @@ import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
 import io.github.ladysharkyshark.obelus.obelus
+import io.github.ladysharkyshark.obelus.visualizer.VisualizerSection
 import kotlinx.coroutines.launch
 
 @Composable
@@ -57,6 +58,7 @@ fun SettingsScreen(open: (Screen) -> Unit, back: () -> Unit) {
             PlaybackSection()
             GainSection()
             AppearanceSection()
+            VisualizerSection()
             HistorySection()
             InterruptionsSection()
         }
@@ -163,6 +165,7 @@ private fun AppearanceSection() {
             when (it) {
                 CoverTap.Nothing -> stringResource(R.string.nothing)
                 CoverTap.Lyrics -> stringResource(R.string.cover_tap_lyrics)
+                CoverTap.Visualizer -> stringResource(R.string.cover_tap_visualizer)
             }
         }
         SettingsSwitch(R.string.pure_black, R.string.pure_black_summary, settings.pureBlack)

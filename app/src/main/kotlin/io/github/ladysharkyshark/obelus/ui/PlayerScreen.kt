@@ -88,12 +88,16 @@ import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
+import io.github.ladysharkyshark.obelus.visualizer.VisualizerCard
 import kotlin.math.abs
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 private const val PLAYER_PAGE = 0
 private const val QUEUE_PAGE = 1
+
+/** What is in the place of the cover. */
+private enum class PlayerView { Cover, Lyrics, Visualizer }
 
 /** The current song, with the queue on a page of its own below or to the right. */
 @Composable
@@ -232,7 +236,22 @@ private fun NowPlaying(
 ) {
     val app = LocalContext.current.obelus
     val wantsLyrics by app.settings.showLyrics.collectAsStateWithLifecycle(false)
-    val showLyrics = wantsLyrics && song?.hasLyrics == true
+    val wantsVisualizer by app.settings.showVisualizer.collectAsStateWithLifecycle(false)
+    val view =
+        when {
+            wantsLyrics && song?.hasLyrics == true -> PlayerView.Lyrics
+            wantsVisualizer -> PlayerView.Visualizer
+            else -> PlayerView.Cover
+        }
+    fun showLyrics(show: Boolean) {
+        app.scope.launch { app.settings.showLyrics.set(show) }
+    }
+    fun showVisualizer(show: Boolean) {
+        app.scope.launch {
+            app.settings.showVisualizer.set(show)
+            app.settings.showLyrics.set(false)
+        }
+    }
     val coverTap by app.settings.coverTap.collectAsStateWithLifecycle(CoverTap.Nothing)
     val springyMotion by app.settings.springyMotion.collectAsStateWithLifecycle(true)
     val isPlaying = !rememberPlayPauseButtonState(player).showPlay
@@ -251,7 +270,11 @@ private fun NowPlaying(
                     enabled = song?.hasLyrics == true,
                     onClickLabel = stringResource(R.string.lyrics),
                 ) {
-                    app.scope.launch { app.settings.showLyrics.set(!showLyrics) }
+                    showLyrics(view != PlayerView.Lyrics)
+                }
+            CoverTap.Visualizer ->
+                Modifier.clickable(onClickLabel = stringResource(R.string.visualizer)) {
+                    showVisualizer(view == PlayerView.Cover)
                 }
         }
 
@@ -259,23 +282,29 @@ private fun NowPlaying(
         verticalArrangement = Arrangement.SpaceEvenly,
         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
     ) {
-        Crossfade(showLyrics, Modifier.weight(1f, fill = false).aspectRatio(1f)) { lyrics ->
-            if (lyrics && song != null) {
-                LyricsCard(song, player)
-            } else {
-                Cover(
-                    artwork,
-                    Modifier.fillMaxSize()
-                        .scale(coverScale)
-                        .clip(RoundedCornerShape(28.dp))
-                        .then(coverModifier),
-                    corner = 28.dp,
-                )
+        Crossfade(view, Modifier.weight(1f, fill = false).aspectRatio(1f)) { shown ->
+            when (shown) {
+                PlayerView.Lyrics -> if (song != null) LyricsCard(song, player)
+                PlayerView.Visualizer ->
+                    VisualizerCard(
+                        artwork,
+                        isPlaying,
+                        Modifier.clip(RoundedCornerShape(28.dp)).then(coverModifier),
+                    )
+                PlayerView.Cover ->
+                    Cover(
+                        artwork,
+                        Modifier.fillMaxSize()
+                            .scale(coverScale)
+                            .clip(RoundedCornerShape(28.dp))
+                            .then(coverModifier),
+                        corner = 28.dp,
+                    )
             }
         }
         Column(Modifier.padding(horizontal = 8.dp)) {
             TitleRow(song, player, open) {
-                if (showLyrics) {
+                if (view != PlayerView.Cover) {
                     Cover(
                         artwork,
                         Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).then(coverModifier),
@@ -290,17 +319,30 @@ private fun NowPlaying(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp),
         ) {
-            IconToggleButton(
-                checked = showLyrics,
-                onCheckedChange = { app.scope.launch { app.settings.showLyrics.set(it) } },
-                enabled = song?.hasLyrics == true,
-                colors =
-                    IconButtonDefaults.iconToggleButtonColors(
-                        checkedContainerColor = MaterialTheme.colorScheme.primary,
-                        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-            ) {
-                Icon(painterResource(R.drawable.ic_lyrics), stringResource(R.string.lyrics))
+            val colors =
+                IconButtonDefaults.iconToggleButtonColors(
+                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            Row {
+                IconToggleButton(
+                    checked = view == PlayerView.Lyrics,
+                    onCheckedChange = ::showLyrics,
+                    enabled = song?.hasLyrics == true,
+                    colors = colors,
+                ) {
+                    Icon(painterResource(R.drawable.ic_lyrics), stringResource(R.string.lyrics))
+                }
+                IconToggleButton(
+                    checked = view == PlayerView.Visualizer,
+                    onCheckedChange = ::showVisualizer,
+                    colors = colors,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_graphic_eq),
+                        stringResource(R.string.visualizer),
+                    )
+                }
             }
             IconButton(onClick = showQueue) {
                 Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))

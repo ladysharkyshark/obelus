@@ -3,6 +3,7 @@
 pub mod gain;
 pub mod library;
 pub mod lyrics;
+pub mod visualizer;
 
 use std::path::PathBuf;
 
