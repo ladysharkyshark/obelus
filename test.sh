@@ -17,8 +17,34 @@ mkdir -p "$data"
 exec 9>"$data/build.lock"
 flock 9
 
-cargo test --quiet --locked --workspace 9>&-
+# Shows what a command says only if it fails.
+quietly() {
+    local output
+    output=$("$@" 2>&1 9>&-) || {
+        echo "$output" >&2
+        exit 1
+    }
+}
+
+quietly cargo test --quiet --locked --workspace
+# Not quietly, because the emulator would keep the output open for as long as it runs.
 ./emulator.sh --headless --only-start 9>&-
 export ANDROID_SERIAL=emulator-5580
-gradle --quiet -Dorg.gradle.daemon.idletimeout=120000 :app:testDebugUnitTest :app:connectedDebugAndroidTest -Pabi=x86_64 "$@" 9>&-
+results=app/build/outputs/androidTest-results
+rm -rf "$results"
+quietly gradle --quiet -Dorg.gradle.daemon.idletimeout=120000 :app:testDebugUnitTest \
+    :app:assembleDebugAndroidTest -Pabi=x86_64 "$@"
+# Gradle only links to its report of these, so say here what failed, without the lines about the
+# libraries that called the test.
+if ! gradle --quiet -Dorg.gradle.daemon.idletimeout=120000 \
+    :app:connectedDebugAndroidTest -Pabi=x86_64 "$@" >"$results.log" 2>&1 9>&-; then
+    failures=$(find "$results" -name 'TEST-*.xml' -exec awk '
+        /<testcase/ { test = $0 }
+        /<failure/ { print "\n" test; inside = 1 }
+        inside && !/^[[:space:]]*at (android|androidx|java|jdk|junit|kotlin|kotlinx|org|com)\./
+        /<\/failure>/ { inside = 0 }' {} +)
+    # Without failures, something else went wrong.
+    echo "${failures:-$(<"$results.log")}" >&2
+    exit 1
+fi
 echo "All tests passed."
