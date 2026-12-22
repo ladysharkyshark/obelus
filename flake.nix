@@ -80,6 +80,9 @@
 
           ANDROID_HOME = sdk;
           ANDROID_NDK_ROOT = "${sdk}/ndk/${ndk}";
+          # Older names for the same two, which could otherwise point to another copy on this machine.
+          ANDROID_SDK_ROOT = sdk;
+          ANDROID_NDK_HOME = "${sdk}/ndk/${ndk}";
           JAVA_HOME = jdk.home;
           # The aapt2 that Gradle downloads does not run under Nix, so use the SDK's.
           GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/${buildTools}/aapt2";

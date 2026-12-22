@@ -44,9 +44,7 @@ jobs:
           key: build-${{ hashFiles('Cargo.lock', 'flake.lock', 'gradle/libs.versions.toml') }}
           restore-keys: build-
       - run: nix develop .#emulator --command true
-      # The variable names the Android SDK that these machines come with, which Gradle must not mix up
-      # with ours.
-      - run: env -u ANDROID_SDK_ROOT ./test.sh
+      - run: ./test.sh
       - if: always() && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
