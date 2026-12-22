@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Starts an Android emulator, builds the app for it, installs it there and opens it.
 # With --headless, the emulator gets no window and makes no sound. With --second, it is another one
-# with its own data, which can run beside the first. Other arguments go to Gradle.
+# with its own data, which can run beside the first. With --only-start, that is all it does. Other
+# arguments go to Gradle.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -12,6 +13,7 @@ fi
 
 mode=()
 extra=()
+only_start=
 name=obelus
 port=5580
 while true; do
@@ -22,6 +24,7 @@ while true; do
             # The emulator raises any smaller size to 4 GB, unless QEMU gets it directly.
             extra=(-no-snapshot -qemu -m 2560)
             ;;
+        --only-start) only_start=1 ;;
         *) break ;;
     esac
     shift
@@ -58,7 +61,7 @@ if ! adb get-state >/dev/null 2>&1; then
     fi
     echo "Starting the emulator. Its log is $data/$name.log"
     # The emulator's window only supports X11, also on a Wayland desktop.
-    QT_QPA_PLATFORM=xcb setsid emulator -avd "$name" -port "$port" -gpu host -no-boot-anim "${mode[@]}" "${extra[@]}" \
+    QT_QPA_PLATFORM=xcb setsid emulator -avd "$name" -port "$port" -gpu "${OBELUS_GPU:-host}" -no-boot-anim "${mode[@]}" "${extra[@]}" \
         >"$data/$name.log" 2>&1 </dev/null &
     emulator=$!
 fi
@@ -71,6 +74,7 @@ until [[ $(adb shell getprop sys.boot_completed 2>/dev/null) == 1 ]]; do
     sleep 0.5
 done
 echo "The emulator is ready after $SECONDS s."
+[[ -z $only_start ]] || exit 0
 
 # The app's real signing key isn't needed here, so use the one that Android's tools use for debugging.
 key=$HOME/.android/debug.keystore

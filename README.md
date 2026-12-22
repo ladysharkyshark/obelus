@@ -49,21 +49,12 @@ available. Stop it with `adb -s emulator-5582 shell reboot -p`: it saves no stat
 lose the last changes. The script builds for one emulator at a time, because a build can take several
 GB as well.
 
-Use a phone to judge
-Bluetooth, battery use and how smooth animations are.
+Use a phone to judge Bluetooth, battery use and how smooth animations are.
 
 ### Tests
 
-`gradle :app:testDebugUnitTest` runs the tests that don't need a phone. The others run on the phone,
-with its screen on and nothing else playing. They play quiet tones for a few seconds, and empty the
-queue. (`gradle connectedAndroidTest` also works, but uninstalls the app and its
-settings afterwards.)
-
-```sh
-gradle :app:installDebug :app:installDebugAndroidTest
-adb shell am instrument -w \
-    io.github.ladysharkyshark.obelus.debug.test/androidx.test.runner.AndroidJUnitRunner
-```
+`./test.sh` runs all tests, using the emulator for those that need Android. GitHub runs it for every
+pull request. [docs/testing.md](docs/testing.md) explains the kinds of tests, and when to add one.
 
 ## Checking a music library
 
