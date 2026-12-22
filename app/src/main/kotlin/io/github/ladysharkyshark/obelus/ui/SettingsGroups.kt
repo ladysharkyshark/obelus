@@ -84,7 +84,8 @@ private fun libraryGroup(settings: Settings, open: (Screen) -> Unit) =
             val app = LocalContext.current.obelus
             val findings by remember {
                 app.database.library().findings()
-            }.collectAsStateWithLifecycle(emptyList())
+            }
+                .collectAsStateWithLifecycle(emptyList())
             SettingsButton(
                 stringResource(R.string.scan_report),
                 pluralStringResource(R.plurals.scan_report_summary, findings.size, findings.size),
