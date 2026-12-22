@@ -1,8 +1,8 @@
 # Backups
 
-**Settings → Listening history → Back up** saves a file named like `obelus-2026-12-22.json.gz`. It
-holds every play, every favorite, every playlist you made and the play counts imported from Musicolet,
-but no music, settings or queue.
+**Settings → Backup and reset → Back up** saves a file named like `obelus-2026-12-22.json.gz`. It
+holds every play, every favorite, every playlist you made, the [families](genres.md) you chose for
+genres, the play counts imported from Musicolet and the settings, but no music or queue.
 
 **Restore a backup** merges such a file into what is already on the phone:
 
@@ -14,10 +14,13 @@ but no music, settings or queue.
   becomes one again.
 - A playlist that is already there stays as it is now, even if it was renamed or its songs changed since
   the backup. One that was deleted comes back.
+- A genre whose family you chose on this phone keeps that family.
 - Imported play counts are only restored if there are none on the phone. Otherwise those stay as they
   are.
 - The whole file is read and checked first, and then stored in a single step. A damaged or incomplete
   file changes nothing.
+- Settings are the exception, because each has only one value. So if the file has other ones, you see them
+  side by side and pick which to take over.
 
 Songs with MusicBrainz IDs are recognized wherever their files are. Others are known by their path. If
 the music folder is a different one now, their paths are changed to match, except for files that still
@@ -62,6 +65,7 @@ Gzipped JSON in UTF-8, so `zcat obelus-*.json.gz | jq` shows it:
       ]
     }
   ],
+  "genreFamilies": [{ "genreKey": "shoegaze", "familyKey": "pop" }],
   "importedSongs": [
     {
       "songKey": "0b9ab1c5-4bd6-4c0e-8b4f-7e1c5b0a7a11",
@@ -73,7 +77,8 @@ Gzipped JSON in UTF-8, so `zcat obelus-*.json.gz | jq` shows it:
       "lastPlayedAt": 1797800000000,
       "plays": [{ "year": 2026, "month": 12, "plays": 4 }]
     }
-  ]
+  ],
+  "settings": { "pure_black": true, "gain_mode": "AUTOMATIC", "gain_preamp": 0.0 }
 }
 ```
 
@@ -81,9 +86,14 @@ Dates are in milliseconds since 1970. `songKey` is the MusicBrainz release track
 file if it has none. Empty lists are left out.
 [musicolet.md](musicolet.md#how-it-is-stored) explains the years and months of imported plays.
 
+`settings` has everything with a level in [settings.md](settings.md) except the music folder, by its name
+there, including what is at its default. Settings that are missing, unknown or have an impossible value
+are skipped when restoring.
+
 ## Adding to it
 
-The code is in the package [`backup`](../app/src/main/kotlin/io/github/ladysharkyshark/obelus/backup).
+New settings get in by themselves. The code for everything else is in the package
+[`backup`](../app/src/main/kotlin/io/github/ladysharkyshark/obelus/backup).
 
 1. Add a property with a default value to `Backup`, or to one of the classes in it. The default is what
    files from before it get. It has a class of its own instead of one of the database's, so that a new

@@ -253,7 +253,9 @@ private fun PlaylistRow(
         PlaylistCover(covers, Modifier.size(58.dp))
         SongText(
             playlist.name,
-            "${songCount(entry.songCount)}, ${longTime(entry.durationMs)}",
+            // The time of an empty one would be "under 1 min".
+            if (entry.songCount == 0) songCount(0)
+            else "${songCount(entry.songCount)}, ${longTime(entry.durationMs)}",
             Modifier.weight(1f),
         )
         Box {

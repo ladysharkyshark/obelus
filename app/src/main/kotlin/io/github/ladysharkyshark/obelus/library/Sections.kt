@@ -111,12 +111,12 @@ fun genres(rows: List<GenreAlbum>, albums: List<Album>): List<Genre> {
                 key = key,
                 name = spellings.maxBy { it.value }.key,
                 albums =
-                    rows
-                        .mapNotNull { byFolder[it.albumFolder] }
-                        .distinct()
-                        .sortedWith(compareBy(names, Album::artistSort).thenBy(Album::date)),
+                    rows.mapNotNull { byFolder[it.albumFolder] }.distinct().inOrderOfArtists(),
             )
         }
         .filter { it.albums.isNotEmpty() }
         .sortedWith(compareByDescending<Genre> { it.albums.size }.thenBy(names, Genre::name))
 }
+
+fun List<Album>.inOrderOfArtists() =
+    sortedWith(compareBy(nameOrder(), Album::artistSort).thenBy(Album::date))

@@ -83,26 +83,27 @@ interface LibraryDao {
     /** Every spelling of every genre, with the albums that use it. */
     @Query(
         """
-        SELECT SongGenre.key, SongGenre.name, Song.albumFolder, COUNT(*) AS songs FROM SongGenre
-        JOIN Song ON Song.path = SongGenre.songPath
-        GROUP BY SongGenre.key, SongGenre.name, Song.albumFolder
+        SELECT genre.key, genre.name, Song.albumFolder, COUNT(*) AS songs
+        FROM $GENRES_OF_SONGS AS genre JOIN Song ON Song.path = genre.songPath
+        GROUP BY genre.key, genre.name, Song.albumFolder
         """
     )
     fun genres(): Flow<List<GenreAlbum>>
 
     @Query(
         """
-        SELECT Song.* FROM Song
-        JOIN SongGenre ON SongGenre.songPath = Song.path AND SongGenre.key = :genreKey
-        ORDER BY Song.albumFolder, Song.disc, Song.track
+        SELECT * FROM Song
+        WHERE path IN (SELECT songPath FROM $GENRES_OF_SONGS WHERE `key` IN (:genreKeys))
+        ORDER BY albumFolder, disc, track
         """
     )
-    suspend fun songsOfGenre(genreKey: String): List<Song>
+    suspend fun songsOfGenres(genreKeys: List<String>): List<Song>
 
     @Query(
         """
-        SELECT SongGenre.name FROM SongGenre JOIN Song ON Song.path = SongGenre.songPath
-        WHERE Song.albumFolder = :folder GROUP BY SongGenre.key ORDER BY COUNT(*) DESC, MIN(SongGenre.rowid)
+        SELECT genre.name FROM $GENRES_OF_SONGS AS genre JOIN Song ON Song.path = genre.songPath
+        WHERE Song.albumFolder = :folder
+        GROUP BY genre.key ORDER BY COUNT(*) DESC, MIN(genre.position)
         """
     )
     fun genresOfAlbum(folder: String): Flow<List<String>>
@@ -203,7 +204,12 @@ data class HourTotal(val hour: Int, val listenedMs: Long)
 data class History(val plays: List<Play>, val favorites: List<Favorite>)
 
 /** How much was new in what was merged. */
-data class Merged(val plays: Int, val favorites: Int, val playlists: Int = 0)
+data class Merged(
+    val plays: Int,
+    val favorites: Int,
+    val playlists: Int = 0,
+    val genreFamilies: Int = 0,
+)
 
 /** The condition of a [io.github.ladysharkyshark.obelus.PlayRule], for its two values. */
 private const val COUNTS =
@@ -354,7 +360,7 @@ interface ListeningDao {
     /** A song with several genres counts in full for each of them. */
     @Query(
         """
-        SELECT SongGenre.key, SongGenre.name, NULL AS artist, NULL AS artwork,
+        SELECT genre.key, genre.name, NULL AS artist, NULL AS artwork,
             SUM(heard.listenedMs) AS listenedMs
         FROM (
             SELECT songKey, listenedMs FROM Play WHERE startedAt >= :since AND startedAt < :until
@@ -363,8 +369,8 @@ interface ListeningDao {
             WHERE year * 100 + month >= :importedSince AND year * 100 + month < :importedUntil
         ) AS heard
         JOIN $SONG_BY_KEY AS song ON song.key = heard.songKey
-        JOIN SongGenre ON SongGenre.songPath = song.path
-        GROUP BY SongGenre.key HAVING SUM(heard.listenedMs) > 0
+        JOIN $GENRES_OF_SONGS AS genre ON genre.songPath = song.path
+        GROUP BY genre.key HAVING SUM(heard.listenedMs) > 0
         ORDER BY SUM(heard.listenedMs) DESC LIMIT :limit
         """
     )

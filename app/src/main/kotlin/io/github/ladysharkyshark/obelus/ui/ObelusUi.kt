@@ -83,11 +83,17 @@ sealed interface Screen : NavKey {
 
     @Serializable data class Genre(val key: String) : Screen
 
+    @Serializable data class GenreFamily(val key: String) : Screen
+
+    @Serializable data object UnsortedGenres : Screen
+
     @Serializable data object Search : Screen
 
     @Serializable data object Player : Screen
 
     @Serializable data object Settings : Screen
+
+    @Serializable data object SettingsSearch : Screen
 
     @Serializable data object ScanReport : Screen
 
@@ -179,8 +185,11 @@ private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
                     entry<Screen.Album> { AlbumScreen(it.folder, player, open, back) }
                     entry<Screen.Artist> { ArtistScreen(it.key, player, open, back) }
                     entry<Screen.Genre> { GenreScreen(it.key, player, open, back) }
+                    entry<Screen.GenreFamily> { GenreFamilyScreen(it.key, player, open, back) }
+                    entry<Screen.UnsortedGenres> { UnsortedGenresScreen(open, back) }
                     entry<Screen.Search> { SearchScreen(player, open, back) }
                     entry<Screen.Settings> { SettingsScreen(open, back) }
+                    entry<Screen.SettingsSearch> { SettingsSearchScreen(open, back) }
                     entry<Screen.ScanReport> { ScanReportScreen(back) }
                     entry<Screen.MusicoletImport> { MusicoletScreen(back) }
                     entry<Screen.Player>(metadata = slideUp) { PlayerScreen(player, open, back) }

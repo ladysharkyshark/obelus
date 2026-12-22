@@ -3,6 +3,7 @@ package io.github.ladysharkyshark.obelus.backup
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import io.github.ladysharkyshark.obelus.library.Favorite
+import io.github.ladysharkyshark.obelus.library.GenreChoice
 import io.github.ladysharkyshark.obelus.library.ImportedPlays
 import io.github.ladysharkyshark.obelus.library.ImportedSong
 import io.github.ladysharkyshark.obelus.library.ImportedSongWithPlays
@@ -23,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 
 private const val VERSION = 1
 
@@ -40,7 +42,10 @@ data class Backup(
     val plays: List<SavedPlay> = emptyList(),
     val favorites: List<SavedFavorite> = emptyList(),
     val playlists: List<SavedPlaylist> = emptyList(),
+    val genreFamilies: List<SavedGenreFamily> = emptyList(),
     val importedSongs: List<SavedImportedSong> = emptyList(),
+    /** By name, as they are stored. */
+    val settings: Map<String, JsonPrimitive> = emptyMap(),
 ) {
     /** Including imported ones. */
     val playCount
@@ -83,6 +88,9 @@ data class SavedPlaylistSong(
     val addedAt: Long,
 )
 
+/** See [GenreChoice]. */
+@Serializable data class SavedGenreFamily(val genreKey: String, val familyKey: String)
+
 /** See [ImportedSong]. */
 @Serializable
 data class SavedImportedSong(
@@ -102,18 +110,24 @@ data class SavedImportedSong(
 /** The file needs a newer version of the app. */
 class NewerBackupException : Exception()
 
+/** What came from a backup. Its settings aren't in use yet, because they would replace others. */
+data class Restored(val merged: Merged, val settings: Map<String, JsonPrimitive>)
+
 class Backups(
     private val database: LibraryDatabase,
     private val libraryFolder: Flow<String?>,
+    private val settings: Flow<Map<String, JsonPrimitive>>,
 ) {
     private val listening = database.listening()
     private val playlists = database.playlists()
+    private val genres = database.genres()
     private val imports = database.imports()
 
     /** Closes [output]. */
     suspend fun write(output: OutputStream): Backup =
         withContext(Dispatchers.IO) {
             output.use {
+                val currentSettings = settings.first()
                 val backup =
                     database.withReadTransaction {
                         val history = listening.history()
@@ -156,6 +170,10 @@ class Backups(
                                             },
                                     )
                                 },
+                            genreFamilies =
+                                genres.allChoices().map {
+                                    SavedGenreFamily(it.genreKey, it.familyKey)
+                                },
                             importedSongs =
                                 imports.all().map { (song, plays) ->
                                     SavedImportedSong(
@@ -169,6 +187,7 @@ class Backups(
                                         plays = plays.map { SavedCount(it.year, it.month, it.plays) },
                                     )
                                 },
+                            settings = currentSettings,
                         )
                     }
                 GZIPOutputStream(it).bufferedWriter().use { writer ->
@@ -183,7 +202,7 @@ class Backups(
      * can't be read to its end: that throws an [java.io.IOException], an [IllegalArgumentException]
      * or a [NewerBackupException].
      */
-    suspend fun restore(input: InputStream): Merged =
+    suspend fun restore(input: InputStream): Restored =
         withContext(Dispatchers.IO) {
             val backup = input.use(::readBackup)
             val songKeys = HashMap<String, String>()
@@ -224,6 +243,7 @@ class Backups(
                             )
                         }
                 }
+            val choices = backup.genreFamilies.map { GenreChoice(it.genreKey, it.familyKey) }
             val importedSongs =
                 backup.importedSongs.map { song ->
                     ImportedSongWithPlays(
@@ -239,13 +259,16 @@ class Backups(
                         song.plays.map { ImportedPlays(songId = 0, it.year, it.month, it.plays) },
                     )
                 }
-            database.withWriteTransaction {
-                val merged = listening.merge(plays, favorites)
-                merged.copy(
-                    plays = merged.plays + imports.addIfNone(importedSongs),
-                    playlists = playlists.merge(restoredPlaylists),
-                )
-            }
+            val all =
+                database.withWriteTransaction {
+                    val merged = listening.merge(plays, favorites)
+                    merged.copy(
+                        plays = merged.plays + imports.addIfNone(importedSongs),
+                        playlists = playlists.merge(restoredPlaylists),
+                        genreFamilies = genres.addChoices(choices).count { it >= 0 },
+                    )
+                }
+            Restored(all, backup.settings)
         }
 }
 

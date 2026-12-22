@@ -1,6 +1,7 @@
 package io.github.ladysharkyshark.obelus.ui
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -92,7 +93,7 @@ fun SearchScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
         }
 
     Column(Modifier.imePadding()) {
-        SearchField(query, onChange = { query = it }, back)
+        SearchField(query, R.string.search_hint, onChange = { query = it }, back)
         val results = found ?: return@Column
         if (results.run { artists.isEmpty() && albums.isEmpty() && songs.isEmpty() }) {
             EmptyPage(stringResource(R.string.nothing_found, query.trim()))
@@ -109,7 +110,12 @@ private suspend fun ObelusApp.find(index: SearchIndex, query: String): Found {
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit, back: () -> Unit) {
+fun SearchField(
+    query: String,
+    @StringRes hint: Int,
+    onChange: (String) -> Unit,
+    back: () -> Unit,
+) {
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     // Not when coming back from a result, where the keyboard would hide the others.
@@ -121,7 +127,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, back: () -> U
     TextField(
         value = query,
         onValueChange = onChange,
-        placeholder = { Text(stringResource(R.string.search_hint)) },
+        placeholder = { Text(stringResource(hint)) },
         leadingIcon = {
             IconButton(onClick = back) {
                 Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))

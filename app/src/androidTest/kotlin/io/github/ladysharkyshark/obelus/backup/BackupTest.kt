@@ -5,6 +5,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ladysharkyshark.obelus.library.Favorite
+import io.github.ladysharkyshark.obelus.library.GenreChoice
 import io.github.ladysharkyshark.obelus.library.ImportedPlays
 import io.github.ladysharkyshark.obelus.library.ImportedSong
 import io.github.ladysharkyshark.obelus.library.ImportedSongWithPlays
@@ -17,6 +18,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,8 +42,9 @@ class BackupTest {
                 .also(databases::add)
         val dao = database.listening()
         val playlistDao = database.playlists()
+        val genres = database.genres()
         val importDao = database.imports()
-        private val backups = Backups(database, libraryFolder)
+        private val backups = Backups(database, libraryFolder, flowOf(emptyMap()))
 
         val plays
             get() = runBlocking { dao.allPlays().map { it.copy(id = 0) } }
@@ -80,7 +83,9 @@ class BackupTest {
             ByteArrayOutputStream().also { backups.write(it) }.toByteArray()
         }
 
-        fun restore(backup: ByteArray) = runBlocking { backups.restore(ByteArrayInputStream(backup)) }
+        fun restore(backup: ByteArray) = runBlocking {
+            backups.restore(ByteArrayInputStream(backup)).merged
+        }
     }
 
     private fun play(startedAt: Long, key: String = "key", title: String = "†††", heard: Long = 1000) =
@@ -195,6 +200,24 @@ class BackupTest {
         assertThrows(IOException::class.java) { new.restore(backup.copyOf(backup.size / 2)) }
         assertThrows(IOException::class.java) { new.restore(backup.copyOf(backup.size - 1)) }
         assertEquals(listOf(play(1000)), new.plays)
+    }
+
+    @Test
+    fun chosenGenreFamiliesComeBackUnlessChosenAnew() {
+        val old = Phone()
+        val new = Phone()
+        runBlocking {
+            old.genres.choose(GenreChoice("misc", "rock"))
+            old.genres.choose(GenreChoice("vibes", "vibes"))
+            new.genres.choose(GenreChoice("misc", "pop"))
+        }
+        val backup = old.backUp()
+        assertEquals(Merged(0, 0, genreFamilies = 1), new.restore(backup))
+        assertEquals(Merged(0, 0), new.restore(backup))
+        assertEquals(
+            setOf(GenreChoice("misc", "pop"), GenreChoice("vibes", "vibes")),
+            runBlocking { new.genres.choices().first() }.toSet(),
+        )
     }
 
     @Test
