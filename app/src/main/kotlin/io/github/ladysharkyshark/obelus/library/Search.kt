@@ -25,20 +25,24 @@ private const val MAX_SONGS = 100
 
 /** Prepares the names of a library once, so that searching it can follow every key press. */
 class SearchIndex(albums: List<Album>, songs: List<SearchableSong>) {
-    private class Entry<T>(val item: T, name: String, more: String) {
-        val name = searchable(name)
-        val all = "${this.name} ${searchable(more)}"
-    }
+    private class Entry<T>(val item: T, val name: String, val all: String)
 
     private val artists =
         albums
             .groupBy { it.artistKey }
             .map { (_, albums) ->
                 val names = albums.flatMap { listOf(it.artist, it.artistSort) }.distinct()
-                Entry(albums.sortedByDescending { it.date }, names.joinToString(" "), "")
+                val name = searchable(*names.toTypedArray())
+                Entry(albums.sortedByDescending { it.date }, name, name)
             }
-    private val albums = albums.map { Entry(it, it.title, "${it.artist} ${it.artistSort}") }
-    private val songs = songs.map { Entry(it.path, it.title, "${it.album} ${it.people}") }
+    private val albums =
+        albums.map {
+            Entry(it, searchable(it.title), searchable(it.title, it.artist, it.artistSort))
+        }
+    private val songs =
+        songs.map {
+            Entry(it.path, searchable(it.title), searchable(it.title, it.album, it.people))
+        }
 
     /** Finds what contains every word of [query], in any order and also inside of words. */
     fun search(query: String): SearchResults {
@@ -75,10 +79,11 @@ private val spaces = Regex("""[\p{Pd}\s]+""")
  * Makes "Björk", "R.E.M." and "Hip‐Hop" match "bjork", "rem" and "hip hop". Names that consist only
  * of such punctuation keep it.
  */
-private fun searchable(text: String): String {
-    val plain =
-        Normalizer.normalize(text, Normalizer.Form.NFKD)
-            .replace(accents, "")
-            .lowercase(Locale.ROOT)
-    return plain.replace(leftOut, "").replace(spaces, " ").trim().ifEmpty { plain.trim() }
-}
+private fun searchable(vararg names: String) =
+    names.joinToString(" ") { name ->
+        val plain =
+            Normalizer.normalize(name, Normalizer.Form.NFKD)
+                .replace(accents, "")
+                .lowercase(Locale.ROOT)
+        plain.replace(leftOut, "").replace(spaces, " ").trim().ifEmpty { plain.trim() }
+    }
