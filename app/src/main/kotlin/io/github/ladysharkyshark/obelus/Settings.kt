@@ -108,6 +108,9 @@ val PREAMPS = -12f..12f
 /** In milliseconds. */
 val VISUALIZER_DELAYS = -500..500
 
+/** Per second. These go evenly into the 120 Hz of most displays. */
+val VISUALIZER_FRAME_RATES = listOf(30, 60, 120)
+
 private val MINUTES = 0..24 * 60
 
 /** A choice of the user. Collecting it gives the current value, and then every change. */
@@ -272,6 +275,9 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     /** Whether the player shows the visualizer instead of the cover. Lyrics go before both. */
     val showVisualizer = switch("show_visualizer", false, level = null)
+
+    /** One of [VISUALIZER_FRAME_RATES]. */
+    val visualizerFrameRate = number("visualizer_frame_rate", 60, Level.Simple, 30..120)
 
     /** In milliseconds. Makes up for headphones that report their own delay wrongly. */
     val visualizerDelay = number("visualizer_delay", 0, Level.Expert, VISUALIZER_DELAYS)

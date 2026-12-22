@@ -30,6 +30,7 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
@@ -86,9 +87,11 @@ import androidx.media3.ui.compose.state.rememberShuffleButtonState
 import io.github.ladysharkyshark.obelus.CoverTap
 import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.Visualizer
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.visualizer.VisualizerCard
+import io.github.ladysharkyshark.obelus.visualizer.label
 import kotlin.math.abs
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -343,9 +346,33 @@ private fun NowPlaying(
                         stringResource(R.string.visualizer),
                     )
                 }
+                if (view == PlayerView.Visualizer) VisualizerMenu()
             }
             IconButton(onClick = showQueue) {
                 Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))
+            }
+        }
+    }
+}
+
+/** A button for choosing another visualizer. */
+@Composable
+private fun VisualizerMenu() {
+    val app = LocalContext.current.obelus
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { isOpen = true }) {
+            Icon(painterResource(R.drawable.ic_tune), stringResource(R.string.change_visualizer))
+        }
+        DropdownMenu(
+            expanded = isOpen,
+            onDismissRequest = { isOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            for (visualizer in Visualizer.entries) {
+                MenuItem(visualizer.label, { isOpen = false }) {
+                    app.scope.launch { app.settings.visualizer.set(visualizer) }
+                }
             }
         }
     }

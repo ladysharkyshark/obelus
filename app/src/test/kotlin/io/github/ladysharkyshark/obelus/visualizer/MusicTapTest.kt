@@ -74,7 +74,8 @@ class MusicTapTest {
         return output
     }
 
-    private fun clockAt(song: String, ms: Long) = frames.at(MusicPosition(song, ms * 1000))?.clock
+    private fun clockAt(song: String, ms: Long) = 
+        frames.at(MusicPosition(song, ms * 1000))?.clock
 
     @Test
     fun passesMusicThroughUnchanged() {
@@ -91,7 +92,8 @@ class MusicTapTest {
         start("a", atMs = 60_000)
         repeat(5) { play(33) }
         assertEquals(0f, clockAt("a", 60_000))
-        assertEquals(0.1f, clockAt("a", 60_102))
+        // Halfway between two frames.
+        assertEquals(0.105f, clockAt("a", 60_105)!!, 1e-5f)
         assertNull(clockAt("a", 0))
         assertNull(clockAt("b", 60_000))
     }

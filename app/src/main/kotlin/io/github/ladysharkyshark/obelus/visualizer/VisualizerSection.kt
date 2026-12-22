@@ -20,6 +20,7 @@ import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.Setting
 import io.github.ladysharkyshark.obelus.Settings
 import io.github.ladysharkyshark.obelus.VISUALIZER_DELAYS
+import io.github.ladysharkyshark.obelus.VISUALIZER_FRAME_RATES
 import io.github.ladysharkyshark.obelus.Visualizer
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.ui.SettingsGroup
@@ -36,6 +37,13 @@ fun visualizerGroup(settings: Settings) =
         R.string.visualizer,
         choiceRow(R.string.visualizer_choice, settings.visualizer, Visualizer.entries) {
             getString(it.label)
+        },
+        choiceRow(
+            R.string.visualizer_frame_rate,
+            settings.visualizerFrameRate,
+            VISUALIZER_FRAME_RATES,
+        ) {
+            getString(R.string.visualizer_frame_rate_value, it)
         },
         SettingsRow(
             R.string.visualizer_delay,
@@ -79,7 +87,7 @@ private fun Delay(setting: Setting<Int>) {
     )
 }
 
-private val Visualizer.label: Int
+val Visualizer.label: Int
     @StringRes
     get() =
         when (this) {

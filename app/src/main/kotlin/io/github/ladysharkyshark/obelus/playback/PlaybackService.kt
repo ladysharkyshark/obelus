@@ -19,6 +19,7 @@ import io.github.ladysharkyshark.obelus.library.ArtworkBitmapLoader
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.visualizer.MusicPosition
 import io.github.ladysharkyshark.obelus.visualizer.MusicTap
+import io.github.ladysharkyshark.obelus.visualizer.SmoothPosition
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
@@ -60,9 +61,13 @@ class PlaybackService : MediaLibraryService() {
                 .setWakeMode(C.WAKE_MODE_LOCAL)
                 .setDeviceVolumeControlEnabled(true) // Also reports when the volume changes.
                 .build()
+        val smoothPosition = SmoothPosition()
         obelus.musicFrames.heard = {
             exoPlayer.currentMediaItem?.let {
-                MusicPosition(it.mediaId, exoPlayer.currentPosition.milliseconds.inWholeMicroseconds)
+                val position =
+                    MusicPosition(it.mediaId, exoPlayer.currentPosition.milliseconds.inWholeMicroseconds)
+                if (!exoPlayer.isPlaying) position
+                else smoothPosition.at(position, System.nanoTime(), exoPlayer.playbackParameters.speed)
             }
         }
         gain.start(exoPlayer, obelus.loudnessMeter, settings.gain, scope)

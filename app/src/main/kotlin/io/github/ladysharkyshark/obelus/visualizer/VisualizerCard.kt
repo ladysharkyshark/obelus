@@ -46,11 +46,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val FRAMES_PER_SECOND = 60
-
-/** A little less than a frame takes, because frames don't come at perfectly even times. */
-private const val SHORTEST_FRAME_NS = 1_000_000_000L / FRAMES_PER_SECOND * 9 / 10
-
 private const val COVER_SIZE = 1024
 
 /** Moves to the music while [isPlaying], and rests otherwise. */
@@ -69,6 +64,8 @@ fun VisualizerCard(
     val keepScreenOn by settings.visualizerKeepScreenOn.collectAsStateWithLifecycle(false)
     val delay by settings.visualizerDelay.collectAsStateWithLifecycle(settings.visualizerDelay.default)
     val currentDelay by rememberUpdatedState(delay)
+    val frameRate by
+        settings.visualizerFrameRate.collectAsStateWithLifecycle(settings.visualizerFrameRate.default)
 
     LifecycleStartEffect(frames) {
         frames.startWatching()
@@ -76,12 +73,13 @@ fun VisualizerCard(
     }
 
     var frame by remember { mutableStateOf(stillFrame) }
-    LaunchedEffect(isPlaying) {
+    LaunchedEffect(isPlaying, frameRate) {
+        // A little less than a frame takes, because frames don't come at perfectly even times.
+        val shortestFrameNs = 1_000_000_000L / frameRate * 9 / 10
         var drawnAt = 0L
         while (isPlaying) {
             withFrameNanos { now ->
-                // Displays with 120 Hz would otherwise use twice the power for hardly any gain.
-                if (now - drawnAt < SHORTEST_FRAME_NS) return@withFrameNanos
+                if (now - drawnAt < shortestFrameNs) return@withFrameNanos
                 drawnAt = now
                 frames.current(currentDelay)?.let { frame = it }
             }
@@ -114,7 +112,7 @@ fun VisualizerCard(
             .fillMaxSize()
             .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier)
             .semantics { contentDescription = description }
-            .preferredFrameRate(FRAMES_PER_SECOND.toFloat())
+            .preferredFrameRate(frameRate.toFloat())
             .drawnAt(visualizer.resolution)
     ) {
         val currentLook = look ?: return@Canvas
