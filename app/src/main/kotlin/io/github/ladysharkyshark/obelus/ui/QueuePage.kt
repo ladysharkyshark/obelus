@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DontMemoize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,9 +62,12 @@ private fun List<MediaItem>.withKeys(): List<Upcoming> {
         .asReversed()
 }
 
-/** [backButton] is in the bottom corner, except while songs are selected. */
+/**
+ * [onDragging] hears when a song starts and stops being dragged. [backButton] is in the bottom
+ * corner, except while songs are selected.
+ */
 @Composable
-fun QueuePage(player: Player?, backButton: @Composable () -> Unit) {
+fun QueuePage(player: Player?, onDragging: (Boolean) -> Unit, backButton: @Composable () -> Unit) {
     val app = LocalContext.current.obelus
     val playlist = rememberPlaylistState(player)
     val current = playlist.currentMediaItemIndex
@@ -88,16 +92,20 @@ fun QueuePage(player: Player?, backButton: @Composable () -> Unit) {
         player?.replaceUpcoming(upcoming.map { it.item }, changed.map { it.item })
     }
 
-    /** The rest of the selection comes along if the song is part of it. */
-    fun drop(key: String) {
-        draggedKey = null
-        val entry = shown.find { it.key == key } ?: return
-        val moving = if (key in selectedKeys) selected.toSet() else setOf(entry)
-        if (shown != upcoming) change(moveTogether(upcoming, shown, moving, entry))
-    }
-    // The drag handle keeps the function from when it was first shown, which would drop the song
-    // into an old queue with an old selection.
-    val currentDrop by rememberUpdatedState(::drop)
+    // The drag handle keeps its callbacks from when it was first shown, which would drop the song
+    // into an old queue with an old selection. A reference to a local function equals the older
+    // ones, and so would never replace them. A new lambda doesn't.
+    val drop by
+        rememberUpdatedState(
+            @DontMemoize { key: String ->
+                val entry = shown.find { it.key == key }
+                if (entry != null && shown != upcoming) {
+                    // The rest of the selection comes along if the song is part of it.
+                    val moving = if (key in selectedKeys) selected.toSet() else setOf(entry)
+                    change(moveTogether(upcoming, shown, moving, entry))
+                }
+            }
+        )
 
     // While one of the selection is dragged, it stands for all of them.
     val rows =
@@ -139,6 +147,8 @@ fun QueuePage(player: Player?, backButton: @Composable () -> Unit) {
         }
         LazyColumn(
             state = listState,
+            // Otherwise the finger that drags a song can also scroll.
+            userScrollEnabled = draggedKey == null,
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
             modifier = Modifier.weight(1f),
         ) {
@@ -172,8 +182,15 @@ fun QueuePage(player: Player?, backButton: @Composable () -> Unit) {
                         onLongClick = ::toggle,
                         handle =
                             Modifier.draggableHandle(
-                                onDragStarted = { draggedKey = entry.key },
-                                onDragStopped = { currentDrop(entry.key) },
+                                onDragStarted = {
+                                    draggedKey = entry.key
+                                    onDragging(true)
+                                },
+                                onDragStopped = {
+                                    draggedKey = null
+                                    onDragging(false)
+                                    drop(entry.key)
+                                },
                             ),
                     )
                 }

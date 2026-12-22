@@ -97,6 +97,9 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     val pager = rememberPagerState { 2 }
     val queuePosition by app.settings.queuePosition.collectAsStateWithLifecycle(null)
     val canSwipe by app.settings.queueSwipe.collectAsStateWithLifecycle(true)
+    // The page would follow the finger as well.
+    var isDraggingSong by remember { mutableStateOf(false) }
+    val canSwipeNow = canSwipe && !isDraggingSong
     fun show(page: Int) {
         scope.launch { pager.animateScrollToPage(page) }
     }
@@ -129,7 +132,7 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
                 }
                 val page: @Composable PagerScope.(Int) -> Unit = { page ->
                     if (page == QUEUE_PAGE) {
-                        QueuePage(player) {
+                        QueuePage(player, onDragging = { isDraggingSong = it }) {
                             // In the same corner as the button that leads here.
                             IconButton(
                                 onClick = { show(PLAYER_PAGE) },
@@ -152,9 +155,9 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
                 val modifier = Modifier.weight(1f)
                 when (queuePosition) {
                     QueuePosition.Below ->
-                        VerticalPager(pager, modifier, userScrollEnabled = canSwipe, pageContent = page)
+                        VerticalPager(pager, modifier, userScrollEnabled = canSwipeNow, pageContent = page)
                     QueuePosition.Right ->
-                        HorizontalPager(pager, modifier, userScrollEnabled = canSwipe, pageContent = page)
+                        HorizontalPager(pager, modifier, userScrollEnabled = canSwipeNow, pageContent = page)
                     // Not read yet.
                     null -> {}
                 }
