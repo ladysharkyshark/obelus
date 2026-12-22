@@ -108,6 +108,9 @@ interface LibraryDao {
     )
     fun genresOfAlbum(folder: String): Flow<List<String>>
 
+    @Query("SELECT name FROM $GENRES_OF_SONGS WHERE songPath = :path ORDER BY position")
+    fun genresOfSong(path: String): Flow<List<String>>
+
     @Query(
         """
         SELECT Song.path, Song.title, Song.album,
@@ -122,6 +125,10 @@ interface LibraryDao {
 
     @Query("SELECT * FROM ScanFinding ORDER BY rank, detail, path")
     fun findings(): Flow<List<ScanFinding>>
+
+    /** What was noticed about a song, or about its whole album. */
+    @Query("SELECT * FROM ScanFinding WHERE path IN (:path, :albumFolder) ORDER BY rank, detail")
+    fun findingsOfSong(path: String, albumFolder: String): Flow<List<ScanFinding>>
 
     @Query("SELECT folder, fingerprint, addedAt FROM Album")
     suspend fun knownAlbums(): List<KnownAlbum>

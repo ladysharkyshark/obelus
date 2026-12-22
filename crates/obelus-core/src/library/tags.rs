@@ -347,7 +347,7 @@ fn alike(tag: &str, path: &str) -> bool {
 }
 
 /// The error with its causes, which is where Lofty keeps the useful part.
-fn describe(error: &dyn std::error::Error) -> String {
+pub(super) fn describe(error: &dyn std::error::Error) -> String {
     let mut description = error.to_string();
     let mut source = error.source();
     while let Some(error) = source {

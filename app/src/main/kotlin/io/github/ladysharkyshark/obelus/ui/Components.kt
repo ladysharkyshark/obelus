@@ -325,6 +325,7 @@ fun SongMenu(
         }
         MenuItem(R.string.go_to_album, close) { open(Screen.Album(song.albumFolder)) }
         ArtistItems(rememberArtistsOf(song.albumFolder), close, open)
+        MenuItem(R.string.view_metadata, close) { open(Screen.Metadata(song.path)) }
     }
 }
 
