@@ -34,7 +34,8 @@
             </intent-filter>
         </activity>
 
-        <!-- exported lets Android's own media controls and headphones reach the player. -->
+        <!-- exported lets Android's own media controls and headphones reach the player.
+             SessionCallback.onConnect turns other apps away. -->
         <service
             android:name=".playback.PlaybackService"
             android:exported="true"
