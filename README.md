@@ -122,6 +122,17 @@ The shaders are written in [AGSL](https://developer.android.com/develop/ui/views
 Android's version of GLSL. `common.agsl` explains what they can use. To add one, write the shader,
 add an entry to the enum `Visualizer` in `Settings.kt`, and the compiler points out the rest.
 
+## Releasing
+
+[docs/releasing.md](docs/releasing.md) explains how a new version gets to phones, and how it is signed.
+
+## Licenses of others
+
+The app lists the software in it, with the license texts, on the page **Licenses** in the settings.
+Gradle finds the Kotlin libraries by itself, with texts from `licenses/gradle`, and refuses new ones
+with a license that isn't in `app/build.gradle.kts` yet. After changing the Rust dependencies, run
+`./licenses.sh`. The tests fail if that was forgotten.
+
 ## Layout
 
 - `crates/obelus-core`: the Rust core. Functions marked `#[uniffi::export]` are callable from Kotlin.

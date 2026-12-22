@@ -1,0 +1,8 @@
+The first public version.
+
+- Albums by album artist, with covers, genres and search
+- Folders with .nomedia
+- ReplayGain, also for songs without gain tags
+- Synced lyrics and visualizers
+- Playlists, favorites, listening statistics, and a look back at every month and year
+- Backups, and an import from Musicolet

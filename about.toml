@@ -1,0 +1,33 @@
+# Which licenses the Rust dependencies may have, and where to find those that are missing from the
+# published crates. licenses.sh uses this.
+# The first that fits wins, for crates that offer a choice.
+accepted = ["Apache-2.0", "BSD-3-Clause", "MIT", "MPL-2.0", "Unicode-3.0"]
+targets = ["aarch64-linux-android"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+private = { ignore = true }
+
+# Some of its sources repeat the license with small differences.
+[opusic-sys.clarify]
+license = "BSD-3-Clause"
+[[opusic-sys.clarify.files]]
+path = "opus/COPYING"
+checksum = "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551"
+
+[lofty.clarify]
+license = "MIT"
+[[lofty.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "0884e92e74c08412d08bb7cbd121e3c09cbf2ae357972440b06f81b3305b0176"
+
+[lofty_attr.clarify]
+license = "MIT"
+[[lofty_attr.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "0884e92e74c08412d08bb7cbd121e3c09cbf2ae357972440b06f81b3305b0176"
+
+[ogg_pager.clarify]
+license = "MIT"
+[[ogg_pager.clarify.git]]
+path = "LICENSE-MIT"
+checksum = "0884e92e74c08412d08bb7cbd121e3c09cbf2ae357972440b06f81b3305b0176"

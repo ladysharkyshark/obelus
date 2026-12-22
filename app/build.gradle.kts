@@ -1,3 +1,4 @@
+import com.mikepenz.aboutlibraries.plugin.StrictMode
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
 
@@ -7,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.aboutlibraries)
 }
 
 // Phones use arm64-v8a. For an emulator on a PC, build with -Pabi=x86_64.
@@ -63,6 +65,43 @@ android {
     sourceSets["androidTest"].assets.directories += "schemas"
 
     buildFeatures { compose = true }
+
+    // A list of the dependencies that only Google can read. F-Droid refuses apps that have it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+}
+
+// Lists the licenses of the libraries above for the app. licenses.sh does the same for Rust.
+aboutLibraries {
+    // The same result everywhere, also without internet.
+    offlineMode = true
+    collect {
+        includePlatform = false
+        // The license texts, which the libraries themselves don't contain.
+        configPath = file("../licenses/gradle")
+    }
+    // Stops the build if a new library has another license. If that's fine, add the library here, and
+    // its license text to licenses/gradle.
+    license {
+        strictMode = StrictMode.FAIL
+        allowedLicenses = listOf("Apache-2.0")
+        allowedLicensesMap =
+            mapOf(
+                "BSD-3-Clause" to
+                    listOf("androidx.datastore:datastore-preferences-external-protobuf"),
+                "MIT" to
+                    listOf(
+                        "com.github.ajalt.colormath:colormath",
+                        "com.materialkolor:material-color-utilities",
+                        "com.materialkolor:material-kolor",
+                        "org.checkerframework:checker-qual",
+                    ),
+                // Can be used under this one or the Apache License. We use the Apache License.
+                "LGPL-2.1-or-later" to listOf("net.java.dev.jna:jna"),
+            )
+    }
 }
 
 // The history of the database schema, which migrations are written and tested against.
@@ -88,6 +127,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.material.kolor)
     implementation(libs.reorderable)
+    implementation(libs.aboutlibraries.compose.material3)
 
     // Both are needed by the Kotlin code that UniFFI generates.
     implementation(libs.kotlinx.coroutines.android)
@@ -122,6 +162,12 @@ abstract class CargoNdkBuild : DefaultTask() {
                 "build", "--locked", "--package", "obelus-core",
             )
             if (release.get()) args("--release")
+            // Error messages name source files, in Rust and in libopus, which is C. Without the folders
+            // of the computer it was built on, the same commit gives the same library everywhere.
+            val cargoHome = System.getenv("CARGO_HOME") ?: "${System.getProperty("user.home")}/.cargo"
+            val folders = listOf("${workspace.get().asFile}=/obelus", "$cargoHome=/cargo")
+            environment("RUSTFLAGS", folders.joinToString(" ") { "--remap-path-prefix=$it" })
+            environment("CFLAGS", folders.joinToString(" ") { "-ffile-prefix-map=$it" })
         }
     }
 }

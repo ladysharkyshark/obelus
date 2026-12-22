@@ -71,6 +71,8 @@
             pkgs.claude-code
             rust
             pkgs.cargo-ndk
+            pkgs.cargo-about # For licenses.sh, together with jq.
+            pkgs.jq
             pkgs.cmake # Builds libopus.
             android.androidsdk
             jdk

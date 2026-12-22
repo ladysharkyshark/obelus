@@ -1,6 +1,6 @@
 # Every genre that Obelus knows, by family. The family itself is one of its genres.
 # Case, spaces and punctuation don't matter when looking them up, and neither does "Music" at the end.
-# Based in part on the genre tree of beets (MIT license, see app/src/main/assets/licenses/beets.txt), and rearranged.
+# Based in part on the genre tree of beets (MIT license, see licenses/beets.txt), and rearranged.
 
 [Rock]
 Acid Rock, Acoustic Rock, Alternative, Alternative Rock, AOR, Arena Rock, Art Rock, Baggy, Beat,

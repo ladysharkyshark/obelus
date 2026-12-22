@@ -1,0 +1,87 @@
+# Builds and signs the app, and leaves it as a draft on the releases page. Nothing is public before
+# someone publishes that draft. docs/releasing.md explains how to use it, and what it needs.
+name: Release
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/test.yml
+
+  # Runs the code of every dependency, so it never sees the key.
+  build:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      # Without a cache, because a release shouldn't contain anything left over from other runs.
+      - run: nix develop --command gradle --quiet :app:assembleRelease
+      - name: Collect the APK and its release notes
+        run: |
+          mkdir release
+          cp app/build/outputs/apk/release/app-release-unsigned.apk release/unsigned.apk
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
+          "$aapt2" dump badging release/unsigned.apk >badging
+          version=$(sed -nE "1s/.* versionName='([^']*)'.*/\1/p" badging)
+          code=$(sed -nE "1s/.* versionCode='([^']*)'.*/\1/p" badging)
+          notes=fastlane/metadata/android/en-US/changelogs/$code.txt
+          if [[ ! -e $notes ]]; then
+            echo "::error::Version $version ($code) has no release notes. Write them in $notes."
+            exit 1
+          fi
+          cp "$notes" release/notes.md
+          echo "$version" >release/version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+
+  # Only runs GitHub's and Google's own tools, because the key is here.
+  sign:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds the key, and waits for approval.
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          # Of the certificate, which is public. Phones refuse updates with any other.
+          CERTIFICATE: 10bc326b1c742f0cd5728bf116523e7cc4777a6d0609dcd147de44fe995496a6
+        run: |
+          apk=obelus-$(<version).apk
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          key=$RUNNER_TEMP/signing-key.jks
+          trap 'rm -f "$key"' EXIT
+          base64 --decode <<<"$SIGNING_KEY" >"$key"
+          "$apksigner" sign --ks "$key" --ks-key-alias test --ks-pass pass:obelus \
+            --out "$apk" unsigned.apk
+          "$apksigner" verify --print-certs "$apk" | grep -qF "SHA-256 digest: $CERTIFICATE"
+          sha256sum "$apk"
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(<version)
+          if gh api "repos/$GH_REPO/git/ref/tags/v$version" --silent 2>/dev/null; then
+            echo "::error::Version $version is already released. Raise versionCode and versionName."
+            exit 1
+          fi
+          # Publishing the draft is what creates the tag.
+          gh release create "v$version" "obelus-$version.apk" --draft --target "$GITHUB_SHA" \
+            --title "Obelus $version" --notes-file notes.md

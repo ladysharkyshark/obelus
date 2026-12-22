@@ -68,6 +68,21 @@ fun settingsGroups(settings: Settings, open: (Screen) -> Unit): List<SettingsGro
             },
             SettingsRow<Unit>(R.string.reset, Level.Simple) { ResetButton() },
         ),
+        SettingsGroup(
+            R.string.about,
+            SettingsRow<Unit>(
+                R.string.licenses,
+                Level.Simple,
+                words = { listOf(getString(R.string.licenses_summary)) },
+            ) {
+                SettingsButton(
+                    stringResource(R.string.licenses),
+                    stringResource(R.string.licenses_summary),
+                ) {
+                    open(Screen.Licenses)
+                }
+            },
+        ),
     )
 
 private fun libraryGroup(settings: Settings, open: (Screen) -> Unit) =
