@@ -98,10 +98,16 @@ class OutsideTest : AppTest() {
             titlesInQueue()
         }
         eventually("it plays") { onMain { player.isPlaying } }
-        onMain { player.pause() }
+        onMain {
+            player.pause()
+            // The songs are short. On a slow machine, this one could be over before the test looks.
+            player.seekTo(3, 0)
+        }
         eventually("the queue is stored") {
             onMain {
-                app.database.queue().state()?.index == 3 &&
+                val state = app.database.queue().state()
+                state?.index == 3 &&
+                    state.positionMs == 0L &&
                     app.database.queue().songs(original = false).size == shuffled.size
             }
         }
@@ -131,13 +137,12 @@ class OutsideTest : AppTest() {
     private fun closePlayer() {
         activity.close()
         onMain { player.release() }
-        eventually("the service is gone") {
-            // Again each time, because Media3 can start it once more to update the notification.
+        // Both at once: Android sends buttons to the session for as long as there is one, and Media3
+        // can start the service, with a new session, once more to update the notification.
+        eventually("the service and its session are gone") {
             app.stopService(Intent(app, PlaybackService::class.java))
-            !isServiceRunning()
+            !hasSession() && !isServiceRunning()
         }
-        // Android still sends buttons to the old session for a moment after that.
-        eventually("the session is gone") { !hasSession() }
     }
 
     private fun connect() {
