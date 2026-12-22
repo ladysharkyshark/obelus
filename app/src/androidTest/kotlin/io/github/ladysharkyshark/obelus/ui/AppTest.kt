@@ -69,6 +69,8 @@ abstract class AppTest {
         val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
         player = onMain { MediaController.Builder(app, token).buildAsync().await() }
         onMain {
+            // Otherwise the next queue plays by itself after a test that played something.
+            player.pause()
             player.shuffleModeEnabled = false
             player.repeatMode = Player.REPEAT_MODE_OFF
             player.clearMediaItems()
@@ -101,7 +103,8 @@ abstract class AppTest {
 
     /** Opens the player from the small one at the bottom. */
     protected fun openPlayer() {
-        tapText(onMain { player.mediaMetadata.title.toString() })
+        // The player only has metadata of its own once the service has answered.
+        tapText(onMain { player.currentMediaItem!!.mediaMetadata.title.toString() })
         waitForDescription(string(R.string.close_player))
     }
 
@@ -152,6 +155,9 @@ abstract class AppTest {
         eventually("“$text” is shown") {
             compose.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
         }
+
+    /** An album in the library, which only shows its title as text if it has no cover. */
+    protected fun album(title: String) = hasContentDescription(title) or hasText(title)
 
     /** Android's own Back, which arrives a moment later. */
     protected fun pressBack() {

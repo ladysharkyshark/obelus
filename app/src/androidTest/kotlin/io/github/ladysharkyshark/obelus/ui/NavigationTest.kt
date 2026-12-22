@@ -32,9 +32,11 @@ class NavigationTest : AppTest() {
     @Test
     fun backFromAnAlbumKeepsTheScrollPosition() {
         val before = scrollLibraryTo("Album 40")
-        compose.onNode(hasContentDescription("Album 40")).performClick()
+        compose.onNode(album("Album 40")).performClick()
         waitForText("Song 40")
         pressBack()
+        // The album's own page also shows its title.
+        eventually("the album is closed") { !isShown("Song 40") }
         assertEquals("place of the album", before, boundsOfAlbum("Album 40"))
     }
 
@@ -89,17 +91,19 @@ class NavigationTest : AppTest() {
 
     private fun openAlbum(title: String) {
         scrollLibraryTo(title)
-        compose.onNode(hasContentDescription(title)).performClick()
+        compose.onNode(album(title)).performClick()
     }
 
-    private fun scrollLibraryTo(album: String): Rect {
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription(album))
-        return boundsOfAlbum(album)
+    private fun scrollLibraryTo(title: String): Rect {
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(album(title))
+        return boundsOfAlbum(title)
     }
 
     private fun boundsOfAlbum(title: String): Rect {
-        waitForDescription(title)
+        eventually("“$title” is shown") {
+            compose.onAllNodes(album(title)).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.waitForIdle()
-        return compose.onNode(hasContentDescription(title)).fetchSemanticsNode().boundsInRoot
+        return compose.onNode(album(title)).fetchSemanticsNode().boundsInRoot
     }
 }
