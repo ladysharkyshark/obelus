@@ -49,7 +49,7 @@ abstract class AppTest {
     // The app starts by itself below, once its settings are in place.
     @get:Rule val compose = createEmptyComposeRule()
 
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    protected val instrumentation = InstrumentationRegistry.getInstrumentation()
     protected val app = instrumentation.targetContext.obelus
     protected lateinit var activity: ActivityScenario<MainActivity>
 
