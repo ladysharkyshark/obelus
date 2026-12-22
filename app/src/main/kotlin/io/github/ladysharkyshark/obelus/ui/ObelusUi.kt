@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -45,8 +46,14 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.Shortcut
+import io.github.ladysharkyshark.obelus.musicolet.MusicoletScreen
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.PlaybackService
+import io.github.ladysharkyshark.obelus.playback.RANDOM_SONGS
+import io.github.ladysharkyshark.obelus.playback.play
+import io.github.ladysharkyshark.obelus.playback.shuffle
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -71,13 +78,21 @@ sealed interface Screen : NavKey {
 
     @Serializable data class Genre(val key: String) : Screen
 
+    @Serializable data class GenreFamily(val key: String) : Screen
+
+    @Serializable data object UnsortedGenres : Screen
+
     @Serializable data object Search : Screen
 
     @Serializable data object Player : Screen
 
     @Serializable data object Settings : Screen
 
+    @Serializable data object SettingsSearch : Screen
+
     @Serializable data object ScanReport : Screen
+
+    @Serializable data object MusicoletImport : Screen
 }
 
 private enum class Tab(val screen: Screen, val label: Int, val icon: Int) {
@@ -89,7 +104,7 @@ private enum class Tab(val screen: Screen, val label: Int, val icon: Int) {
 
 /** The whole interface: first the questions of the first run, then all screens. */
 @Composable
-fun ObelusUi() {
+fun ObelusUi(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
     val app = LocalContext.current.obelus
     // Changed in Android's settings, so it can be different whenever we come back.
     var hasAccess by remember { mutableStateOf(Environment.isExternalStorageManager()) }
@@ -110,14 +125,14 @@ fun ObelusUi() {
             folder == null -> {} // Settings load within a frame or two.
             !hasAccess -> AccessScreen()
             library == null -> FolderScreen()
-            else -> Screens()
+            else -> Screens(shortcut, onShortcutDone)
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Screens() {
+private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
     val player = rememberPlayer()
     val backStack = rememberNavBackStack(Screen.Library)
     val open: (Screen) -> Unit = { screen ->
@@ -126,6 +141,26 @@ private fun Screens() {
         if (backStack.lastOrNull() != screen) backStack.add(screen)
     }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeLast() }
+    val app = LocalContext.current.obelus
+
+    LaunchedEffect(shortcut, player) {
+        if (shortcut == null) return@LaunchedEffect
+        if (shortcut == Shortcut.Search) {
+            open(Screen.Search)
+        } else {
+            val connected = player ?: return@LaunchedEffect
+            when (shortcut) {
+                Shortcut.Continue -> connected.play()
+                Shortcut.ShuffleSongs ->
+                    connected.play(app.database.library().randomSongs(RANDOM_SONGS))
+                Shortcut.ShuffleFavorites ->
+                    connected.shuffle(app.database.listening().favorites().first())
+                Shortcut.Search -> {}
+            }
+            open(Screen.Player)
+        }
+        onShortcutDone()
+    }
 
     Column {
         NavDisplay(
@@ -143,9 +178,13 @@ private fun Screens() {
                     entry<Screen.Album> { AlbumScreen(it.folder, player, open, back) }
                     entry<Screen.Artist> { ArtistScreen(it.key, player, open, back) }
                     entry<Screen.Genre> { GenreScreen(it.key, player, open, back) }
+                    entry<Screen.GenreFamily> { GenreFamilyScreen(it.key, player, open, back) }
+                    entry<Screen.UnsortedGenres> { UnsortedGenresScreen(open, back) }
                     entry<Screen.Search> { SearchScreen(player, open, back) }
                     entry<Screen.Settings> { SettingsScreen(open, back) }
+                    entry<Screen.SettingsSearch> { SettingsSearchScreen(open, back) }
                     entry<Screen.ScanReport> { ScanReportScreen(back) }
+                    entry<Screen.MusicoletImport> { MusicoletScreen(back) }
                     entry<Screen.Player>(metadata = slideUp) { PlayerScreen(player, open, back) }
                 },
         )

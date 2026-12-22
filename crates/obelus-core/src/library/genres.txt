@@ -1,0 +1,253 @@
+# Every genre that Obelus knows, by family. The family itself is one of its genres.
+# Case, spaces and punctuation don't matter when looking them up, and neither does "Music" at the end.
+# Based in part on the genre tree of beets (MIT license, see app/src/main/assets/licenses/beets.txt), and rearranged.
+
+[Rock]
+Acid Rock, Acoustic Rock, Alternative, Alternative Rock, AOR, Arena Rock, Art Rock, Baggy, Beat,
+Blues Rock, Brazilian Rock, British Invasion, Britpop, Canterbury Scene, Chinese Rock, Classic
+Rock, Coldwave, Country Rock, Crossover Prog, Dance-Rock, Dark Cabaret, Dark Wave, Deathrock,
+Desert Rock, Dunedin Sound, Eclectic Prog, Electronic Rock, Emo-Gaze, Ethereal Wave, Experimental
+Rock, Folk Rock, Freakbeat, Funk Rock, Garage Rock, Garage Rock Revival, Geek Rock, Glam Rock,
+Goth, Gothabilly, Gothic, Gothic Rock, Grebo, Group Sounds, Grunge, Hard Rock, Heartland Rock,
+Heavy Psych, Indie, Indie Rock, Industrial Rock, Instrumental Rock, Instrumental Surf, J-Rock, Jam
+Band, Jangle Rock, Jazz Rock, K-Rock, Krautrock, Latin Rock, Madchester, Math Rock, Merseybeat,
+Minimal Wave, Mittelalter-Rock, Nagoya Kei, Neo-Prog, Neo-Psychedelia, New Prog, New Wave, No
+Wave, Noise Rock, Nu Gaze, Occult Rock, Paisley Underground, Piano Rock, Post-Britpop,
+Post-Grunge, Post-Punk, Post-Punk Revival, Post-Rock, Progressive Rock, Psychedelia, Psychedelic,
+Psychedelic Rock, Psychobilly, Pub Rock, Raga Rock, Rap Rock, Rock & Roll, Rock 'n' Roll, Rock and
+Roll, Rock en Español, Rock in Opposition, Rock Opera, Rockabilly, Roots Rock, Sadcore, Shoegaze,
+Slacker Rock, Slowcore, Soft Rock, Southern Rock, Space Rock, Space Rock Revival, Stoner Rock,
+Surf, Surf Rock, Swamp Rock, Symphonic Rock, Synth Rock, Tropical Rock, Visual Kei, Wizard Rock,
+Yacht Rock, Zeuhl, Zolo
+
+[Metal]
+Alternative Metal, Atmospheric Black Metal, Atmospheric Sludge Metal, Avant-Garde Metal, Black
+Metal, Blackened Death Metal, Blackened Doom, Blackgaze, Brutal Death Metal, Celtic Metal,
+Christian Metal, Crossover Thrash, Cyber Metal, Cybergrind, Dark Metal, Death Metal, Death-Doom
+Metal, Deathcore, Deathgrind, Depressive Black Metal, Dissonant Black Metal, Dissonant Death
+Metal, Djent, Doom Metal, Doomgaze, Drone Metal, DSBM, Electro-Metal, Electronicore, Epic Doom
+Metal, Epic Metal, Extreme Metal, Folk Metal, Funeral Doom, Funeral Doom Metal, Funk Metal, Glam
+Metal, Goregrind, Gorenoise, Gothic Metal, Grindcore, Groove Metal, Hair Metal, Heavy Metal,
+Industrial Death Metal, Industrial Metal, Japanese Metal, Kawaii Metal, Mathcore, Medieval Metal,
+Melodic Black Metal, Melodic Death Metal, Melodic Metalcore, Metalcore, Neoclassical Metal, Neue
+Deutsche Härte, New Wave of British Heavy Metal, Noisecore, Nu Metal, NWOBHM, Old School Death
+Metal, Operatic Metal, Pagan Black Metal, Pagan Metal, Porngrind, Post-Metal, Power Metal,
+Progressive Metal, Progressive Metalcore, Progressive Power Metal, Progressive Thrash Metal, Rap
+Metal, Slam Death Metal, Sludge Metal, Southern Metal, Speed Metal, Stoner Metal, Symphonic Black
+Metal, Symphonic Metal, Technical Death Metal, Technical Thrash Metal, Teutonic Thrash Metal,
+Thall, Thrash Metal, Traditional Heavy Metal, Trance Metal, Trap Metal, Unblack Metal, US Power
+Metal, Viking Metal, War Metal, White Metal
+
+[Punk]
+Anarcho-Punk, Art Punk, Beatdown Hardcore, Blackened Crust, Blues Punk, Celtic Punk, Christian
+Punk, Cowpunk, Crust Punk, Crustgrind, D-Beat, Dance-Punk, Deutschpunk, Easycore, Egg Punk,
+Electropunk, Emo, Emo Pop, Emocore, Folk Punk, Garage Punk, Gypsy Punk, Hardcore Punk, Horror
+Punk, Melodic Hardcore, Metallic Hardcore, Midwest Emo, Nardcore, New York Hardcore, Noisegrind,
+Oi, Pop Punk, Positive Punk, Post-Hardcore, Powerviolence, Proto-Punk, Punk Blues, Punk Rock,
+Queercore, Riot Grrrl, Sass, Screamo, Ska Punk, Skacore, Skate Punk, Skramz, Street Punk, Surf
+Punk, Swancore, Synth Punk, Thrashcore, Youth Crew
+
+[Pop]
+A Cappella, Adult Contemporary, Akishibu-Kei, Alt-Pop, Ambient Pop, Anison, Arab Pop, Art Pop,
+Austropop, Balkan Pop, Ballad, Baroque Pop, Bedroom Pop, Boy Band, Brill Building, Bubblegum Bass,
+Bubblegum Pop, C-Pop, Cabaret, Cantopop, Chamber Pop, Chanson, City Pop, Dance-Pop, Denpa,
+Digicore, Doo-Wop, Dream Pop, Electropop, Europop, Folk Pop, Freak Pop, French Pop, Girl Group,
+Glitch Pop, Hyperpop, Hypnagogic Pop, Indian Pop, Indie Pop, Indietronica, Iranian Pop, Italo Pop,
+J-Pop, Jangle Pop, K-Pop, Kayōkyoku, Latin Ballad, Laïkó, Levenslied, Louisiana Swamp Pop,
+Mandopop, Mexican Pop, Motorpop, Nederpop, Neue Deutsche Welle, New Romantic, New Romanticism,
+Noise Pop, Nouvelle Chanson, OPM, Picopop, Pinoy Pop, Pop Kreatif, Pop Rock, Pop Soul, Popera,
+Power Pop, Progressive Pop, Psychedelic Pop, Russian Pop, Schlager, Shibuya-Kei, Sophisti-Pop,
+Space Age Pop, Sped Up, Stereowave, Sunshine Pop, Surf Pop, Swamp Pop, Synth-Pop, T-Pop, Teen Pop,
+Thai Pop, Traditional Pop, Tropical Pop, Turkish Pop, Twee Pop, V-Pop, Vispop, Vocal Pop,
+Vocaloid, Wonky Pop, Yé-Yé
+
+[Electronic]
+2-Step, 4-Beat, 8-Bit, Acid, Acid Breaks, Acid House, Acid Techno, Acid Trance, Afro House,
+Aggrotech, Alternative Dance, Ambient, Ambient Dub, Ambient House, Ambient Techno, Asian
+Underground, Atmospheric Drum and Bass, Balearic, Balearic Beat, Baltimore Club, Bass House,
+Bassline, Berlin School, Big Beat, Big Room House, Bitpop, Black Ambient, Bleep Techno, Blog
+House, Bouncy House, Bouncy Techno, Brazilian Bass, Breakbeat, Breakbeat Hardcore, Breakcore,
+Breaks, Breakstep, Broken Beat, Brostep, Bubblegum Dance, Chicago House, Chill, Chillout,
+Chillstep, Chillsynth, Chillwave, Chiptune, Classic Trance, Club, Comfy Synth, Complextro, Cosmic
+Disco, Dance, Dark Ambient, Dark Electro, Dark Psytrance, Darkcore, Darkside Jungle, Darkstep,
+Darksynth, Deconstructed Club, Deep House, Deep Techno, Detroit Techno, Digital Hardcore, Disco,
+Disco House, Disco Polo, Diva House, DNB, Doomcore, Downtempo, Dream House, Dream Trance, Drift
+Phonk, Drone, Drum & Bass, Drum and Bass, Drumfunk, Drumstep, Dub Techno, Dubstep, Dubstyle,
+Dubtronica, Dungeon Synth, Dutch House, EBM, EDM, Electro, Electro Backbeat, Electro House,
+Electro Swing, Electro-Disco, Electro-Grime, Electro-Industrial, Electroacoustic Improvisation,
+Electroclash, Electronic Art, Electronic Body, Electronic Dance, Electronica, Ethnic Electronica,
+Euphoric Hardstyle, Euro Disco, Euro House, Eurobeat, Eurodance, Eurotrance, Florida Breaks,
+Folktronica, Footwork, Free Tekno, Freestyle, Freestyle House, French Electro, French House,
+Frenchcore, Funktronica, Funky House, Future Bass, Future Bounce, Future Funk, Future Garage,
+Future House, Futurepop, Gabber, Game Boy Music, Ghetto House, Ghettotech, Glitch, Glitch Hop, Goa
+Trance, Grime, Halftime, Hands Up, Happy Hardcore, Hard Drum, Hard Nrg, Hard Techno, Hard Trance,
+Hardbag, Hardbass, Hardcore, Hardcore Techno, Hardgroove Techno, Hardstep, Hardstyle, Hardvapour,
+Hardwave, Hi-Nrg, Hip House, House, IDM, Illbient, Indie Electronic, Industrial, Industrial
+Hardcore, Industrial Techno, Instrumental Grime, Intelligent Drum and Bass, Isolationism, Italo
+Dance, Italo House, Italo-Disco, J-Core, Jazzstep, Jersey Club, Juke, Jump-Up, Jumpstyle, Jungle,
+Laptronica, Latin Freestyle, Latin House, Leftfield, Liquid Funk, Live Coding, Livetronica, Lo-fi
+House, Lolicore, Makina, Mallsoft, Martial Industrial, Mashcore, Melodic Dubstep, Melodic House,
+Melodic Techno, Microhouse, Midtempo Bass, Minimal House, Minimal Synth, Minimal Techno, Modular
+Synth, Moombahcore, Moombahton, Neotrance, Neurofunk, New Beat, New Rave, Night Bus, Nightcore,
+Nintendocore, Nortec, Nu Skool Breaks, Nu-Disco, Old School Hardcore, Old School Jungle,
+Orchestral Uplifting, Organic House, Outsider House, Philly Club, Phonk House, Post-Disco,
+Post-Dubstep, Post-Industrial, Progressive, Progressive Breaks, Progressive Drum & Bass,
+Progressive Electronic, Progressive House, Progressive Techno, Progressive Trance, Psybreaks,
+Psyprog, Psytrance, Purple Sound, Ragga Jungle, Raggacore, Rave, Rawstyle, Rhythmic Noise, Riddim,
+Ritual Ambient, Sambass, Sampledelia, Schranz, Seapunk, Skweee, Slap House, Slushwave, Soundscape
+Composition, Space Ambient, Space Disco, Space House, Speed Garage, Speedcore, Stutter House,
+Suomisaundi, Swing House, Synth, Synthcore, Synthwave, Tech House, Tech Trance, Techno,
+Techno-Dnb, Technopop, Techstep, Terrorcore, Toytown Techno, Trance, Trap EDM, Tribal Ambient,
+Tribal House, Trip Hop, Tropical House, UK Bass, UK Funky, UK Garage, UK Hard House, UK Hardcore,
+Uplifting Trance, Uptempo Hardcore, US Garage, Vaporwave, Vocal House, Vocal Trance, Wave,
+Weightless, Winter Synth, Witch House, Wonky, Yorkshire Bleeps and Bass
+
+[Hip Hop]
+Abstract Hip Hop, Alternative Hip Hop, Atlanta Hip Hop, Austrian Hip Hop, Avant-Garde Hip Hop,
+Beatboxing, Boom Bap, Bounce, Brick City Club, Britcore, Brooklyn Drill, Chap Hop, Chicago Drill,
+Chicago Hip Hop, Chicano Rap, Chillhop, Chipmunk Soul, Chopped and Screwed, Christian Hip Hop,
+Cloud Rap, Comedy Hip Hop, Conscious Hip Hop, Country Rap, Crunk, Crunkcore, Cumbia Rap, Detroit
+Hip Hop, Dirty Rap, Dirty South, Drill, East Coast Hip Hop, Emo Rap, Experimental Hip Hop,
+Freestyle Rap, French Hip Hop, G-Funk, Gangsta Rap, German Hip Hop, Golden Age Hip Hop, Hardcore
+Hip Hop, Horrorcore, Houston Hip Hop, Hyphy, Industrial Hip Hop, Instrumental Hip Hop, Jazz Rap,
+Jerk, Jerkin', Latin Hip Hop, Lo-fi Hip Hop, Low Bap, Lyrical Hip Hop, Mafioso Rap, Memphis Rap,
+Merenrap, Miami Bass, Midwest Hip Hop, Motswako, Mumble Rap, Nerdcore, Nerdcore Hip Hop, New
+Jersey Hip Hop, New School Hip Hop, Old School Hip Hop, Phonk, Plugg, Pluggnb, Political Hip Hop,
+Pop Rap, Rap, Rap Opera, Rapcore, Ratchet, Snap, Songo-Salsa, Southern Hip Hop, St. Louis Hip Hop,
+Trap, Trap Soul, Turntablism, Twin Cities Hip Hop, UK Drill, UK Hip Hop, Underground Hip Hop,
+Urban Pasifika, West Coast Hip Hop, Wonky Hip Hop
+
+[R&B]
+Alternative R&B, Blue-Eyed Soul, Boogie, Britfunk, Brown-Eyed Soul, Chicago Soul, Contemporary
+R&B, Deep Funk, Deep Soul, Electro-Funk, Funk, Funk Soul, Go-Go, Hip Hop Soul, Memphis Soul,
+Minneapolis Sound, Motown, Neo-Soul, New Jack Swing, Northern Soul, P-Funk, Philly Soul,
+Progressive Soul, Psychedelic Soul, Quiet Storm, Rare Groove, Rhythm & Blues, Rhythm and Blues,
+RNB, Smooth Soul, Soul, Southern Soul, Swingbeat, Synth Funk, UK Street Soul
+
+[Jazz]
+Acid Jazz, Afro-Cuban Jazz, Afro-Jazz, Asian American Jazz, Avant-Garde Jazz, Bebop, Big Band,
+Brass Band, British Dance Band, Chamber Jazz, Contemporary Jazz, Continental Jazz, Cool Jazz,
+Crossover Jazz, Cubop, Dark Jazz, Dixieland, Doom Jazz, ECM Style Jazz, Ethio-Jazz, Ethno Jazz,
+European Free Jazz, Free Funk, Free Improvisation, Free Jazz, Fusion, Gypsy Jazz, Hard Bop,
+Instrumental Jazz, Jazz Blues, Jazz Fusion, Jazz Noir, Jazz Pop, Jazz-Funk, Kansas City Jazz,
+Latin Jazz, M-Base, Mainstream Jazz, Manouche, Modal Jazz, Modern Creative, Neo-Bop Jazz,
+Neo-Swing, New Orleans Jazz, Novelty Ragtime, Nu Jazz, Orchestral Jazz, Organ Trio, Post-Bop,
+Progressive Big Band, Punk Jazz, Ragtime, Scat, Ska Jazz, Smooth Jazz, Soul Jazz, Spiritual Jazz,
+Straight-Ahead Jazz, Stride, Stride Jazz, Swing, Third Stream, Trad Jazz, Vocal Jazz, Vocalese,
+West Coast Gypsy Jazz, West Coast Jazz, Yass
+
+[Folk]
+Acoustic, Alt-Folk, American Folk, American Folk Revival, American Primitive Guitar, Anti-Folk,
+Avant-Folk, Avtorskaya Pesnya, Balkan, Balkan Brass Band, Balkan Folk, Bard, British Folk Revival,
+Canción de Autor, Cantautor, Cantautora, Cantautorato, Canzone Napoletana, Celtic, Chalga, Chamber
+Folk, Chanson à Texte, Contemporary Folk, Dark Folk, English Folk, Fado, Filk, Flamenco, Flamenco
+Pop, Freak Folk, Free Folk, Indie Folk, Industrial Folk, Irish Folk, Jig, Joik, Klezmer, Medieval
+Folk, Neo-Medieval, Neofolk, New Weird America, Nordic Folk, Nova Cançó, Nueva Canción, Pagan
+Folk, Polka, Progressive Folk, Protest Song, Psychedelic Folk, Rebetiko, Reel, Scottish Folk, Sea
+Shanty, Sevdalinka, Shanty, Singer-Songwriter, Skiffle, Sung Poetry, Tarantella, Techno-Folk,
+Traditional Folk, Turbo-Folk, Volksmusik, Waltz, Work Song, Yodeling
+
+[Country]
+Alt-Country, Alternative Country, Ambient Americana, Americana, Australian Country, Bakersfield
+Sound, Bluegrass, Blues Country, Bro-Country, Cajun, Cajun Fiddle Tunes, Christian Country,
+Classic Country, Close Harmony, Contemporary Country, Country Pop, Country Soul, Countrygaze,
+Countrypolitan, Dansband, Franco-Country, Gothic Country, Gulf and Western, Hellbilly, Hokum,
+Honky Tonk, Instrumental Country, Lubbock Sound, Nashville Sound, Neotraditional Country,
+Newgrass, Old-Time, Outlaw Country, Progressive Bluegrass, Progressive Country, Reactionary
+Bluegrass, Red Dirt, Texas Country, Traditional Country, Truck Driving Country, Urban Cowboy,
+Western, Western Swing, Zydeco
+
+[Blues]
+Acoustic Blues, Blues Shouter, Boogie-Woogie, British Blues, Canadian Blues, Chicago Blues,
+Classic Female Blues, Country Blues, Delta Blues, Detroit Blues, Electric Blues, Gospel Blues,
+Hill Country Blues, Hokum Blues, Jump Blues, Kansas City Blues, Louisiana Blues, Memphis Blues,
+Modern Blues, Piano Blues, Piedmont Blues, Soul Blues, St. Louis Blues, Swamp Blues, Texas Blues,
+West Coast Blues
+
+[Gospel]
+CCM, Christian, Christian Pop, Christian Rock, Contemporary Christian, Contemporary Gospel,
+Country Gospel, Hymn, Hymns, Praise & Worship, Religious, Southern Gospel, Spirituals, Traditional
+Black Gospel, Worship
+
+[Classical]
+Ars Antiqua, Ars Nova, Ars Subtilior, Avant-Garde Classical, Ballet, Baroque, Byzantine Chant,
+Cantata, Cantique, Chant, Choir, Choral, Classical Crossover, Concerto, Concerto Grosso,
+Contemporary Classical, Expressionism, Gregorian Chant, Holy Minimalism, Impressionism, Integral
+Serialism, Lied, Lieder, Madrigal, Mass, Medieval, Microtonal, Minimal, Minimalism, Modern
+Classical, Motet, Neoclassical, Neoclassicism, New Complexity, Opera, Opera Buffa, Operetta,
+Oratorio, Orchestra, Orchestral, Organum, Piano, Plainchant, Polyphonic Chant, Post-Minimalism,
+Post-Romanticism, Renaissance, Requiem, Romantic, Romantic Classical, Romanticism, Sacred, Second
+Viennese School, Serialism, Singspiel, Solo Piano, Sonata, Spectralism, String Quartet, Symphonic,
+Symphonic Poem, Symphony, Totalism, Zarzuela
+
+[Reggae]
+2 Tone, Cod Reggae, Dancehall, Digital Dub, Dub, Dub Poetry, Dubwise, Lovers Rock, Mento, Novo
+Dub, Nyabinghi, Ragga, Raggamuffin, Reggae 110, Reggae Bultrón, Reggae en Español, Reggae Fusion,
+Reggae Rock, Reggae-Pop, Rocksteady, Romantic Flow, Roots Reggae, Ska, Skinhead Reggae, Spanish
+Reggae, Steppers, Third Wave Ska, Two-Tone, UK Dub
+
+[Latin]
+Afro-Cuban, Andean, Axé, Bachata, Baile Funk, Baithak Gana, Banda, Bolero, Boogaloo, Bossa Nova,
+Brazilian, Brega, Calypso, Candombe, Cha-Cha-Chá, Champeta, Chicha, Choro, Chutney, Chutney Soca,
+Compas, Corrido, Corridos Tumbados, Criolla, Cumbia, Dembow, Folklore Argentino, Forró, Frevo,
+Funk Brasileiro, Funk Carioca, Funk Mandelão, Guaracha, Huayno, Joropo, Kompa, Lambada, Latin
+Alternative, Latin Pop, Latin Soul, Latin Trap, Mambo, Manguebeat, Maracatu, Mariachi, Merengue,
+Milonga, MPB, Murga, Méringue, Música Popular Brasileira, Música Sertaneja, Neoperreo, Norteño,
+Nueva Trova, Nuevo Tango, Pagode, Punta, Punta Rock, Ranchera, Rasin, Reggaeton, Regional
+Mexicano, Rumba, Salsa, Samba, Samba Rock, Sertanejo, Sertanejo Universitário, Soca, Son Cubano,
+Steelpan, Tango, Tecnobrega, Tejano, Tex-Mex, Timba, Tropical, Tropicalia, Tropicália, Trova,
+Twoubadou, Urbano Latino, Vallenato, Zouk, Zouk-Lambada
+
+[African]
+African Blues, African Heavy Metal, African Hip Hop, Afro-Funk, Afrobeat, Afrobeats, Afropiano,
+Afropop, Afroswing, Alté, Amapiano, Apala, Azonto, Balani Show, Batuque, Benga, Bikutsi, Bongo
+Flava, Cape Jazz, Chaabi, Chimurenga, Congolese Rumba, Coupé-Décalé, Desert Blues, Egyptian, Fuji,
+Funaná, Genge, Gnawa, Gqom, Highlife, Hiplife, Isicathamiya, Jit, Juju, Jùjú, Kapuka, Kizomba,
+Kuduro, Kwaito, Kwela, Makossa, Maloya, Marrabenta, Mbalax, Mbaqanga, Mbube, Morna, Museve,
+Ndombolo, Palm-Wine, Rai, Raï, Sakara, Sega, Seggae, Semba, Shangaan Electro, Singeli, Soukous,
+Taarab, Tishoumaren, Tuareg, Zamrock, Zouglou
+
+[Asian]
+Baila, Bhajan, Bhangra, Bhojpuri, Bollywood, Cambodian Rock, Carnatic, Carnatic Classical, Chinese
+Classical, Dangdut, Desi, Dhrupad, Enka, Fann At-Tanbura, Fijiri, Filmi, Funkot, Gagaku, Gamelan,
+Ghazal, Guqin, Hindustani Classical, Hong Kong English Pop, Indian Classical, Keroncong, Khaliji,
+Khmer Rock, Khoomei, Khyal, Kirtan, Korean Pop, Kroncong, Kulintang, Kundiman, Lavani, Liwa, Luk
+Krung, Luk Thung, Manila Sound, Mantra, Min'yō, Minyo, Molam, Mongolian Throat Singing, Morlam,
+Onkyokei, Pansori, Pop Sunda, Qawwali, Raga, Ragini, Ryūkōka, Sawt, Shamisen, Shima-Uta, Taiwanese
+Pop, Throat Singing, Thumri, Trot, Tuvan Throat Singing
+
+[World]
+Aboriginal, Anatolian Rock, Arabesque, Arabic, Arabic Classical, Arabic Pop, Belly Dance, Celtic
+Fusion, Dabke, Didgeridoo, Ethnic, Ethnotronica, Hawaiian, Hula, Inuit Vocal Games, Jewish,
+Khaleeji, Mahraganat, Maqam, Middle Eastern, Mizrahi, Mugham, Nasheed, Native American, Persian
+Classical, Polynesian, Pow Wow, Shaabi, Slack-Key Guitar, Sufi, Sufi Rock, Traditional, Tribal,
+Turkish Classical, World Dub, World Fusion, World Music, Worldbeat
+
+[Soundtrack]
+Anime, Anime Soundtrack, Broadway, Cast Recording, Chiptune Soundtrack, Cinematic, Cinematic
+Classical, Film Score, Film Soundtrack, Game, Incidental, Musical, Musical Theatre, Musicals, OST,
+Score, Show Tune, Show Tunes, Spaghetti Western, Television, Trailer, TV Soundtrack, VGM, Video
+Game, Video Games
+
+[Experimental]
+Acousmatic, Ambient Noise Wall, Avant-Garde, Black Noise, Conducted Improvisation, Dada, Death
+Industrial, EAI, Electroacoustic, Field Recording, Field Recordings, Glitch Noise, Harsh Noise,
+Harsh Noise Wall, Improvisation, Japanoise, Live Electronics, Lo-fi, Lowercase, Microsound,
+Musique Concrète, Noise, Onkyo, Outsider, Plunderphonics, Power Electronics, Power Noise,
+Reductionism, Sound Art, Sound Collage, Sound Effects, Soundscape
+
+[Easy Listening]
+Andean New Age, Big Band Pop, Celtic New Age, Crooner, Exotica, Healing, Lounge, Meditation,
+Middle of the Road, Muzak, Nature Sounds, Neoclassical New Age, New Age, Relaxation, Relaxing,
+Space Age
+
+[Comedy]
+ASMR, Audio Drama, Audiobook, Break-In, Comedy Rock, Hoerspiel, Humor, Humour, Hörspiel,
+Interview, Kabarett, Musical Comedy, Non-Music, Novelty, Parody, Podcast, Poetry, Radio Drama,
+Sketch Comedy, Sound Poetry, Speech, Spoken, Spoken Word, Stand-Up, Stand-Up Comedy
+
+[Children's]
+Children, Disney, Kids, Kinderlieder, Kindermusik, Lullaby, Nursery Rhymes
+
+[Holiday]
+Carol, Christmas, Christmas Carol, Halloween, Villancico, Xmas

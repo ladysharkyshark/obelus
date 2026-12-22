@@ -3,4 +3,7 @@
 
     <!-- Lets PlaybackTest imitate a call. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- Lets GenreFinderTest be a server, which has no certificate. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

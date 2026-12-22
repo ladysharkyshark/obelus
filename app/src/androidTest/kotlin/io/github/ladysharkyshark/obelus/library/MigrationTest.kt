@@ -113,4 +113,135 @@ class MigrationTest {
             database.close()
         }
     }
+
+    /** All the way from the version that was on phones before there were playlists and imports. */
+    @Test
+    fun version5KeepsPlaysAndPlaylistsAndHoldsImports() = runBlocking {
+        helper.createDatabase(3).use {
+            it.execSQL("INSERT INTO Favorite (songKey, addedAt) VALUES ('key', 7)")
+            it.execSQL(
+                """
+                INSERT INTO Play
+                (id, songKey, startedAt, listenedMs, durationMs, title, artist, album, albumArtist)
+                VALUES (9, 'key', 1, 2000, 4000, 'Title', '†††', 'Album', '†††')
+                """
+            )
+        }
+        helper.runMigrationsAndValidate(4, emptyList()).use {
+            it.execSQL("INSERT INTO Playlist (id, name, createdAt, changedAt) VALUES (3, 'Mine', 1, 2)")
+            it.execSQL(
+                """
+                INSERT INTO PlaylistSong (playlistId, position, songKey, lastPath, lastTitle,
+                    lastArtist, lastAlbum, addedAt)
+                VALUES (3, 0, 'key', '/a/1', 'Title', '†††', 'Album', 1)
+                """
+            )
+        }
+        helper.runMigrationsAndValidate(5, emptyList()).close()
+
+        val database =
+            Room.databaseBuilder<LibraryDatabase>(instrumentation.targetContext, file.path)
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        try {
+            assertEquals(1, database.listening().playCount(0, 1000, 0).first())
+            assertEquals("†††", database.playlists().places(3).single().lastArtist)
+            val song = ImportedSong(1, "key", "Title", "†††", "Album", "†††", 4000, 5)
+            val imported = ImportedSongWithPlays(song, listOf(ImportedPlays(1, 2025, 12, 6)))
+            database.imports().replace(listOf(imported))
+            assertEquals(listOf(imported), database.imports().all())
+        } finally {
+            database.close()
+        }
+    }
+
+    /** All the way from the version on phones, with music, history, playlists and imports in it. */
+    @Test
+    fun version6KeepsEverythingAndHoldsGenres() = runBlocking {
+        helper.createDatabase(3).use {
+            it.execSQL(
+                """
+                INSERT INTO Album (folder, fingerprint, title, artist, artistKey, artistSort, date,
+                    songCount, durationMs, addedAt, releaseGroupId)
+                VALUES ('/a', 5, 'Album', '†††', 'crosses', 'Crosses', '2014', 2, 8000, 6, 'group')
+                """
+            )
+            for (song in 1..2) {
+                it.execSQL(
+                    """
+                    INSERT INTO Song (path, albumFolder, size, modified, format, key, title, artist,
+                        album, albumArtist, disc, track, durationMs, hasLyrics)
+                    VALUES ('/a/$song', '/a', 1, 2, 'OPUS', 'key$song', 'Title', '†††', 'Album',
+                        '†††', 1, $song, 4000, 0)
+                    """
+                )
+            }
+            it.execSQL("INSERT INTO SongArtist VALUES ('/a/1', 'crosses', '†††')")
+            it.execSQL("INSERT INTO SongGenre VALUES ('/a/1', 'witchhouse', 'Witch House')")
+            it.execSQL("INSERT INTO Favorite (songKey, addedAt) VALUES ('key1', 7)")
+            it.execSQL(
+                """
+                INSERT INTO Play
+                (id, songKey, startedAt, listenedMs, durationMs, title, artist, album, albumArtist)
+                VALUES (9, 'key1', 1, 2000, 4000, 'Title', '†††', 'Album', '†††')
+                """
+            )
+            it.execSQL(
+                "INSERT INTO loudness (path, size, modified, trackLufs) VALUES ('/a/1', 1, 2, -9.5)"
+            )
+            it.execSQL("INSERT INTO QueueItem (original, position, songPath) VALUES (0, 0, '/a/1')")
+            it.execSQL(
+                "INSERT INTO QueueState (id, `index`, positionMs, repeatMode) VALUES (0, 0, 3, 2)"
+            )
+        }
+        helper.runMigrationsAndValidate(4, emptyList()).use {
+            it.execSQL("INSERT INTO Playlist (id, name, createdAt, changedAt) VALUES (3, 'Mine', 1, 2)")
+            it.execSQL(
+                """
+                INSERT INTO PlaylistSong (playlistId, position, songKey, lastPath, lastTitle,
+                    lastArtist, lastAlbum, addedAt)
+                VALUES (3, 0, 'key1', '/a/1', 'Title', '†††', 'Album', 1)
+                """
+            )
+        }
+        val song = ImportedSong(1, "key1", "Title", "†††", "Album", "†††", 4000, 5)
+        val imported = ImportedSongWithPlays(song, listOf(ImportedPlays(1, 2025, 12, 6)))
+        helper.runMigrationsAndValidate(5, emptyList()).use {
+            it.execSQL(
+                """
+                INSERT INTO ImportedSong
+                (id, songKey, title, artist, album, albumArtist, durationMs, lastPlayedAt)
+                VALUES (1, 'key1', 'Title', '†††', 'Album', '†††', 4000, 5)
+                """
+            )
+            it.execSQL("INSERT INTO ImportedPlays (songId, year, month, plays) VALUES (1, 2025, 12, 6)")
+        }
+        helper.runMigrationsAndValidate(6, emptyList()).close()
+
+        val database =
+            Room.databaseBuilder<LibraryDatabase>(instrumentation.targetContext, file.path)
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        try {
+            assertEquals("/a/1", database.listening().favorites().first().single().path)
+            assertEquals(1, database.listening().playCount(0, 1000, 0).first())
+            assertEquals(2, database.queue().state()?.repeatMode)
+            assertEquals(listOf("/a/1"), database.queue().songs(original = false))
+            assertEquals(-9.5f, database.loudness().measured().first().single().trackLufs)
+            assertEquals("†††", database.playlists().places(3).single().lastArtist)
+            assertEquals(listOf(imported), database.imports().all())
+            assertEquals(
+                listOf("Witch House"),
+                database.library().genresOfAlbum("/a").first(),
+            )
+
+            val dao = database.genres()
+            assertEquals(listOf(AlbumWithoutGenres("group", "crosses")), dao.toLookUp(before = 0))
+            dao.store(listOf(GenreLookup("group", 1)), listOf(FoundGenre("group", "pop", "Pop", 3)))
+            // The first song keeps the genre from its tags.
+            assertEquals("/a/2", database.library().songsOfGenres(listOf("pop")).single().path)
+        } finally {
+            database.close()
+        }
+    }
 }

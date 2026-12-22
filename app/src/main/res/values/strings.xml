@@ -39,6 +39,11 @@
     <string name="position">Position in the song</string>
     <string name="added_to_queue">Added to the queue</string>
 
+    <!-- Press and hold the app icon -->
+    <string name="continue_playing">Continue playing</string>
+    <string name="shuffle_songs">Shuffle songs</string>
+    <string name="shuffle_favorites">Shuffle favorites</string>
+
     <!-- First run -->
     <string name="welcome">Your music, by album artist</string>
     <string name="access_reason">Obelus reads your music folder directly, so it also finds folders that a .nomedia file hides from other apps. Android calls this \u201call files access\u201d. Obelus only opens your music folder, and never changes a file.</string>
@@ -67,6 +72,17 @@
     <string name="appears_on">Appears on</string>
     <string name="with_artist">with %1$s \u00b7 %2$s</string>
     <string name="no_genres">Your songs have no genre tags.</string>
+    <plurals name="unsorted_genres">
+        <item quantity="one">%1$d genre needs a home</item>
+        <item quantity="other">%1$d genres need a home</item>
+    </plurals>
+    <string name="sort_genres">Sort out</string>
+    <string name="unsorted_genres_title">Genres without a family</string>
+    <string name="all_genres_sorted">Every genre has a family.</string>
+    <string name="choose_genre_family">Choose family</string>
+    <string name="family_of_genre">Where does \u201c%1$s\u201d belong?</string>
+    <string name="usual_genre_family">The usual one (%1$s)</string>
+    <string name="own_genre_family">A family of its own</string>
     <string name="all_favorites">All</string>
     <string name="forgotten">Forgotten</string>
     <plurals name="no_forgotten">
@@ -147,11 +163,33 @@
     <string name="top_artists">Top album artists</string>
     <string name="top_genres">Top genres</string>
     <string name="no_stats">Nothing yet. Obelus counts what you hear from now on.</string>
+    <plurals name="imported_in_stats">
+        <item quantity="one">Includes %1$d imported play, as if it had been from start to end.</item>
+        <item quantity="other">Includes %1$d imported plays, as if each had been from start to end.</item>
+    </plurals>
+    <plurals name="imported_in_month">
+        <item quantity="one">Includes %1$d imported play, as if it had been from start to end. The bars leave it out, because its day isn\'t known.</item>
+        <item quantity="other">Includes %1$d imported plays, as if each had been from start to end. The bars leave them out, because their days aren\'t known.</item>
+    </plurals>
     <string name="hours_minutes">%1$d h %2$02d min</string>
     <string name="minutes">%1$d min</string>
     <string name="less_than_minute">under 1 min</string>
 
     <!-- Settings -->
+    <string name="level_simple">Simple</string>
+    <string name="level_advanced">Advanced</string>
+    <string name="level_expert">Expert</string>
+    <plurals name="more_settings">
+        <item quantity="one">%1$d more in %2$s</item>
+        <item quantity="other">%1$d more in %2$s</item>
+    </plurals>
+    <string name="search_settings">Search settings</string>
+    <string name="no_effect_while_on">No effect while \u201c%1$s\u201d is on.</string>
+    <string name="no_effect_while_off">No effect while \u201c%1$s\u201d is off.</string>
+    <string name="no_effect_while_either_off">No effect while \u201c%1$s\u201d or \u201c%2$s\u201d is off.</string>
+    <string name="on">On</string>
+    <string name="off">Off</string>
+    <string name="setting_change">%1$s \u2192 %2$s</string>
     <string name="music_folder">Music folder</string>
     <string name="rescan">Scan again now</string>
     <string name="rescan_summary">Happens by itself whenever you open Obelus.</string>
@@ -162,6 +200,8 @@
     <string name="joint_albums">List albums by several artists</string>
     <string name="joint_albums_each">Under each artist</string>
     <string name="joint_albums_together">Under their joint name, like \u201cA &amp; B\u201d</string>
+    <string name="genre_families">Group related genres</string>
+    <string name="genre_families_summary">Sort the genres page into families, such as shoegaze into rock</string>
     <string name="playlist_repeats">Allow the same song twice</string>
     <string name="playlist_repeats_summary">Otherwise, adding a song that a playlist already has does nothing.</string>
     <string name="playback">Playback</string>
@@ -170,12 +210,18 @@
     <string name="search_tap_album">Play its album from there</string>
     <string name="shuffle_whole_queue">The whole queue</string>
     <string name="shuffle_upcoming">Only the songs after the current one</string>
+    <string name="outside_buttons">Outside buttons</string>
     <string name="outside_button_1">First outside button</string>
     <string name="outside_button_2">Second outside button</string>
     <string name="outside_button_3">Third outside button</string>
     <string name="outside_buttons_note">For the notification, the lock screen, watches and cars. Phones usually show only the first two.</string>
     <string name="favorite">Favorite</string>
     <string name="nothing">Nothing</string>
+    <string name="add_tile">Add a quick settings tile</string>
+    <string name="add_tile_summary">Plays and pauses, also while Obelus is closed.</string>
+    <string name="tile_already_added">The tile is already there.</string>
+    <string name="playing">Playing</string>
+    <string name="paused">Paused</string>
     <string name="appearance">Appearance</string>
     <string name="queue_position">Queue</string>
     <string name="queue_position_below">Below the player</string>
@@ -218,23 +264,69 @@
         <item quantity="one">%1$d month without a play</item>
         <item quantity="other">%1$d months without a play</item>
     </plurals>
+    <string name="musicolet_import">Import from Musicolet</string>
+    <string name="musicolet_summary">Play counts, favorites and playlists from a backup.</string>
+    <string name="musicolet_explanation">Make a backup in Musicolet right before you switch, and choose the .zip file here. You\'ll see what is in it before anything is imported.</string>
+    <string name="musicolet_choose">Choose a backup</string>
+    <string name="musicolet_unknown_format">This isn\'t a Musicolet backup, or it is from a version that Obelus doesn\'t understand. Nothing was imported.</string>
+    <string name="musicolet_unreadable">The file couldn\'t be read. Nothing was imported.</string>
+    <string name="musicolet_date">Backup from</string>
+    <string name="musicolet_plays_of">Of %1$s</string>
+    <string name="musicolet_playlist">Playlist \u201c%1$s\u201d</string>
+    <string name="musicolet_all_found">All songs are in your library</string>
+    <plurals name="musicolet_missing">
+        <item quantity="one">%1$d song isn\'t in your library</item>
+        <item quantity="other">%1$d songs aren\'t in your library</item>
+    </plurals>
+    <string name="musicolet_missing_note">Their plays still count. Tap to show or hide them.</string>
+    <string name="musicolet_effect">Play counts from an earlier import are replaced. Playlists that you already have get the songs they lack.</string>
+    <string name="musicolet_confirm">Import</string>
+    <string name="musicolet_done">Imported.</string>
+    <string name="musicolet_earlier">Imported so far: %1$s of %2$s. Importing again replaces them.</string>
+    <string name="musicolet_remove">Remove imported play counts</string>
+    <string name="backup_and_reset">Backup and reset</string>
     <string name="back_up">Back up</string>
-    <string name="back_up_summary">Saves your plays and favorites to a file. Keep it somewhere other than this phone.</string>
-    <string name="backed_up">Saved %1$s and %2$s.</string>
+    <string name="back_up_summary">Saves your plays, favorites, playlists and settings to a file. Keep it somewhere other than this phone.</string>
+    <string name="backed_up">Saved %1$s, %2$s and %3$s.</string>
     <string name="back_up_failed">The backup couldn\'t be saved there.</string>
     <string name="restore">Restore a backup</string>
     <string name="restore_summary">Adds what is missing. Nothing is deleted or counted twice.</string>
-    <string name="restored">Added %1$s and %2$s.</string>
+    <string name="restored">Added %1$s, %2$s and %3$s.</string>
     <string name="restored_nothing">Everything in that backup was already here.</string>
     <string name="restore_failed">That file isn\'t a complete Obelus backup. Nothing was changed.</string>
     <string name="restore_newer">That backup is from a newer version of Obelus. Update Obelus first.</string>
+    <plurals name="playlists_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
     <plurals name="favorites_count">
         <item quantity="one">%1$d favorite</item>
         <item quantity="other">%1$d favorites</item>
     </plurals>
+    <string name="restore_settings_title">Use its settings too?</string>
+    <string name="restore_settings_button">Use these</string>
+    <string name="restore_settings_dismiss">Keep mine</string>
+    <string name="reset">Reset settings</string>
+    <string name="reset_nothing">Every setting is at its default.</string>
+    <plurals name="reset_summary">
+        <item quantity="one">%1$d setting differs from its default.</item>
+        <item quantity="other">%1$d settings differ from their defaults.</item>
+    </plurals>
+    <string name="reset_title">Reset to defaults?</string>
+    <string name="reset_button">Reset</string>
     <string name="interruptions">Interruptions</string>
     <string name="play_alongside">Play alongside other apps</string>
     <string name="play_alongside_summary">Videos and other audio won\'t pause your music. Calls still do.</string>
+    <string name="other_app_resume">Resume when the other app stops</string>
+    <string name="short_sounds">Notification sounds and directions</string>
+    <string name="short_sounds_lower">Lower the music</string>
+    <string name="short_sounds_pause">Pause the music</string>
+    <string name="short_sounds_ignore">Leave the music as it is</string>
+    <string name="resume_after_calls">Resume after calls</string>
+    <string name="resume_after_calls_summary">And after voice messages, alarms and the like.</string>
+    <string name="pause_when_unplugged">Pause when headphones disconnect</string>
+    <string name="pause_when_unplugged_summary">Otherwise the music goes on from the speaker.</string>
+    <string name="unplugged_resume">Resume when they connect again</string>
     <string name="pause_when_silent">Pause at zero volume</string>
     <string name="pause_when_silent_summary">When you turn the volume all the way down.</string>
     <string name="silence_resume">Resume when turned up again</string>
@@ -243,4 +335,12 @@
         <item quantity="one">Within %1$d minute</item>
         <item quantity="other">Within %1$d minutes</item>
     </plurals>
+
+    <string name="internet">Internet</string>
+    <string name="use_internet">Use the internet</string>
+    <string name="use_internet_summary">While this is off, Obelus never goes online</string>
+    <string name="musicbrainz_genres">Look up missing genres</string>
+    <string name="musicbrainz_genres_summary">Asks musicbrainz.org about albums without genre tags, by their MusicBrainz IDs. Your files stay as they are.</string>
+    <string name="look_up_genres_again">Look up again</string>
+    <string name="genre_lookup_counts">Albums with songs without genres: %1$d. Looked up: %2$d. Found: %3$d.</string>
 </resources>

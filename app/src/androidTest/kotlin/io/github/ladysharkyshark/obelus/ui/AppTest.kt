@@ -6,8 +6,10 @@ import android.content.Intent
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -49,7 +51,7 @@ abstract class AppTest {
     // The app starts by itself below, once its settings are in place.
     @get:Rule val compose = createEmptyComposeRule()
 
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    protected val instrumentation = InstrumentationRegistry.getInstrumentation()
     protected val app = instrumentation.targetContext.obelus
     protected lateinit var activity: ActivityScenario<MainActivity>
 
@@ -62,6 +64,9 @@ abstract class AppTest {
         runBlocking {
             app.dataStore.edit { it.clear() }
             app.settings.gainMeasure.set(Measure.NOTHING_NEW)
+            // Tests must never bother real servers.
+            app.settings.internet.set(false)
+            app.musicBrainz.server = "http://127.0.0.1:1"
             app.settings.libraryFolder.set(testLibrary.path)
         }
         activity = ActivityScenario.launch(Intent(app, MainActivity::class.java))
@@ -144,6 +149,10 @@ abstract class AppTest {
     protected fun tapText(text: String) {
         waitForText(text)
         compose.onNode(hasText(text)).performClick()
+    }
+
+    protected fun tapInDialog(text: String) {
+        compose.onNode(hasText(text) and hasAnyAncestor(isDialog())).performClick()
     }
 
     protected fun isShown(text: String) =

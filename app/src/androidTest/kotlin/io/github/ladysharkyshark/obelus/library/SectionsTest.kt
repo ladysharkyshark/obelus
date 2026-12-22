@@ -82,4 +82,43 @@ class SectionsTest {
         assertEquals("Synth-Pop", genre.name)
         assertEquals(albums, genre.albums)
     }
+
+    @Test
+    fun sortsGenresIntoFamilies() {
+        val albums = listOf(album("A"), album("B"))
+        fun genre(key: String, name: String, vararg albums: Album) =
+            Genre(key, name, albums.toList())
+        val genres =
+            listOf(
+                genre("shoegaze", "Shoegaze", albums[0], albums[1]),
+                genre("rock", "Rock", albums[0]),
+                genre("idm", "IDM", albums[1]),
+                genre("misc", "Misc", albums[0]),
+                genre("vibes", "Vibes", albums[0]),
+            )
+
+        val usual = groups(genres, emptyList())
+        assertEquals(listOf("Rock", "Electronic"), usual.families.map { it.name })
+        assertEquals(listOf("Shoegaze", "Rock"), usual.families[0].genres.map { it.name })
+        assertEquals("each album once", albums, usual.families[0].albums)
+        assertEquals(listOf("Misc", "Vibes"), usual.unsorted.map { it.name })
+
+        val choices =
+            listOf(
+                GenreChoice("shoegaze", "pop"),
+                GenreChoice("misc", "electronic"),
+                GenreChoice("vibes", "vibes"),
+            )
+        val chosen = groups(genres, choices)
+        assertEquals(
+            mapOf(
+                "Pop" to listOf("Shoegaze"),
+                "Electronic" to listOf("IDM", "Misc"),
+                "Rock" to listOf("Rock"),
+                "Vibes" to listOf("Vibes"),
+            ),
+            chosen.families.associate { family -> family.name to family.genres.map { it.name } },
+        )
+        assertEquals(emptyList<Genre>(), chosen.unsorted)
+    }
 }
