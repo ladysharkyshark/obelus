@@ -49,7 +49,10 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val scope: CoroutineScope = MainScope()
     val settings by lazy { Settings(dataStore) }
     val database by lazy { LibraryDatabase.open(this) }
-    val scanner by lazy { LibraryScanner(database.library(), scope, ::continueAfterScanning) }
+    val scanner by lazy {
+        val attempts = File(noBackupFilesDir, "albums being read")
+        LibraryScanner(database.library(), attempts, scope, ::continueAfterScanning)
+    }
     val musicolet by lazy {
         MusicoletImporter(database, scanner, File(cacheDir, "musicolet"), scope)
     }

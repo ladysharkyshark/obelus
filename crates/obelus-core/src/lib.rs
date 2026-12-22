@@ -33,6 +33,9 @@ impl std::fmt::Display for CoreError {
     }
 }
 
+/// In characters. An album can have hundreds of songs that all disagree.
+const MAX_DETAIL: usize = 5000;
+
 /// An [`Issue`], ready to be shown.
 #[derive(Debug, uniffi::Record)]
 pub struct Finding {
@@ -51,7 +54,7 @@ impl From<Issue> for Finding {
             path,
             rank,
             heading: heading.into_owned(),
-            detail: problem.to_string(),
+            detail: library::cut(&problem.to_string(), MAX_DETAIL).to_owned(),
         }
     }
 }
@@ -85,6 +88,17 @@ pub fn read_album(folder: &AlbumFolder) -> ReadAlbum {
     ReadAlbum { tracks, findings }
 }
 
+/// What [`read_album`] would return for an album in which nothing can be read, without trying.
+#[uniffi::export]
+pub fn skip_album(folder: &AlbumFolder, reason: String) -> ReadAlbum {
+    let path = folder.path.clone();
+    let problem = library::Problem::Unreadable(reason);
+    ReadAlbum {
+        tracks: Vec::new(),
+        findings: vec![Issue { path, problem }.into()],
+    }
+}
+
 /// See [`library::stored_tags`].
 #[uniffi::export]
 pub fn stored_tags(song: PathBuf) -> Result<Vec<StoredTag>, CoreError> {
@@ -101,6 +115,6 @@ pub fn embedded_picture(song: PathBuf) -> Result<Option<Vec<u8>>, CoreError> {
 #[uniffi::export]
 pub fn read_lyrics(song: PathBuf, file: Option<PathBuf>) -> Option<Lyrics> {
     let embedded = library::embedded_lyrics(&song).unwrap_or_default();
-    let beside = file.and_then(|file| library::read_text(&file).ok());
+    let beside = file.and_then(|file| library::read_text(&file, lyrics::MAX_BYTES).ok());
     lyrics::best_of(embedded.into_iter().chain(beside))
 }

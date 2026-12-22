@@ -1,4 +1,5 @@
 use std::fs::File;
+use std::panic::catch_unwind;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{LazyLock, OnceLock};
@@ -6,7 +7,7 @@ use std::thread;
 
 use ebur128::{Channel, EbuR128, Mode};
 use symphonia::core::codecs::audio::AudioCodecParameters;
-use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
+use symphonia::core::codecs::audio::well_known::{CODEC_ID_OPUS, CODEC_ID_VORBIS};
 use symphonia::core::codecs::registry::CodecRegistry;
 use symphonia::core::errors::Error;
 use symphonia::core::formats::TrackType;
@@ -18,6 +19,9 @@ use super::{Loudness, Measurement};
 
 /// The absolute gate of EBU R128. The meter reports anything below it as minus infinity.
 const SILENCE_LUFS: f64 = -70.0;
+
+/// The most that libvorbis uses is about 20,000, for six channels.
+const MAX_VORBIS_ENTRIES: u64 = 50_000;
 
 /// Symphonia's own decoders, and libopus for Opus, which it lacks.
 static CODECS: LazyLock<CodecRegistry> = LazyLock::new(|| {
@@ -42,7 +46,10 @@ pub fn measure_album(paths: &[String]) -> Vec<Measurement> {
                 while let index = next.fetch_add(1, Ordering::Relaxed)
                     && let Some(path) = paths.get(index)
                 {
-                    let _ = songs[index].set(measure(Path::new(path)));
+                    // A decoder that can't cope with a song must not end the app.
+                    let song = catch_unwind(|| measure(Path::new(path)))
+                        .unwrap_or(Err(Error::DecodeError("Obelus can't cope with it")));
+                    let _ = songs[index].set(song);
                 }
             });
         }
@@ -95,6 +102,11 @@ fn measure(path: &Path) -> Result<EbuR128, Error> {
         .as_ref()
         .and_then(|codec| codec.audio())
         .ok_or(Error::Unsupported("unknown codec"))?;
+    if codec.codec == CODEC_ID_VORBIS
+        && vorbis_entries(codec.extra_data.as_deref().unwrap_or_default()) > MAX_VORBIS_ENTRIES
+    {
+        return Err(Error::LimitError("the Vorbis codebooks are too large"));
+    }
     let mut decoder = CODECS.make_audio_decoder(codec, &Default::default())?;
     let header_gain = opus_header_gain(codec);
 
@@ -126,6 +138,31 @@ fn measure(path: &Path) -> Result<EbuR128, Error> {
             .map_err(|_| Error::DecodeError("the number of channels changes"))?;
     }
     meter.ok_or(Error::DecodeError("no sound in the file"))
+}
+
+/// How many entries all codebooks in the header of a Vorbis file have together. A few bytes can
+/// stand for many thousands of them, and each takes about 1 KB of memory once it is unpacked.
+///
+/// Doesn't read the whole header, but looks for the marks at the beginning of the codebooks. These
+/// can be at any bit. See section 3.2.1 of the Vorbis I specification.
+fn vorbis_entries(header: &[u8]) -> u64 {
+    let bits_at = |bit: usize| {
+        let bytes = header[bit / 8..].iter().take(9).enumerate();
+        bytes.fold(0, |bits, (i, byte)| bits | u128::from(*byte) << (8 * i)) >> (bit % 8)
+    };
+    (0..header.len() * 8)
+        .map(bits_at)
+        .filter(|bits| bits & 0xff_ffff == 0x56_43_42)
+        .map(|bits| {
+            (
+                (bits >> 24 & 0xffff) as u64,
+                (bits >> 40 & 0xff_ffff) as u64,
+            )
+        })
+        // Symphonia refuses more, so other bits happen to look like the mark there.
+        .filter(|(dimensions, entries)| *dimensions <= 32 && *entries <= 128 * 1024)
+        .map(|(_, entries)| entries)
+        .sum()
 }
 
 fn new_meter(channels: u32, rate: u32) -> Result<EbuR128, Error> {

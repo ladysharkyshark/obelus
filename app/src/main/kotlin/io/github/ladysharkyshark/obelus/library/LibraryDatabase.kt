@@ -12,9 +12,50 @@ import androidx.sqlite.execSQL
 import io.github.ladysharkyshark.obelus.gain.LoudnessDao
 import io.github.ladysharkyshark.obelus.gain.SongLoudness
 
-/** The playlists start in the order in which they were shown before: recently changed first. */
-class SortPlaylists : AutoMigrationSpec {
-    override suspend fun onPostMigrate(connection: SQLiteConnection) =
+/** More than an album or a song has in all its texts together, in characters. */
+private const val MAX_TEXTS = 20_000
+
+/**
+ * The scanner used to store tags of any length, and Android can't read rows over 2 MB. Forgets the
+ * albums with such rows, which the next scan then reads again. The history isn't touched.
+ */
+private suspend fun forgetOverlongAlbums(connection: SQLiteConnection) {
+    val songs =
+        """
+        SELECT path FROM Song WHERE LENGTH(title) + LENGTH(artist) + LENGTH(album)
+            + LENGTH(albumArtist) > $MAX_TEXTS
+        UNION SELECT songPath FROM SongArtist GROUP BY songPath
+            HAVING SUM(LENGTH(name) + LENGTH(`key`)) > $MAX_TEXTS
+        UNION SELECT songPath FROM SongGenre GROUP BY songPath
+            HAVING SUM(LENGTH(name) + LENGTH(`key`)) > $MAX_TEXTS
+        """
+    for (deletion in
+        listOf(
+            """
+            DELETE FROM Album WHERE LENGTH(title) + LENGTH(artist) + LENGTH(artistKey)
+                + LENGTH(artistSort) + LENGTH(date) > $MAX_TEXTS
+                OR folder IN (SELECT albumFolder FROM Song WHERE path IN ($songs))
+                OR folder IN (
+                    SELECT albumFolder FROM AlbumArtist GROUP BY albumFolder HAVING SUM(
+                        LENGTH(`key`) + IFNULL(LENGTH(name), 0) + IFNULL(LENGTH(sortName), 0)
+                    ) > $MAX_TEXTS
+                )
+                OR folder IN (SELECT albumFolder FROM ScanFinding WHERE LENGTH(detail) > $MAX_TEXTS)
+            """,
+            // Nothing is deleted along with something else during a migration.
+            "DELETE FROM Song WHERE albumFolder NOT IN (SELECT folder FROM Album)",
+            "DELETE FROM AlbumArtist WHERE albumFolder NOT IN (SELECT folder FROM Album)",
+            "DELETE FROM ScanFinding WHERE albumFolder NOT IN (SELECT folder FROM Album)",
+            "DELETE FROM SongArtist WHERE songPath NOT IN (SELECT path FROM Song)",
+            "DELETE FROM SongGenre WHERE songPath NOT IN (SELECT path FROM Song)",
+        )) connection.execSQL(deletion)
+}
+
+/** What changes in version 7 besides the tables. */
+class ToVersion7 : AutoMigrationSpec {
+    override suspend fun onPostMigrate(connection: SQLiteConnection) {
+        forgetOverlongAlbums(connection)
+        // The playlists start in the order in which they were shown before: recently changed first.
         connection.execSQL(
             """
             UPDATE Playlist SET position = (
@@ -23,6 +64,7 @@ class SortPlaylists : AutoMigrationSpec {
             )
             """
         )
+    }
 }
 
 /**
@@ -59,7 +101,7 @@ class SortPlaylists : AutoMigrationSpec {
             AutoMigration(from = 3, to = 4),
             AutoMigration(from = 4, to = 5),
             AutoMigration(from = 5, to = 6),
-            AutoMigration(from = 6, to = 7, spec = SortPlaylists::class),
+            AutoMigration(from = 6, to = 7, spec = ToVersion7::class),
         ],
 )
 abstract class LibraryDatabase : RoomDatabase() {

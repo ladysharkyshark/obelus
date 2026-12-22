@@ -125,3 +125,17 @@ fn unreadable_songs_do_not_spoil_the_album() {
     );
     assert_eq!(measure_album(&[]), []);
 }
+
+/// Symphonia panics on the header of the first, and needs far too much memory for the second.
+#[test]
+fn survives_strange_vorbis_headers() {
+    let measured = measure_album(&[
+        audio("broken.vorbis.ogg"),
+        audio("huge-codebook.vorbis.ogg"),
+        audio("chord.opus"),
+    ]);
+    let errors: Vec<_> = measured.iter().map(|it| it.error.as_deref()).collect();
+    assert!(errors[0].unwrap().contains("can't cope"), "{errors:?}");
+    assert!(errors[1].unwrap().contains("codebooks"), "{errors:?}");
+    assert_eq!(measured[2].album, Some(measure("chord.opus")));
+}

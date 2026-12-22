@@ -4,6 +4,7 @@ use std::fs::File;
 use std::io::{BufReader, Seek};
 use std::path::Path;
 use std::str::FromStr;
+use std::time::Duration;
 
 use lofty::config::{ParseOptions, ParsingMode};
 use lofty::error::FileParseError;
@@ -15,6 +16,13 @@ use unicode_normalization::UnicodeNormalization;
 
 use super::text::{self, Text};
 use super::{Credit, Format, Gain, Genre, MusicBrainz, Place, Problem, SongFile, Track};
+
+/// In characters. Much longer texts can't be read from the database, and take long to draw.
+const MAX_LENGTH: usize = 1000;
+/// Of one field.
+const MAX_VALUES: usize = 50;
+/// More than this comes from a damaged file.
+const MAX_DURATION: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 const LYRICS: [ItemKey; 2] = [ItemKey::Lyrics, ItemKey::UnsyncLyrics];
 
@@ -147,7 +155,8 @@ pub(super) fn read(
     }
     // Most albums have one disc, so nobody misses its number.
     let disc = fields.number("disc number", ItemKey::DiscNumber, place.disc);
-    let genres = Genre::split(&fields.texts("genre", ItemKey::Genre));
+    let mut genres = Genre::split(&fields.texts("genre", ItemKey::Genre));
+    genres.truncate(MAX_VALUES);
     if genres.is_empty() {
         fields.missing("genre");
     }
@@ -174,10 +183,19 @@ pub(super) fn read(
         fields.missing("MusicBrainz album artist ID");
     }
 
+    let mut duration = parsed.properties().duration();
+    if duration > MAX_DURATION {
+        fields.problems.push(Problem::InvalidValue {
+            field: "duration",
+            value: format!("{} s", duration.as_secs()),
+        });
+        duration = Duration::ZERO;
+    }
+
     Ok(Track {
         file: song.clone(),
         format,
-        duration: parsed.properties().duration(),
+        duration,
         title,
         artist,
         album_artist,
@@ -211,8 +229,15 @@ impl Fields<'_> {
     /// All values that are not blank, with damaged text repaired where that is safe.
     fn texts(&mut self, field: &'static str, key: ItemKey) -> Vec<String> {
         let mut values = Vec::new();
-        for value in self.tag.get_strings(key) {
-            let mut value = value.to_owned();
+        let mut is_too_long = false;
+        for (index, value) in self.tag.get_strings(key).enumerate() {
+            if index == MAX_VALUES {
+                is_too_long = true;
+                break;
+            }
+            let start = text::cut(value, MAX_LENGTH);
+            is_too_long |= start.len() < value.len();
+            let mut value = start.to_owned();
             match text::check(&value) {
                 Text::Fine => {}
                 Text::Repaired {
@@ -237,6 +262,9 @@ impl Fields<'_> {
             if !value.is_empty() {
                 values.push(value.to_owned());
             }
+        }
+        if is_too_long {
+            self.problems.push(Problem::TooLong(field));
         }
         values
     }
@@ -304,6 +332,7 @@ impl Fields<'_> {
             for id in value
                 .split(['/', ';', ',', ' '])
                 .filter(|id| !id.is_empty())
+                .take(MAX_VALUES)
             {
                 if id.len() == 36 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
                     ids.push(id.to_ascii_lowercase());

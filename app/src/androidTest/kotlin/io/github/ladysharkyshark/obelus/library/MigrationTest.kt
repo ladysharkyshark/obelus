@@ -10,6 +10,7 @@ import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -294,6 +295,63 @@ class MigrationTest {
             assertEquals(listOf(Favorite("key", 7)), database.listening().allFavorites())
             dao.create("New", emptyList(), now = 10)
             assertEquals("New", dao.allPlaylists().first().name)
+        } finally {
+            database.close()
+        }
+    }
+
+    /** The scanner of older versions stored texts of any length, but Android can't read them. */
+    @Test
+    fun version7ForgetsOverlongAlbumsButNoHistory() = runBlocking {
+        helper.createDatabase(6).use {
+            // Which text of which album is too long.
+            for ((folder, title, name) in
+                listOf(
+                    Triple("/good", "'Album'", "'†††'"),
+                    Triple("/title", "HEX(ZEROBLOB(1500000))", "'†††'"),
+                    Triple("/name", "'Album'", "HEX(ZEROBLOB(1500000))"),
+                )) {
+                it.execSQL(
+                    """
+                    INSERT INTO Album (folder, fingerprint, title, artist, artistKey, artistSort,
+                        date, songCount, durationMs, addedAt)
+                    VALUES ('$folder', 5, $title, '†††', 'crosses', 'Crosses', '2014', 1, 4000, 6)
+                    """
+                )
+                it.execSQL(
+                    """
+                    INSERT INTO Song (path, albumFolder, size, modified, format, key, title, artist,
+                        album, albumArtist, disc, track, durationMs, hasLyrics)
+                    VALUES ('$folder/1', '$folder', 1, 2, 'OPUS', '$folder', 'Title', '†††', $title,
+                        '†††', 1, 1, 4000, 0)
+                    """
+                )
+                it.execSQL("INSERT INTO SongArtist VALUES ('$folder/1', 'crosses', $name)")
+                it.execSQL("INSERT INTO Favorite (songKey, addedAt) VALUES ('$folder', 7)")
+                it.execSQL(
+                    """
+                    INSERT INTO Play
+                    (songKey, startedAt, listenedMs, durationMs, title, artist, album, albumArtist)
+                    VALUES ('$folder', 1, 2000, 4000, 'Title', '†††', 'Album', '†††')
+                    """
+                )
+            }
+        }
+        helper.runMigrationsAndValidate(7, emptyList()).use { connection ->
+            connection.prepare("PRAGMA foreign_key_check").use { assertFalse(it.step()) }
+        }
+
+        val database =
+            Room.databaseBuilder<LibraryDatabase>(instrumentation.targetContext, file.path)
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        try {
+            val library = database.library()
+            assertEquals(listOf("/good"), library.albums().first().map { it.folder })
+            assertEquals(listOf("/good/1"), library.allSongs().map { it.path })
+            assertEquals(listOf("†††"), library.songArtists().first().map { it.name })
+            assertEquals(3, database.listening().allPlays().size)
+            assertEquals(3, database.listening().allFavorites().size)
         } finally {
             database.close()
         }

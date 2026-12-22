@@ -16,6 +16,7 @@ mod text;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 use std::{fmt, io};
@@ -26,6 +27,7 @@ use layout::Place;
 pub use names::{Genre, Person};
 pub use stored::{StoredField, StoredTag, stored_tags};
 pub use tags::{embedded_lyrics, embedded_picture};
+pub(crate) use text::cut;
 pub use text::read as read_text;
 
 /// Part of every fingerprint. Raise it when songs should be read again, because this code now
@@ -154,6 +156,8 @@ pub enum Problem {
         field: &'static str,
         value: String,
     },
+    /// Longer than any real tag, or with more values. Only the beginning is used.
+    TooLong(&'static str),
     /// Tracks in one album folder disagree about the album.
     InconsistentAlbum {
         field: &'static str,
@@ -186,14 +190,15 @@ impl Problem {
             Self::SuspiciousText { .. } => (5, "Text that looks wrong, left as it is"),
             Self::RepairedText { .. } => (6, "Text in the wrong encoding, repaired by Obelus"),
             Self::InvalidValue { .. } => (7, "Values that make no sense, ignored"),
-            Self::InconsistentAlbum { .. } => (8, "Albums whose tracks disagree"),
-            Self::DuplicateTrack { .. } => (9, "Several tracks with the same number"),
+            Self::TooLong(_) => (8, "Tags that are far too long, shortened by Obelus"),
+            Self::InconsistentAlbum { .. } => (9, "Albums whose tracks disagree"),
+            Self::DuplicateTrack { .. } => (10, "Several tracks with the same number"),
             Self::PathMismatch { field, .. } => {
-                return (10, format!("Path has a different {field}, tags win").into());
+                return (11, format!("Path has a different {field}, tags win").into());
             }
-            Self::WrongExtension(_) => (11, "Misleading file extension"),
-            Self::MissingTag(field) => return (12, format!("No {field} in the tags").into()),
-            Self::NoArtwork => (13, "No artwork"),
+            Self::WrongExtension(_) => (12, "Misleading file extension"),
+            Self::MissingTag(field) => return (13, format!("No {field} in the tags").into()),
+            Self::NoArtwork => (14, "No artwork"),
         };
         (rank, heading.into())
     }
@@ -231,6 +236,7 @@ impl fmt::Display for Problem {
                 write!(f, "{field}: {text:?} read as {repaired:?} ({encoding})")
             }
             Self::InvalidValue { field, value } => write!(f, "{field}: {value:?}"),
+            Self::TooLong(field) => write!(f, "{field}"),
             Self::InconsistentAlbum { field, values } => write!(f, "{field}: {values:?}"),
             Self::DuplicateTrack { disc, track } => write!(f, "disc {disc}, track {track}"),
             Self::PathMismatch { tag, path, .. } => write!(f, "tag {tag:?}, path {path:?}"),
@@ -339,10 +345,17 @@ pub fn read_album(folder: &AlbumFolder) -> (Vec<Track>, Vec<Issue>) {
     for song in &folder.songs {
         let mut problems = Vec::new();
         match song.path.strip_prefix(root).ok().and_then(layout::parse) {
-            Some(place) => match tags::read(song, &place, &mut problems) {
-                Ok(track) => tracks.push(track),
-                Err(problem) => problems.push(problem),
-            },
+            Some(place) => {
+                // One song that a library can't cope with must not keep the others from being read.
+                let read = AssertUnwindSafe(|| tags::read(song, &place, &mut problems));
+                match catch_unwind(read) {
+                    Ok(Ok(track)) => tracks.push(track),
+                    Ok(Err(problem)) => problems.push(problem),
+                    Err(_) => {
+                        problems.push(Problem::Unreadable("Obelus can't cope with it".into()))
+                    }
+                }
+            }
             None => problems.push(Problem::OutsideAlbum),
         }
         issues.extend(problems.into_iter().map(|problem| Issue {
