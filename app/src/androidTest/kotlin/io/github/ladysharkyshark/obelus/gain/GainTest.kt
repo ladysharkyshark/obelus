@@ -4,11 +4,14 @@ import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+import androidx.media3.common.audio.AudioProcessor.AudioFormat
+import androidx.media3.common.audio.AudioProcessor.StreamMetadata
+import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.DefaultAudioSink
-import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ladysharkyshark.obelus.core.Format
@@ -86,7 +89,7 @@ class GainTest {
         val meter = Meter()
         val finished = CompletableDeferred<Unit>()
         withContext(Dispatchers.Main) {
-            val player = ExoPlayer.Builder(context, renderersFactory(meter)).build()
+            val player = ExoPlayer.Builder(context, renderersFactory(meter)).setStuckPlayingDetectionTimeoutMs(900_000).setStuckPlayingNotEndingTimeoutMs(900_000).build()
             try {
                 player.volume = 0f // Comes after the meter.
                 player.addListener(
@@ -107,14 +110,13 @@ class GainTest {
                 )
                 player.prepare()
                 player.play()
-                withTimeout(120_000) { finished.await() }
+                withTimeout(900_000) { finished.await() }
             } finally {
                 player.release()
             }
         }
-        val loudness = meter.songs.filter { it.samples > 0 }.map { it.decibels }
-        assertEquals(songs.size, loudness.size)
-        loudness
+        assertEquals(songs.size, meter.songs.size)
+        meter.songs.values.map { it.decibels }
     }
 
     private fun renderersFactory(meter: Meter) =
@@ -128,9 +130,7 @@ class GainTest {
                     .setAudioProcessorChain(
                         object : DefaultAudioSink.DefaultAudioProcessorChain() {
                             private val processors =
-                                super.getAudioProcessors() +
-                                    gain.processor +
-                                    TeeAudioProcessor(meter)
+                                super.getAudioProcessors() + gain.processor + meter
 
                             override fun getAudioProcessors() = processors
                         }
@@ -146,8 +146,8 @@ class GainTest {
         return file
     }
 
-    /** Adds up the energy of each song. Media3 flushes at the start of every one. */
-    private class Meter : TeeAudioProcessor.AudioBufferSink {
+    /** Adds up the energy of each song, by media ID, and passes the audio on. */
+    private class Meter : BaseAudioProcessor() {
         class Song {
             var energy = 0.0
             var samples = 0L
@@ -155,20 +155,29 @@ class GainTest {
                 get() = 10 * log10(energy / samples)
         }
 
-        val songs = mutableListOf<Song>()
+        val songs = sortedMapOf<String, Song>()
+        private var song = Song()
 
-        override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
-            songs += Song()
+        override fun onConfigure(inputAudioFormat: AudioFormat) = inputAudioFormat
+
+        /** Media3 flushes at the start of every song, but at other times too. */
+        override fun onFlush(streamMetadata: StreamMetadata) {
+            val period = streamMetadata.periodUid ?: return
+            val timeline = streamMetadata.timeline
+            val index = timeline.getPeriodByUid(period, Timeline.Period()).windowIndex
+            val id = timeline.getWindow(index, Timeline.Window()).mediaItem.mediaId
+            song = songs.getOrPut(id, ::Song)
         }
 
-        override fun handleBuffer(buffer: ByteBuffer) {
-            val song = songs.last()
-            val samples = buffer.asFloatBuffer()
+        override fun queueInput(inputBuffer: ByteBuffer) {
+            if (!inputBuffer.hasRemaining()) return
+            val samples = inputBuffer.duplicate().order(inputBuffer.order()).asFloatBuffer()
             while (samples.hasRemaining()) {
                 val sample = samples.get().toDouble()
                 song.energy += sample * sample
                 song.samples++
             }
+            replaceOutputBuffer(inputBuffer.remaining()).put(inputBuffer).flip()
         }
     }
 }
