@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,11 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.ObelusApp
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.SearchTap
 import io.github.ladysharkyshark.obelus.library.Album
 import io.github.ladysharkyshark.obelus.library.SearchIndex
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.library.nameOrder
 import io.github.ladysharkyshark.obelus.obelus
+import io.github.ladysharkyshark.obelus.playback.addToQueue
 import io.github.ladysharkyshark.obelus.playback.play
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
@@ -186,11 +189,21 @@ private fun Results(query: String, found: Found, player: Player?, open: (Screen)
                 subtitle = "${song.artist} \u00b7 ${song.album}",
                 trailing = trackLength(song.durationMs),
                 player = player,
-                // What follows is the rest of its album, not the other results.
                 onClick = {
                     scope.launch {
-                        val songs = app.database.library().songsOfAlbum(song.albumFolder).first()
-                        player?.play(songs, songs.indexOfFirst { it.path == song.path })
+                        when (app.settings.searchTap.first()) {
+                            SearchTap.PlaySong -> player?.play(listOf(song))
+                            SearchTap.PlayAlbum -> {
+                                val songs =
+                                    app.database.library().songsOfAlbum(song.albumFolder).first()
+                                player?.play(songs, songs.indexOfFirst { it.path == song.path })
+                            }
+                            SearchTap.AddToQueue -> {
+                                player?.addToQueue(listOf(song))
+                                Toast.makeText(app, R.string.added_to_queue, Toast.LENGTH_SHORT)
+                                    .show()
+                            }
+                        }
                     }
                 },
                 open = open,

@@ -3,6 +3,7 @@ package io.github.ladysharkyshark.obelus.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -45,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -63,6 +66,7 @@ import androidx.media3.ui.compose.state.rememberPreviousButtonState
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickCount
 import androidx.media3.ui.compose.state.rememberRepeatButtonState
 import androidx.media3.ui.compose.state.rememberShuffleButtonState
+import io.github.ladysharkyshark.obelus.CoverTap
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
@@ -153,6 +157,19 @@ private fun NowPlaying(
     val app = LocalContext.current.obelus
     val wantsLyrics by app.settings.showLyrics.collectAsStateWithLifecycle(false)
     val showLyrics = wantsLyrics && song?.hasLyrics == true
+    val coverTap by app.settings.coverTap.collectAsStateWithLifecycle(CoverTap.Nothing)
+    // The small cover beside the title leads back.
+    val coverModifier =
+        when (coverTap) {
+            CoverTap.Nothing -> Modifier
+            CoverTap.Lyrics ->
+                Modifier.clickable(
+                    enabled = song?.hasLyrics == true,
+                    onClickLabel = stringResource(R.string.lyrics),
+                ) {
+                    app.scope.launch { app.settings.setShowLyrics(!showLyrics) }
+                }
+        }
 
     Column(
         verticalArrangement = Arrangement.SpaceEvenly,
@@ -162,11 +179,22 @@ private fun NowPlaying(
             if (lyrics && song != null) {
                 LyricsCard(song, player)
             } else {
-                Cover(artwork, Modifier.fillMaxSize(), corner = 28.dp)
+                Cover(
+                    artwork,
+                    Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).then(coverModifier),
+                    corner = 28.dp,
+                )
             }
         }
         Column(Modifier.padding(horizontal = 8.dp)) {
-            TitleRow(song, artwork, showCover = showLyrics, player)
+            TitleRow(song, player) {
+                if (showLyrics) {
+                    Cover(
+                        artwork,
+                        Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).then(coverModifier),
+                    )
+                }
+            }
             ErrorText(player, color = MaterialTheme.colorScheme.error)
         }
         SeekBar(player, Modifier.padding(horizontal = 8.dp))
@@ -195,13 +223,13 @@ private fun NowPlaying(
 }
 
 @Composable
-private fun TitleRow(song: Song?, artwork: String?, showCover: Boolean, player: Player?) {
+private fun TitleRow(song: Song?, player: Player?, cover: @Composable () -> Unit) {
     val metadata = rememberCurrentMediaItemState(player).mediaMetadata
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showCover) Cover(artwork, Modifier.size(52.dp))
+        cover()
         Column(Modifier.weight(1f)) {
             Text(
                 metadata.title?.toString().orEmpty(),

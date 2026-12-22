@@ -1,20 +1,14 @@
 package io.github.ladysharkyshark.obelus.gain
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -25,7 +19,7 @@ import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.core.GainMode
 import io.github.ladysharkyshark.obelus.core.GainSettings
 import io.github.ladysharkyshark.obelus.obelus
-import io.github.ladysharkyshark.obelus.ui.SettingsRow
+import io.github.ladysharkyshark.obelus.ui.Choice
 import io.github.ladysharkyshark.obelus.ui.SettingsSection
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -43,7 +37,12 @@ fun GainSection() {
     val settings = loaded ?: return
 
     SettingsSection(stringResource(R.string.gain_title)) {
-        Choice(R.string.gain_mode, settings.mode, GainMode.entries, GainMode::label) {
+        Choice(
+            stringResource(R.string.gain_mode),
+            settings.mode,
+            GainMode.entries,
+            { stringResource(it.label) },
+        ) {
             scope.launch {
                 preferences.setMode(it)
                 LoudnessWorker.schedule(context)
@@ -52,44 +51,26 @@ fun GainSection() {
         if (settings.mode != GainMode.OFF) {
             Preamp(settings) { scope.launch { preferences.setPreamp(it) } }
             Choice(
-                R.string.gain_clipping,
+                stringResource(R.string.gain_clipping),
                 settings.preservePeaks,
                 listOf(false, true),
-                { if (it) R.string.gain_clipping_lower else R.string.gain_clipping_limit },
+                {
+                    stringResource(
+                        if (it) R.string.gain_clipping_lower else R.string.gain_clipping_limit
+                    )
+                },
             ) {
                 scope.launch { preferences.setPreservePeaks(it) }
             }
-            Choice(R.string.gain_measure, measure, Measure.entries, Measure::label) {
+            Choice(
+                stringResource(R.string.gain_measure),
+                measure,
+                Measure.entries,
+                { stringResource(it.label) },
+            ) {
                 scope.launch {
                     preferences.setMeasure(it)
                     LoudnessWorker.schedule(context)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun <T> Choice(
-    @StringRes title: Int,
-    current: T,
-    options: List<T>,
-    label: (T) -> Int,
-    onChoose: (T) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth()) {
-        SettingsRow(stringResource(title), stringResource(label(current))) { open = true }
-        Box(Modifier.align(Alignment.BottomEnd)) {
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                for (option in options) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(label(option))) },
-                        onClick = {
-                            open = false
-                            onChoose(option)
-                        },
-                    )
                 }
             }
         }

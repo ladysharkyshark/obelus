@@ -51,7 +51,6 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
-import io.github.ladysharkyshark.obelus.library.Favorite
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.addToQueue
@@ -343,11 +342,6 @@ fun rememberIsFavorite(songKey: String) =
     LocalContext.current.obelus.database.listening().let { dao ->
         remember(songKey) { dao.isFavorite(songKey) }.collectAsStateWithLifecycle(false)
     }
-
-suspend fun io.github.ladysharkyshark.obelus.ObelusApp.setFavorite(song: Song, value: Boolean) {
-    if (value) database.listening().addFavorite(Favorite(song.key, System.currentTimeMillis()))
-    else database.listening().removeFavorite(song.key)
-}
 
 /** "4:38" */
 fun trackLength(milliseconds: Long): String = DateUtils.formatElapsedTime(milliseconds / 1000).let {

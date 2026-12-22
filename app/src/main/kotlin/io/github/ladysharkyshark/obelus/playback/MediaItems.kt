@@ -44,8 +44,10 @@ fun Player.play(songs: List<Song>, index: Int = 0) {
 /** Replaces the queue and plays it in random order. */
 fun Player.shuffle(songs: List<Song>) {
     if (songs.isEmpty()) return
-    play(songs, songs.indices.random())
+    // While there is no queue, so that it applies to all songs whatever the setting says.
+    clearMediaItems()
     shuffleModeEnabled = true
+    play(songs, songs.indices.random())
 }
 
 fun Player.playNext(songs: List<Song>) {
@@ -56,4 +58,17 @@ fun Player.playNext(songs: List<Song>) {
 fun Player.addToQueue(songs: List<Song>) {
     addMediaItems(songs.map { it.toMediaItem() })
     if (playbackState == Player.STATE_IDLE) prepare()
+}
+
+/** Changes the songs after the current one from [before] to [after], touching only what differs. */
+fun Player.replaceUpcoming(before: List<MediaItem>, after: List<MediaItem>) {
+    val shorter = minOf(before.size, after.size)
+    var start = 0
+    while (start < shorter && before[start] == after[start]) start++
+    var same = 0
+    while (same < shorter - start && before[before.lastIndex - same] == after[after.lastIndex - same]) {
+        same++
+    }
+    val offset = currentMediaItemIndex + 1
+    replaceMediaItems(offset + start, offset + before.size - same, after.subList(start, after.size - same))
 }

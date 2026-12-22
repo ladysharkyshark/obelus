@@ -3,6 +3,7 @@ package io.github.ladysharkyshark.obelus.library
 import androidx.room3.Dao
 import androidx.room3.Embedded
 import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
@@ -158,7 +159,8 @@ interface ListeningDao {
     @Query("SELECT EXISTS (SELECT * FROM Favorite WHERE songKey = :songKey)")
     fun isFavorite(songKey: String): Flow<Boolean>
 
-    @Upsert suspend fun addFavorite(favorite: Favorite)
+    /** Keeps the date of songs that already are favorites. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun addFavorite(favorite: Favorite)
 
     @Query("DELETE FROM Favorite WHERE songKey = :songKey")
     suspend fun removeFavorite(songKey: String)
