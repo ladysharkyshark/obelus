@@ -280,6 +280,9 @@
     <string name="visualizer_scope">Scope</string>
     <string name="visualizer_ink">Ink</string>
     <string name="visualizer_halftone">Halftone</string>
+    <string name="change_visualizer">Change visualizer</string>
+    <string name="visualizer_frame_rate">Frame rate</string>
+    <string name="visualizer_frame_rate_value">%1$d per second</string>
     <string name="visualizer_delay">Delay</string>
     <string name="visualizer_delay_note">If it moves before you hear the sound, move this to the right.</string>
     <string name="visualizer_delay_ms">%1$d ms</string>
