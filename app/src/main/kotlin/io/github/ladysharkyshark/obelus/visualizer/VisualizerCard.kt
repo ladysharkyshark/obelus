@@ -13,6 +13,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -87,17 +88,24 @@ fun VisualizerCard(
         }
     }
 
-    val color = MaterialTheme.colorScheme.primary
     val shader by
-        produceState<VisualizerShader?>(null, visualizer, artwork) {
+        produceState<VisualizerShader?>(null, visualizer) {
+            value = withContext(Dispatchers.Default) { VisualizerShader(context, visualizer) }
+        }
+    val themeColor by rememberUpdatedState(MaterialTheme.colorScheme.primary)
+    val look by
+        produceState<CoverLook?>(null, artwork) {
             val cover = artwork?.let { context.loadCover(it) }
-            value =
-                withContext(Dispatchers.Default) {
-                    VisualizerShader(context, visualizer).apply {
-                        val image = cover ?: plainCover(color)
-                        setCover(image, colorsOf(image, fallback = color))
+            if (cover != null) {
+                value =
+                    withContext(Dispatchers.Default) {
+                        CoverLook(cover, colorsOf(cover, fallback = themeColor))
                     }
-                }
+            } else {
+                // The color of the theme fades from one song to the next.
+                snapshotFlow { themeColor }
+                    .collect { value = CoverLook(plainCover(it), coverColors(listOf(it))) }
+            }
         }
     val brush = remember(shader) { shader?.let { ShaderBrush(it.shader) } }
 
@@ -109,15 +117,18 @@ fun VisualizerCard(
             .preferredFrameRate(FRAMES_PER_SECOND.toFloat())
             .drawnAt(visualizer.resolution)
     ) {
-        shader?.setFrame(frame)
-        shader?.setSize(size)
+        val currentLook = look ?: return@Canvas
+        val currentShader = shader ?: return@Canvas
+        currentShader.setLook(currentLook)
+        currentShader.setFrame(frame)
+        currentShader.setSize(size)
         brush?.let { drawRect(it) }
     }
 }
 
-/** Soft pictures look the same with a quarter of the pixels, which saves power. */
+/** Ink takes the most work per pixel, and is soft enough to look the same with half of them. */
 private val Visualizer.resolution: Float
-    get() = if (this == Visualizer.Ink) 0.5f else 1f
+    get() = if (this == Visualizer.Ink) 0.75f else 1f
 
 /** Draws with fewer pixels, and stretches the result. */
 private fun Modifier.drawnAt(resolution: Float): Modifier =
@@ -155,4 +166,4 @@ private fun Bitmap.square(): Bitmap {
 }
 
 private fun plainCover(color: Color): Bitmap =
-    createBitmap(COVER_SIZE, COVER_SIZE).apply { eraseColor(color.toArgb()) }
+    createBitmap(8, 8).apply { eraseColor(color.toArgb()) }

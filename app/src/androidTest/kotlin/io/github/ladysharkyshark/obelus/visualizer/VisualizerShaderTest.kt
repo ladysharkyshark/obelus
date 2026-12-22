@@ -21,7 +21,7 @@ class VisualizerShaderTest {
         val cover = createBitmap(256, 256, Bitmap.Config.ARGB_8888)
         for (visualizer in Visualizer.entries) {
             VisualizerShader(context, visualizer).apply {
-                setCover(cover, coverColors(listOf(Color.Red)))
+                setLook(CoverLook(cover, coverColors(listOf(Color.Red))))
                 setFrame(stillFrame)
                 setSize(Size(100f, 100f))
             }

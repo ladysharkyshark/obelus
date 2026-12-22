@@ -18,11 +18,20 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.ShortBuffer
 
+/** What a visualizer takes from the album. */
+class CoverLook(val cover: Bitmap, val colors: CoverColors)
+
 /** A visualizer that runs on the GPU. The names below are explained in assets/visualizers. */
 class VisualizerShader(context: Context, visualizer: Visualizer) {
     val shader = RuntimeShader(context.shaderSource("common") + context.shaderSource(visualizer.file))
 
-    fun setCover(cover: Bitmap, colors: CoverColors) {
+    private var look: CoverLook? = null
+
+    fun setLook(look: CoverLook) {
+        if (look === this.look) return
+        this.look = look
+        val cover = look.cover
+        val colors = look.colors
         // Halving a picture again and again blurs it without skipping any pixels.
         val sizes = generateSequence(cover) { it.scale(it.width / 2, it.height / 2) }
         setImage("coverImage", "coverSize", cover)
