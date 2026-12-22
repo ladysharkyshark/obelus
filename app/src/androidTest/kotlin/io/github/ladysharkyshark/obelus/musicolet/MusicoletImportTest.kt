@@ -179,10 +179,11 @@ class MusicoletImportTest {
                 ImportedMonth(2025, 12, plays = 5, listenedMs = 5 * minute),
                 ImportedMonth(2026, 12, plays = 3, listenedMs = 2 * minute + 60_500),
             ),
-            database.imports().months(0).first(),
+            database.imports().months(0, Int.MAX_VALUE).first(),
         )
-        assertEquals(1, database.imports().months(202612).first().size)
-        assertEquals(1, database.imports().months(202600).first().size)
+        assertEquals(1, database.imports().months(202612, 202613).first().size)
+        assertEquals(1, database.imports().months(202600, 202700).first().size)
+        assertEquals(2, database.imports().months(202500, 202600).first().size)
     }
 
     @Test
@@ -192,12 +193,21 @@ class MusicoletImportTest {
         dao.startPlay(Play(0, crosses.key, lastPlayed + 5, 40_000, 60_000, "", "", "", ""))
         val played = dao.mostPlayed(listOf(crosses.albumFolder), 5, 30_000, 50).first()
         assertEquals(listOf(crosses to 10, untagged to 1), played.map { it.song to it.plays })
+        val heard = dao.heard(0, Long.MAX_VALUE, 0, Int.MAX_VALUE, 30_000, 50).first()
         assertEquals(
-            9 * 60_000L + 60_000 + 40_000,
-            dao.timePerAlbum(0, 0).first().single().listenedMs,
+            // The time of what is in the library, whose length is more exact, and of what is gone.
+            mapOf(
+                "†" to (9 * 60_000L + 40_000 to 10),
+                "Second" to (60_000L to 1),
+                "Gone" to (2 * 60_500L to 2),
+            ),
+            heard.associate { it.title to (it.listenedMs to it.plays) },
         )
-        assertEquals(40_000, dao.timePerAlbum(0, Int.MAX_VALUE).first().single().listenedMs)
-        assertEquals(100_000, dao.topGenres(0, 202612, 5).first().single().listenedMs)
+        assertEquals(listOf("Gone"), heard.filter { it.song == null }.map { it.title })
+        assertEquals(
+            100_000,
+            dao.topGenres(0, Long.MAX_VALUE, 202612, 202613, 5).first().single().listenedMs,
+        )
         // Its own play isn't an imported one.
         assertEquals(1, dao.playCount(0, 30_000, 50).first())
     }
@@ -225,7 +235,7 @@ class MusicoletImportTest {
     fun importingAgainChangesNothing() = runBlocking {
         suspend fun everything() =
             listOf(
-                database.imports().months(0).first(),
+                database.imports().months(0, Int.MAX_VALUE).first(),
                 database.imports().total().first(),
                 database.listening().favorites().first(),
                 database.playlists().recentFirst().first(),
