@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.ImportedTotal
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletSong
@@ -27,7 +26,6 @@ import org.junit.runner.RunWith
 /** Importing from the settings, with a look at the backup before anything changes. */
 @RunWith(AndroidJUnit4::class)
 class MusicoletScreenTest : AppTest() {
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val file = File(app.cacheDir, "musicolet-test.zip")
     private val playlist = "Generated playlist"
 
