@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.playback
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -38,7 +39,10 @@ val TOGGLE_FAVORITE = SessionCommand("toggle_favorite", Bundle.EMPTY)
 /** How many songs play in random order when there is no queue: over a day, but quick to handle. */
 const val RANDOM_SONGS = 500
 
-/** What Media3 can't answer by itself: what to play after a restart, and what favorites are. */
+/**
+ * What Media3 can't answer by itself: who may control the player, what it may play, what to play
+ * after a restart, and what favorites are.
+ */
 @OptIn(UnstableApi::class)
 class SessionCallback(
     private val app: ObelusApp,
@@ -48,17 +52,39 @@ class SessionCallback(
     private val artwork: BitmapLoader,
     private val scope: CoroutineScope,
 ) : MediaLibrarySession.Callback {
+    /**
+     * Only Android itself, Obelus and apps that the user gave access to notifications: the media
+     * controls, the tile, headphones, Bluetooth and watches. Other apps can't even read the queue,
+     * which names the files.
+     */
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
-    ): MediaSession.ConnectionResult =
-        MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+    ): MediaSession.ConnectionResult {
+        if (!controller.isTrusted) return MediaSession.ConnectionResult.reject()
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
             .setAvailableSessionCommands(
                 MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                     .add(TOGGLE_FAVORITE)
                     .build()
             )
             .build()
+    }
+
+    /**
+     * Plays only files. The player could also stream from the internet, which would ignore the
+     * setting that keeps Obelus offline.
+     */
+    override fun onAddMediaItems(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        mediaItems: List<MediaItem>,
+    ): ListenableFuture<List<MediaItem>> =
+        if (mediaItems.all { it.localConfiguration?.uri?.scheme == ContentResolver.SCHEME_FILE }) {
+            Futures.immediateFuture(mediaItems)
+        } else {
+            Futures.immediateFailedFuture(UnsupportedOperationException("Only files can be played"))
+        }
 
     /** The app itself shows how long the song is, which the player only knows once it is prepared. */
     override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
