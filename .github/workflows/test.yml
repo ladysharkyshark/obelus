@@ -18,11 +18,18 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        old: ['', 'b025efb']
     env:
       # These machines have no graphics card.
       OBELUS_GPU: swiftshader
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - if: matrix.old != ''
+        run: git checkout ${{ matrix.old }} -- app/src/main/kotlin/io/github/ladysharkyshark/obelus/ui/QueuePage.kt app/src/main/kotlin/io/github/ladysharkyshark/obelus/ui/PlayerScreen.kt
       # Also makes KVM usable for the emulator.
       - uses: cachix/install-nix-action@v32
       - uses: actions/cache@v6
@@ -38,10 +45,10 @@ jobs:
             build-
       - run: nix develop .#emulator --command true
       - run: ./test.sh
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-reports
+          name: test-reports${{ matrix.old }}
           path: |
             app/build/reports/
             app/build/outputs/androidTest-results/
