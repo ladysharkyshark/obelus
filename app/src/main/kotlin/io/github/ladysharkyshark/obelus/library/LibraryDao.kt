@@ -174,7 +174,7 @@ data class DayTotal(val day: String, val listenedMs: Long)
 data class History(val plays: List<Play>, val favorites: List<Favorite>)
 
 /** How much was new in what was merged. */
-data class Merged(val plays: Int, val favorites: Int)
+data class Merged(val plays: Int, val favorites: Int, val playlists: Int = 0)
 
 /** The condition of a [io.github.ladysharkyshark.obelus.PlayRule], for its two values. */
 private const val COUNTS =
