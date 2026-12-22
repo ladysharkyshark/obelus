@@ -84,7 +84,7 @@ interface LibraryDao {
                 (SELECT GROUP_CONCAT(name, ' ') FROM SongArtist WHERE songPath = Song.path), ''
             ) AS people
         FROM Song JOIN Album ON Album.folder = Song.albumFolder
-        ORDER BY Song.title COLLATE NOCASE, Song.path
+        ORDER BY Song.path
         """
     )
     fun searchable(): Flow<List<SearchableSong>>

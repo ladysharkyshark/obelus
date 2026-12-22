@@ -62,7 +62,7 @@ private fun GenreCard(genre: Genre, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -100,7 +100,8 @@ fun GenreScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () -
                 // Plays only the songs of this genre, which can be fewer than are on the albums.
                 CollectionHeader(genre.name, genre.albums) { shuffled ->
                     scope.launch {
-                        val songs = app.database.library().songsOfGenre(key)
+                        val found = app.database.library().songsOfGenre(key).groupBy { it.albumFolder }
+                        val songs = genre.albums.flatMap { found[it.folder].orEmpty() }
                         if (shuffled) player?.shuffle(songs) else player?.play(songs)
                     }
                 }

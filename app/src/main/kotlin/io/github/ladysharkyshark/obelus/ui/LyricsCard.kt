@@ -25,16 +25,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
-import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.core.Line
 import io.github.ladysharkyshark.obelus.core.Lyrics
 import io.github.ladysharkyshark.obelus.core.readLyrics
 import io.github.ladysharkyshark.obelus.library.Song
+import io.github.ladysharkyshark.obelus.obelus
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -51,10 +55,12 @@ fun LyricsCard(song: Song, player: Player?) {
                     withContext(Dispatchers.IO) { readLyrics(song.path, song.lyricsFile) }
                 )
         }
+    val keepScreenOn by
+        LocalContext.current.obelus.settings.lyricsKeepScreenOn.collectAsStateWithLifecycle(false)
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = RoundedCornerShape(28.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier),
     ) {
         val result = lyrics ?: return@Surface
         val found = result.getOrNull()

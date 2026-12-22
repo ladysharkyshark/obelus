@@ -13,6 +13,65 @@ pub struct Person {
     pub name: String,
 }
 
+impl Credit {
+    /// Tidies up the values of the tags. The same name can be there twice, for example because
+    /// both "ALBUMARTIST" and "ALBUM ARTIST" are filled in, or as one text: "A; A".
+    pub(super) fn new(
+        names: Vec<String>,
+        sort_names: Vec<String>,
+        artists: Vec<String>,
+        musicbrainz_ids: Vec<String>,
+    ) -> Self {
+        let mut seen = HashSet::new();
+        let ids: Vec<_> = musicbrainz_ids
+            .into_iter()
+            .filter(|id| seen.insert(id.clone()))
+            .collect();
+        let mut artists = without_repeats(artists);
+        let names = without_repeats(names);
+        // Semicolons can be part of a name. Only as many IDs as parts prove that they are not.
+        if artists.is_empty()
+            && let [name] = &names[..]
+        {
+            let parts = without_repeats(split_list(name));
+            if parts.len() > 1 && parts.len() == ids.len() {
+                artists = parts;
+            }
+        }
+        Self {
+            names,
+            sort_names: without_repeats(sort_names),
+            artists,
+            musicbrainz_ids: ids,
+        }
+    }
+}
+
+/// Keeps the first of each name, also within a value.
+fn without_repeats(names: Vec<String>) -> Vec<String> {
+    let mut seen = HashSet::new();
+    names
+        .into_iter()
+        .map(|name| {
+            let parts = split_list(&name);
+            let repeats = parts.len() > 1
+                && parts
+                    .iter()
+                    .all(|part| name_key(part) == name_key(&parts[0]));
+            if repeats { parts[0].clone() } else { name }
+        })
+        .filter(|name| seen.insert(name_key(name)))
+        .collect()
+}
+
+fn split_list(names: &str) -> Vec<String> {
+    let parts = names.split(';').map(str::trim);
+    parts
+        .filter(|part| !part.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
 #[uniffi::export]
 impl Credit {
     pub fn display_name(&self) -> String {
@@ -117,6 +176,50 @@ mod tests {
         assert_eq!(crosses.key(), credit(&["Crosses"], &[], &["id-1"]).key());
         assert_ne!(crosses.key(), credit(&["†††"], &[], &["id-2"]).key());
         assert_eq!(crosses.people()[0].key, crosses.key());
+    }
+
+    #[test]
+    fn drops_repeated_names() {
+        let new = |names: &[&str], artists: &[&str], ids: &[&str]| {
+            let raw = credit(names, artists, ids);
+            Credit::new(
+                raw.names.clone(),
+                raw.names,
+                raw.artists,
+                raw.musicbrainz_ids,
+            )
+        };
+        let once = new(&["A Band"], &[], &["1"]);
+        for names in [
+            &["A Band", "A Band"][..],
+            &["A Band; A Band"],
+            &["A Band", "a band;A Band"],
+        ] {
+            assert_eq!(new(names, &[], &["1"]), once);
+            assert_eq!(new(names, &[], &["1", "1"]), once);
+            assert_eq!(new(names, &[], &[]).key(), new(&["A Band"], &[], &[]).key());
+        }
+    }
+
+    #[test]
+    fn splits_names_only_with_as_many_ids() {
+        let people = |name: &str, ids: &[&str]| -> Vec<_> {
+            let ids = ids.iter().map(|id| (*id).to_owned()).collect();
+            let credit = Credit::new(vec![name.to_owned()], vec![], vec![], ids);
+            assert_eq!(credit.display_name(), name);
+            let people = credit.people().into_iter();
+            people.map(|person| (person.key, person.name)).collect()
+        };
+        let pair = |key: &str, name: &str| (key.to_owned(), name.to_owned());
+        assert_eq!(
+            people("A; B", &["1", "2"]),
+            [pair("1", "A"), pair("2", "B")]
+        );
+        assert_eq!(people("Me; Myself", &["1"]), [pair("1", "Me; Myself")]);
+        assert_eq!(
+            people("Me; Myself", &[]),
+            [pair("name:me; myself", "Me; Myself")]
+        );
     }
 
     #[test]

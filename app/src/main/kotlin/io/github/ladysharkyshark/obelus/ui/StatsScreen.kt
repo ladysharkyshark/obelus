@@ -146,7 +146,7 @@ private fun PeriodButtons(selected: Period, onSelect: (Period) -> Unit) {
 private fun StatsCard(content: @Composable () -> Unit) {
     Card(
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),

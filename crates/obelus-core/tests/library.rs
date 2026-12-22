@@ -291,6 +291,36 @@ fn tags_win_over_the_path() {
 }
 
 #[test]
+fn repeated_artist_tags_are_one_artist() {
+    let files = Files::new();
+    let id = ("MUSICBRAINZ_ALBUMARTISTID", ID);
+    for (album, tags) in [
+        ("Once", &[("ALBUMARTIST", "A Band"), id][..]),
+        (
+            "Two tags",
+            &[("ALBUMARTIST", "A Band"), ("ALBUM ARTIST", "A Band"), id],
+        ),
+        (
+            "Two values",
+            &[("ALBUMARTIST", "A Band"), ("ALBUMARTIST", "A Band"), id, id],
+        ),
+        ("One text", &[("ALBUMARTIST", "A Band; A Band"), id]),
+    ] {
+        let mut tags = tags.to_vec();
+        tags.extend([("ARTIST", "A Band"), ("ARTIST", "A Band")]);
+        files.add_vorbis(&format!("A Band/(2001) {album}/01 - Song.ogg"), OPUS, &tags);
+    }
+    let library = files.scan();
+    assert_eq!(library.tracks.len(), 4);
+    for track in &library.tracks {
+        assert_eq!(track.album_artist.display_name(), "A Band");
+        assert_eq!(track.album_artist.key(), ID);
+        assert_eq!(track.artist.display_name(), "A Band");
+        assert_eq!(track.artist.people().len(), 1);
+    }
+}
+
+#[test]
 fn similar_paths_are_no_mismatch() {
     for (title, name) in [
         ("Hunter (feat. Someone)", "01. Hunter"),

@@ -146,7 +146,11 @@ private fun OrderMenu(order: LibraryOrder) {
             Text(stringResource(order.label))
             Icon(painterResource(R.drawable.ic_keyboard_arrow_down), contentDescription = null)
         }
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+        DropdownMenu(
+            expanded = isOpen,
+            onDismissRequest = { isOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
             for (entry in LibraryOrder.entries) {
                 MenuItem(entry.label, { isOpen = false }) {
                     app.scope.launch { app.settings.setLibraryOrder(entry) }

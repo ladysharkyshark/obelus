@@ -35,7 +35,6 @@
     <string name="close_player">Close player</string>
     <string name="open_player">Open player</string>
     <string name="lyrics">Lyrics</string>
-    <string name="speakers">Choose speaker</string>
     <string name="position">Position in the song</string>
     <string name="added_to_queue">Added to the queue</string>
 
@@ -110,6 +109,11 @@
         <item quantity="one">%1$d thing to look at</item>
         <item quantity="other">%1$d things to look at</item>
     </plurals>
+    <string name="appearance">Appearance</string>
+    <string name="pure_black">Pure black background</string>
+    <string name="pure_black_summary">While the phone is in dark mode.</string>
+    <string name="lyrics_keep_screen_on">Keep the screen on for lyrics</string>
+    <string name="lyrics_keep_screen_on_summary">While the player shows them.</string>
     <string name="interruptions">Interruptions</string>
     <string name="play_alongside">Play alongside other apps</string>
     <string name="play_alongside_summary">Videos and other audio won\'t pause your music. Calls still do.</string>

@@ -37,6 +37,26 @@ class SectionsTest {
     }
 
     @Test
+    fun sortsByLanguageRules() {
+        val names = listOf("ß", "Zed", "10 cc", "élan", "Б", "eland", "柏", "2 Chairs", "Elan", "あ")
+        val sorted = sections(names.map { album(it) }, LibraryOrder.Artist)
+        assertEquals(
+            listOf("2 Chairs", "10 cc", "Elan", "élan", "eland", "ß", "Zed", "Б", "あ", "柏"),
+            sorted.map { it.title },
+        )
+        assertEquals(
+            listOf("#", "#", "E", "E", "E", "S", "Z", "Б", "あ", "…"),
+            sorted.map { it.label },
+        )
+    }
+
+    @Test
+    fun usesTheSortNameOfAnyAlbum() {
+        val albums = listOf(album("柏", "1999", sort = "Kashiwa"), album("柏", "2005"))
+        assertEquals("K", sections(albums, LibraryOrder.Artist).single().label)
+    }
+
+    @Test
     fun putsOldAlbumsOfAnArtistFirstAndNewYearsFirst() {
         val albums = listOf(album("A", "2003"), album("A", "1999-05"))
         assertEquals(

@@ -41,6 +41,7 @@ fun SettingsScreen(open: (Screen) -> Unit, back: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             LibrarySection(open)
             GainSection()
+            AppearanceSection()
             InterruptionsSection()
         }
     }
@@ -74,6 +75,29 @@ private fun LibrarySection(open: (Screen) -> Unit) {
             pluralStringResource(R.plurals.scan_report_summary, findings.size, findings.size),
         ) {
             open(Screen.ScanReport)
+        }
+    }
+}
+
+@Composable
+private fun AppearanceSection() {
+    val app = LocalContext.current.obelus
+    val pureBlack by app.settings.pureBlack.collectAsStateWithLifecycle(false)
+    val lyricsKeepScreenOn by app.settings.lyricsKeepScreenOn.collectAsStateWithLifecycle(false)
+    SettingsSection(stringResource(R.string.appearance)) {
+        SettingsSwitch(
+            stringResource(R.string.pure_black),
+            stringResource(R.string.pure_black_summary),
+            pureBlack,
+        ) {
+            app.scope.launch { app.settings.setPureBlack(it) }
+        }
+        SettingsSwitch(
+            stringResource(R.string.lyrics_keep_screen_on),
+            stringResource(R.string.lyrics_keep_screen_on_summary),
+            lyricsKeepScreenOn,
+        ) {
+            app.scope.launch { app.settings.setLyricsKeepScreenOn(it) }
         }
     }
 }

@@ -71,7 +71,11 @@ private fun AlbumMenu(songs: List<Song>, player: Player?) {
         IconButton(onClick = { isOpen = true }) {
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
         }
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+        DropdownMenu(
+            expanded = isOpen,
+            onDismissRequest = { isOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
             MenuItem(R.string.play_next, { isOpen = false }) { player?.playNext(songs) }
             MenuItem(R.string.add_to_queue, { isOpen = false }) { player?.addToQueue(songs) }
         }
