@@ -5,11 +5,16 @@ import android.app.Instrumentation.ActivityMonitor
 import android.app.Instrumentation.ActivityResult
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ladysharkyshark.obelus.CoverTap
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Song
 import java.io.File
@@ -17,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -83,6 +89,47 @@ class BackupScreenTest : AppTest() {
         pressBack()
         tapText(string(R.string.favorites))
         waitForText(shortAlbum.songs[0])
+    }
+
+    @Test
+    fun settingsFromABackupAreOnlyUsedIfPicked() {
+        val settings = app.settings
+        runBlocking {
+            settings.coverTap.set(CoverTap.Lyrics)
+            settings.gainPreamp.set(-3f)
+        }
+        tap(R.string.settings)
+        waitForText(string(R.string.back_up))
+        tapRow(R.string.back_up)
+        eventually("the backup is saved") { !isShown(string(R.string.back_up_summary)) }
+
+        runBlocking {
+            settings.coverTap.set(CoverTap.Nothing)
+            settings.gainPreamp.set(0f)
+            settings.pureBlack.set(true)
+        }
+        tapRow(R.string.restore)
+        waitForText(string(R.string.restore_settings_title))
+        tapInDialog(string(R.string.pure_black))
+        tapInDialog(string(R.string.restore_settings_button))
+        eventuallyEquals("the settings", Triple(CoverTap.Lyrics, -3f, true)) {
+            runBlocking {
+                Triple(
+                    settings.coverTap.first(),
+                    settings.gainPreamp.first(),
+                    settings.pureBlack.first(),
+                )
+            }
+        }
+
+        // Only the one that wasn't picked is still different.
+        tapRow(R.string.restore)
+        waitForText(string(R.string.restore_settings_title))
+        val inDialog = hasAnyAncestor(isDialog())
+        compose.onAllNodes(isToggleable() and inDialog).assertCountEquals(1)
+        tapInDialog(string(R.string.restore_settings_dismiss))
+        eventually("the dialog closes") { !isShown(string(R.string.restore_settings_title)) }
+        assertTrue(runBlocking { settings.pureBlack.first() })
     }
 
     @Test

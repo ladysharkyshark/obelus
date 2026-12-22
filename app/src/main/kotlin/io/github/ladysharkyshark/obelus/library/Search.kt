@@ -84,7 +84,7 @@ private val spaces = Regex("""[\p{Pd}\s]+""")
  * Makes "Björk", "R.E.M." and "Hip‐Hop" match "bjork", "rem" and "hip hop". Names that consist only
  * of such punctuation keep it.
  */
-private fun searchable(text: String): String {
+fun searchable(text: String): String {
     val plain =
         Normalizer.normalize(text, Normalizer.Form.NFKD)
             .replace(accents, "")

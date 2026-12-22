@@ -12,6 +12,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,7 +35,7 @@ class BackupTest {
                 .build()
                 .also(databases::add)
                 .listening()
-        private val backups = Backups(dao, libraryFolder)
+        private val backups = Backups(dao, libraryFolder, flowOf(emptyMap()))
 
         val plays
             get() = runBlocking { dao.allPlays().map { it.copy(id = 0) } }
@@ -52,7 +53,9 @@ class BackupTest {
             ByteArrayOutputStream().also { backups.write(it) }.toByteArray()
         }
 
-        fun restore(backup: ByteArray) = runBlocking { backups.restore(ByteArrayInputStream(backup)) }
+        fun restore(backup: ByteArray) = runBlocking {
+            backups.restore(ByteArrayInputStream(backup)).merged
+        }
     }
 
     private fun play(startedAt: Long, key: String = "key", title: String = "†††", heard: Long = 1000) =

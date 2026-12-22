@@ -6,6 +6,7 @@ import java.io.EOFException
 import java.io.File
 import java.io.IOException
 import java.util.zip.GZIPOutputStream
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -42,6 +43,15 @@ class BackupFileTest {
                 favorites = listOf(SavedFavorite("key", 4)),
             )
         assertEquals(expected, read(gzip(version1)))
+    }
+
+    @Test
+    fun readsSettings() {
+        val text = """{"obelusBackup":1,"createdAt":5,"settings":{"a":true,"b":-1.5,"c":"†"}}"""
+        val expected =
+            mapOf("a" to JsonPrimitive(true), "b" to JsonPrimitive(-1.5), "c" to JsonPrimitive("†"))
+        val settings = read(gzip(text)).settings
+        assertEquals(expected.mapValues { it.value.content }, settings.mapValues { it.value.content })
     }
 
     @Test

@@ -18,32 +18,40 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.Setting
+import io.github.ladysharkyshark.obelus.Settings
+import io.github.ladysharkyshark.obelus.VISUALIZER_DELAYS
 import io.github.ladysharkyshark.obelus.Visualizer
 import io.github.ladysharkyshark.obelus.obelus
-import io.github.ladysharkyshark.obelus.ui.SettingsChoice
-import io.github.ladysharkyshark.obelus.ui.SettingsSection
-import io.github.ladysharkyshark.obelus.ui.SettingsSwitch
+import io.github.ladysharkyshark.obelus.ui.SettingsGroup
+import io.github.ladysharkyshark.obelus.ui.SettingsRow
+import io.github.ladysharkyshark.obelus.ui.choiceRow
+import io.github.ladysharkyshark.obelus.ui.switchRow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-private const val MAX_DELAY = 500f
 private const val DELAY_STEP = 10
 
-@Composable
-fun VisualizerSection() {
-    val settings = LocalContext.current.obelus.settings
-    SettingsSection(stringResource(R.string.visualizer)) {
-        SettingsChoice(R.string.visualizer_choice, settings.visualizer, Visualizer.entries) {
-            stringResource(it.label)
-        }
-        Delay(settings.visualizerDelay)
-        SettingsSwitch(
+fun visualizerGroup(settings: Settings) =
+    SettingsGroup(
+        R.string.visualizer,
+        choiceRow(R.string.visualizer_choice, settings.visualizer, Visualizer.entries) {
+            getString(it.label)
+        },
+        SettingsRow(
+            R.string.visualizer_delay,
+            settings.visualizerDelay.level!!,
+            settings.visualizerDelay,
+            label = { getString(R.string.visualizer_delay_ms, it) },
+            words = { listOf(getString(R.string.visualizer_delay_note)) },
+        ) {
+            Delay(settings.visualizerDelay)
+        },
+        switchRow(
             R.string.visualizer_keep_screen_on,
             R.string.visualizer_keep_screen_on_summary,
             settings.visualizerKeepScreenOn,
-        )
-    }
-}
+        ),
+    )
 
 @Composable
 private fun Delay(setting: Setting<Int>) {
@@ -62,7 +70,8 @@ private fun Delay(setting: Setting<Int>) {
                     value = delay.toFloat(),
                     onValueChange = { delay = (it / DELAY_STEP).roundToInt() * DELAY_STEP },
                     onValueChangeFinished = { app.scope.launch { setting.set(delay) } },
-                    valueRange = -MAX_DELAY..MAX_DELAY,
+                    valueRange =
+                        VISUALIZER_DELAYS.first.toFloat()..VISUALIZER_DELAYS.last.toFloat(),
                     modifier = Modifier.semantics { contentDescription = title },
                 )
             }

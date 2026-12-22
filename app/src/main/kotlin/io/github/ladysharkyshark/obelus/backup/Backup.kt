@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 
 private const val VERSION = 1
 
@@ -32,6 +33,8 @@ data class Backup(
     val libraryFolder: String? = null,
     val plays: List<SavedPlay> = emptyList(),
     val favorites: List<SavedFavorite> = emptyList(),
+    /** By name, as they are stored. */
+    val settings: Map<String, JsonPrimitive> = emptyMap(),
 )
 
 /** See [Play]. */
@@ -53,7 +56,14 @@ data class SavedPlay(
 /** The file needs a newer version of the app. */
 class NewerBackupException : Exception()
 
-class Backups(private val dao: ListeningDao, private val libraryFolder: Flow<String?>) {
+/** What came from a backup. Its settings aren't in use yet, because they would replace others. */
+data class Restored(val merged: Merged, val settings: Map<String, JsonPrimitive>)
+
+class Backups(
+    private val dao: ListeningDao,
+    private val libraryFolder: Flow<String?>,
+    private val settings: Flow<Map<String, JsonPrimitive>>,
+) {
     /** Closes [output]. */
     suspend fun write(output: OutputStream): Backup =
         withContext(Dispatchers.IO) {
@@ -78,6 +88,7 @@ class Backups(private val dao: ListeningDao, private val libraryFolder: Flow<Str
                                 )
                             },
                         favorites = favorites.map { SavedFavorite(it.songKey, it.addedAt) },
+                        settings = settings.first(),
                     )
                 GZIPOutputStream(it).bufferedWriter().use { writer ->
                     writer.write(Json.encodeToString(backup))
@@ -91,28 +102,30 @@ class Backups(private val dao: ListeningDao, private val libraryFolder: Flow<Str
      * can't be read to its end: that throws an [java.io.IOException], an [IllegalArgumentException]
      * or a [NewerBackupException].
      */
-    suspend fun restore(input: InputStream): Merged =
+    suspend fun restore(input: InputStream): Restored =
         withContext(Dispatchers.IO) {
             val backup = input.use(::readBackup)
             val songKeys = HashMap<String, String>()
             val folder = libraryFolder.first()
             fun songKey(saved: String) =
                 songKeys.getOrPut(saved) { movedKey(saved, backup.libraryFolder, folder) }
-            dao.merge(
-                backup.plays.map {
-                    Play(
-                        songKey = songKey(it.songKey),
-                        startedAt = it.startedAt,
-                        listenedMs = it.listenedMs,
-                        durationMs = it.durationMs,
-                        title = it.title,
-                        artist = it.artist,
-                        album = it.album,
-                        albumArtist = it.albumArtist,
-                    )
-                },
-                backup.favorites.map { Favorite(songKey(it.songKey), it.addedAt) },
-            )
+            val merged =
+                dao.merge(
+                    backup.plays.map {
+                        Play(
+                            songKey = songKey(it.songKey),
+                            startedAt = it.startedAt,
+                            listenedMs = it.listenedMs,
+                            durationMs = it.durationMs,
+                            title = it.title,
+                            artist = it.artist,
+                            album = it.album,
+                            albumArtist = it.albumArtist,
+                        )
+                    },
+                    backup.favorites.map { Favorite(songKey(it.songKey), it.addedAt) },
+                )
+            Restored(merged, backup.settings)
         }
 }
 

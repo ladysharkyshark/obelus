@@ -39,7 +39,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val settings by lazy { Settings(dataStore) }
     val database by lazy { LibraryDatabase.open(this) }
     val scanner by lazy { LibraryScanner(database.library(), scope) }
-    val backups by lazy { Backups(database.listening(), settings.libraryFolder) }
+    val backups by lazy { Backups(database.listening(), settings.libraryFolder, settings.saved) }
     val musicFrames = MusicFrames()
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
 
