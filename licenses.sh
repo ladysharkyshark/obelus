@@ -37,7 +37,7 @@ cargo about generate --locked --fail --manifest-path crates/obelus-core/Cargo.to
         | {
             libraries: (
                 [$licenses[] | .key as $key | .used_by[].crate | {
-                    uniqueId: "crate:\(.name)",
+                    uniqueId: "crate:\(.name)@\(.version)",
                     artifactVersion: .version,
                     name,
                     description,

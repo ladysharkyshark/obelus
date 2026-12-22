@@ -1,7 +1,7 @@
 {
   "libraries": [
     {
-      "uniqueId": "crate:adler2",
+      "uniqueId": "crate:adler2@2.0.1",
       "artifactVersion": "2.0.1",
       "name": "adler2",
       "description": "A simple clean-room implementation of the Adler-32 checksum",
@@ -11,7 +11,7 @@
       ]
     },
     {
-      "uniqueId": "crate:anyhow",
+      "uniqueId": "crate:anyhow@1.0.105",
       "artifactVersion": "1.0.105",
       "name": "anyhow",
       "description": "Flexible concrete Error type built on std::error::Error",
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "uniqueId": "crate:async-trait",
+      "uniqueId": "crate:async-trait@0.1.92",
       "artifactVersion": "0.1.92",
       "name": "async-trait",
       "description": "Type erasure for async trait methods",
@@ -31,7 +31,7 @@
       ]
     },
     {
-      "uniqueId": "crate:bitflags",
+      "uniqueId": "crate:bitflags@1.3.2",
       "artifactVersion": "1.3.2",
       "name": "bitflags",
       "description": "A macro to generate structures which behave like bitflags.\n",
@@ -41,7 +41,7 @@
       ]
     },
     {
-      "uniqueId": "crate:bitflags",
+      "uniqueId": "crate:bitflags@2.13.2",
       "artifactVersion": "2.13.2",
       "name": "bitflags",
       "description": "A macro to generate structures which behave like bitflags.\n",
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "uniqueId": "crate:bytemuck",
+      "uniqueId": "crate:bytemuck@1.25.2",
       "artifactVersion": "1.25.2",
       "name": "bytemuck",
       "description": "A crate for mucking around with piles of bytes.",
@@ -61,7 +61,7 @@
       ]
     },
     {
-      "uniqueId": "crate:byteorder",
+      "uniqueId": "crate:byteorder@1.5.1",
       "artifactVersion": "1.5.1",
       "name": "byteorder",
       "description": "Library for reading/writing numbers in big-endian and little-endian.",
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "uniqueId": "crate:bytes",
+      "uniqueId": "crate:bytes@1.12.2",
       "artifactVersion": "1.12.2",
       "name": "bytes",
       "description": "Types and traits for working with bytes",
@@ -81,7 +81,7 @@
       ]
     },
     {
-      "uniqueId": "crate:camino",
+      "uniqueId": "crate:camino@1.2.6",
       "artifactVersion": "1.2.6",
       "name": "camino",
       "description": "UTF-8 paths",
@@ -91,7 +91,7 @@
       ]
     },
     {
-      "uniqueId": "crate:cargo-platform",
+      "uniqueId": "crate:cargo-platform@0.3.3",
       "artifactVersion": "0.3.3",
       "name": "cargo-platform",
       "description": "Cargo's representation of a target platform.",
@@ -101,7 +101,7 @@
       ]
     },
     {
-      "uniqueId": "crate:cargo_metadata",
+      "uniqueId": "crate:cargo_metadata@0.23.1",
       "artifactVersion": "0.23.1",
       "name": "cargo_metadata",
       "description": "structured access to the output of `cargo metadata`",
@@ -111,7 +111,7 @@
       ]
     },
     {
-      "uniqueId": "crate:cfg-if",
+      "uniqueId": "crate:cfg-if@1.0.5",
       "artifactVersion": "1.0.5",
       "name": "cfg-if",
       "description": "A macro to ergonomically define an item depending on a large number of #[cfg]\nparameters. Structured like an if-else chain, the first matching branch is the\nitem that gets emitted.\n",
@@ -121,7 +121,7 @@
       ]
     },
     {
-      "uniqueId": "crate:chardetng",
+      "uniqueId": "crate:chardetng@1.0.0",
       "artifactVersion": "1.0.0",
       "name": "chardetng",
       "description": "A character encoding detector for legacy Web content",
@@ -131,7 +131,7 @@
       ]
     },
     {
-      "uniqueId": "crate:crc32fast",
+      "uniqueId": "crate:crc32fast@1.5.6",
       "artifactVersion": "1.5.6",
       "name": "crc32fast",
       "description": "Fast, SIMD-accelerated CRC32 (IEEE) checksum computation",
@@ -141,7 +141,7 @@
       ]
     },
     {
-      "uniqueId": "crate:dasp_frame",
+      "uniqueId": "crate:dasp_frame@0.11.0",
       "artifactVersion": "0.11.0",
       "name": "dasp_frame",
       "description": "An abstraction for audio PCM DSP frames, along with useful conversions and operations.",
@@ -151,7 +151,7 @@
       ]
     },
     {
-      "uniqueId": "crate:dasp_sample",
+      "uniqueId": "crate:dasp_sample@0.11.0",
       "artifactVersion": "0.11.0",
       "name": "dasp_sample",
       "description": "An abstraction for audio PCM DSP samples, along with useful conversions and operations.",
@@ -161,7 +161,7 @@
       ]
     },
     {
-      "uniqueId": "crate:data-encoding",
+      "uniqueId": "crate:data-encoding@2.11.1",
       "artifactVersion": "2.11.1",
       "name": "data-encoding",
       "description": "Efficient and customizable data-encoding functions like base64, base32, and hex",
@@ -171,7 +171,7 @@
       ]
     },
     {
-      "uniqueId": "crate:ebur128",
+      "uniqueId": "crate:ebur128@0.1.11",
       "artifactVersion": "0.1.11",
       "name": "ebur128",
       "description": "Implementation of the EBU R128 loudness standard",
@@ -181,7 +181,7 @@
       ]
     },
     {
-      "uniqueId": "crate:encoding_rs",
+      "uniqueId": "crate:encoding_rs@0.8.44",
       "artifactVersion": "0.8.44",
       "name": "encoding_rs",
       "description": "A Gecko-oriented implementation of the Encoding Standard",
@@ -193,7 +193,7 @@
       ]
     },
     {
-      "uniqueId": "crate:equivalent",
+      "uniqueId": "crate:equivalent@1.0.3",
       "artifactVersion": "1.0.3",
       "name": "equivalent",
       "description": "Traits for key comparison in maps.",
@@ -203,7 +203,7 @@
       ]
     },
     {
-      "uniqueId": "crate:errno",
+      "uniqueId": "crate:errno@0.3.15",
       "artifactVersion": "0.3.15",
       "name": "errno",
       "description": "Cross-platform interface to the `errno` variable.",
@@ -213,7 +213,7 @@
       ]
     },
     {
-      "uniqueId": "crate:fastrand",
+      "uniqueId": "crate:fastrand@2.5.0",
       "artifactVersion": "2.5.0",
       "name": "fastrand",
       "description": "A simple and fast random number generator",
@@ -223,7 +223,7 @@
       ]
     },
     {
-      "uniqueId": "crate:flate2",
+      "uniqueId": "crate:flate2@1.1.11",
       "artifactVersion": "1.1.11",
       "name": "flate2",
       "description": "DEFLATE compression and decompression exposed as Read/BufRead/Write streams.\nSupports miniz_oxide and multiple zlib implementations. Supports zlib, gzip,\nand raw deflate streams.\n",
@@ -233,7 +233,7 @@
       ]
     },
     {
-      "uniqueId": "crate:fs-err",
+      "uniqueId": "crate:fs-err@3.3.2",
       "artifactVersion": "3.3.2",
       "name": "fs-err",
       "description": "A drop-in replacement for std::fs with more helpful error messages.",
@@ -243,7 +243,7 @@
       ]
     },
     {
-      "uniqueId": "crate:getrandom",
+      "uniqueId": "crate:getrandom@0.4.4",
       "artifactVersion": "0.4.4",
       "name": "getrandom",
       "description": "A small cross-platform library for retrieving random data from system source",
@@ -253,7 +253,7 @@
       ]
     },
     {
-      "uniqueId": "crate:hashbrown",
+      "uniqueId": "crate:hashbrown@0.17.2",
       "artifactVersion": "0.17.2",
       "name": "hashbrown",
       "description": "A Rust port of Google's SwissTable hash map",
@@ -263,7 +263,7 @@
       ]
     },
     {
-      "uniqueId": "crate:heck",
+      "uniqueId": "crate:heck@0.5.0",
       "artifactVersion": "0.5.0",
       "name": "heck",
       "description": "heck is a case conversion library.",
@@ -273,7 +273,7 @@
       ]
     },
     {
-      "uniqueId": "crate:indexmap",
+      "uniqueId": "crate:indexmap@2.15.0",
       "artifactVersion": "2.15.0",
       "name": "indexmap",
       "description": "A hash table with consistent order and fast iteration.",
@@ -283,7 +283,7 @@
       ]
     },
     {
-      "uniqueId": "crate:itoa",
+      "uniqueId": "crate:itoa@1.0.19",
       "artifactVersion": "1.0.19",
       "name": "itoa",
       "description": "Fast integer primitive to string conversion",
@@ -293,7 +293,7 @@
       ]
     },
     {
-      "uniqueId": "crate:lazy_static",
+      "uniqueId": "crate:lazy_static@1.5.1",
       "artifactVersion": "1.5.1",
       "name": "lazy_static",
       "description": "A macro for declaring lazily evaluated statics in Rust.",
@@ -303,7 +303,7 @@
       ]
     },
     {
-      "uniqueId": "crate:libc",
+      "uniqueId": "crate:libc@0.2.192",
       "artifactVersion": "0.2.192",
       "name": "libc",
       "description": "Raw FFI bindings to platform libraries like libc.",
@@ -313,7 +313,7 @@
       ]
     },
     {
-      "uniqueId": "crate:linux-raw-sys",
+      "uniqueId": "crate:linux-raw-sys@0.12.1",
       "artifactVersion": "0.12.1",
       "name": "linux-raw-sys",
       "description": "Generated bindings for Linux's userspace API",
@@ -324,7 +324,7 @@
       ]
     },
     {
-      "uniqueId": "crate:lofty",
+      "uniqueId": "crate:lofty@0.26.0",
       "artifactVersion": "0.26.0",
       "name": "lofty",
       "description": "Audio metadata library",
@@ -334,7 +334,7 @@
       ]
     },
     {
-      "uniqueId": "crate:lofty_attr",
+      "uniqueId": "crate:lofty_attr@0.14.0",
       "artifactVersion": "0.14.0",
       "name": "lofty_attr",
       "description": "Macros for Lofty",
@@ -344,7 +344,7 @@
       ]
     },
     {
-      "uniqueId": "crate:log",
+      "uniqueId": "crate:log@0.4.35",
       "artifactVersion": "0.4.35",
       "name": "log",
       "description": "A lightweight logging facade for Rust\n",
@@ -354,7 +354,7 @@
       ]
     },
     {
-      "uniqueId": "crate:memchr",
+      "uniqueId": "crate:memchr@2.8.4",
       "artifactVersion": "2.8.4",
       "name": "memchr",
       "description": "Provides extremely fast (uses SIMD on x86_64, aarch64 and wasm32) routines for\n1, 2 or 3 byte search and single substring search.\n",
@@ -364,7 +364,7 @@
       ]
     },
     {
-      "uniqueId": "crate:miniz_oxide",
+      "uniqueId": "crate:miniz_oxide@0.9.1",
       "artifactVersion": "0.9.1",
       "name": "miniz_oxide",
       "description": "DEFLATE compression and decompression library rewritten in Rust based on miniz",
@@ -374,7 +374,7 @@
       ]
     },
     {
-      "uniqueId": "crate:multiversion_no_op",
+      "uniqueId": "crate:multiversion_no_op@1.0.0",
       "artifactVersion": "1.0.0",
       "name": "multiversion_no_op",
       "description": "Provides a pass-through function attribute called multiversion for optimizing build times",
@@ -384,7 +384,7 @@
       ]
     },
     {
-      "uniqueId": "crate:num-complex",
+      "uniqueId": "crate:num-complex@0.4.6",
       "artifactVersion": "0.4.6",
       "name": "num-complex",
       "description": "Complex numbers implementation for Rust",
@@ -394,7 +394,7 @@
       ]
     },
     {
-      "uniqueId": "crate:num-integer",
+      "uniqueId": "crate:num-integer@0.1.47",
       "artifactVersion": "0.1.47",
       "name": "num-integer",
       "description": "Integer traits and functions",
@@ -404,7 +404,7 @@
       ]
     },
     {
-      "uniqueId": "crate:num-traits",
+      "uniqueId": "crate:num-traits@0.2.19",
       "artifactVersion": "0.2.19",
       "name": "num-traits",
       "description": "Numeric traits for generic mathematics",
@@ -414,7 +414,7 @@
       ]
     },
     {
-      "uniqueId": "crate:ogg_pager",
+      "uniqueId": "crate:ogg_pager@0.8.0",
       "artifactVersion": "0.8.0",
       "name": "ogg_pager",
       "description": "A simple OGG page reader",
@@ -424,7 +424,7 @@
       ]
     },
     {
-      "uniqueId": "crate:once_cell",
+      "uniqueId": "crate:once_cell@1.21.4",
       "artifactVersion": "1.21.4",
       "name": "once_cell",
       "description": "Single assignment cells and lazy values.",
@@ -434,7 +434,7 @@
       ]
     },
     {
-      "uniqueId": "crate:opusic-sys",
+      "uniqueId": "crate:opusic-sys@0.7.9",
       "artifactVersion": "0.7.9",
       "name": "opusic-sys",
       "description": "Bindings to libopus",
@@ -444,7 +444,7 @@
       ]
     },
     {
-      "uniqueId": "crate:paste",
+      "uniqueId": "crate:paste@1.0.15",
       "artifactVersion": "1.0.15",
       "name": "paste",
       "description": "Macros for all your token pasting needs",
@@ -454,7 +454,7 @@
       ]
     },
     {
-      "uniqueId": "crate:primal-check",
+      "uniqueId": "crate:primal-check@0.3.4",
       "artifactVersion": "0.3.4",
       "name": "primal-check",
       "description": "Fast standalone primality testing.\n",
@@ -464,7 +464,7 @@
       ]
     },
     {
-      "uniqueId": "crate:proc-macro2",
+      "uniqueId": "crate:proc-macro2@1.0.107",
       "artifactVersion": "1.0.107",
       "name": "proc-macro2",
       "description": "A substitute implementation of the compiler's `proc_macro` API to decouple token-based libraries from the procedural macro use case.",
@@ -474,7 +474,7 @@
       ]
     },
     {
-      "uniqueId": "crate:quote",
+      "uniqueId": "crate:quote@1.0.47",
       "artifactVersion": "1.0.47",
       "name": "quote",
       "description": "Quasi-quoting macro quote!(...)",
@@ -484,7 +484,7 @@
       ]
     },
     {
-      "uniqueId": "crate:realfft",
+      "uniqueId": "crate:realfft@3.5.1",
       "artifactVersion": "3.5.1",
       "name": "realfft",
       "description": "Real-to-complex forward FFT and complex-to-real inverse FFT for Rust",
@@ -494,7 +494,7 @@
       ]
     },
     {
-      "uniqueId": "crate:regex-lite",
+      "uniqueId": "crate:regex-lite@0.1.9",
       "artifactVersion": "0.1.9",
       "name": "regex-lite",
       "description": "A lightweight regex engine that optimizes for binary size and compilation time.\n",
@@ -504,7 +504,7 @@
       ]
     },
     {
-      "uniqueId": "crate:rustfft",
+      "uniqueId": "crate:rustfft@6.4.1",
       "artifactVersion": "6.4.1",
       "name": "rustfft",
       "description": "High-performance FFT library written in pure Rust.",
@@ -514,7 +514,7 @@
       ]
     },
     {
-      "uniqueId": "crate:rustix",
+      "uniqueId": "crate:rustix@1.1.6",
       "artifactVersion": "1.1.6",
       "name": "rustix",
       "description": "Safe Rust bindings to POSIX/Unix/Linux/Winsock-like syscalls",
@@ -525,7 +525,7 @@
       ]
     },
     {
-      "uniqueId": "crate:same-file",
+      "uniqueId": "crate:same-file@1.0.6",
       "artifactVersion": "1.0.6",
       "name": "same-file",
       "description": "A simple crate for determining whether two file paths point to the same file.\n",
@@ -535,7 +535,7 @@
       ]
     },
     {
-      "uniqueId": "crate:scopeguard",
+      "uniqueId": "crate:scopeguard@1.2.0",
       "artifactVersion": "1.2.0",
       "name": "scopeguard",
       "description": "A RAII scope guard that will run a given closure when it goes out of scope,\neven if the code between panics (assuming unwinding panic).\n\nDefines the macros `defer!`, `defer_on_unwind!`, `defer_on_success!` as\nshorthands for guards with one of the implemented strategies.\n",
@@ -545,7 +545,7 @@
       ]
     },
     {
-      "uniqueId": "crate:semver",
+      "uniqueId": "crate:semver@1.0.28",
       "artifactVersion": "1.0.28",
       "name": "semver",
       "description": "Parser and evaluator for Cargo's flavor of Semantic Versioning",
@@ -555,7 +555,7 @@
       ]
     },
     {
-      "uniqueId": "crate:serde",
+      "uniqueId": "crate:serde@1.0.230",
       "artifactVersion": "1.0.230",
       "name": "serde",
       "description": "A generic serialization/deserialization framework",
@@ -565,7 +565,7 @@
       ]
     },
     {
-      "uniqueId": "crate:serde_core",
+      "uniqueId": "crate:serde_core@1.0.230",
       "artifactVersion": "1.0.230",
       "name": "serde_core",
       "description": "Serde traits only, with no support for derive -- use the `serde` crate instead",
@@ -575,7 +575,7 @@
       ]
     },
     {
-      "uniqueId": "crate:serde_derive",
+      "uniqueId": "crate:serde_derive@1.0.230",
       "artifactVersion": "1.0.230",
       "name": "serde_derive",
       "description": "Macros 1.1 implementation of #[derive(Serialize, Deserialize)]",
@@ -585,7 +585,7 @@
       ]
     },
     {
-      "uniqueId": "crate:serde_json",
+      "uniqueId": "crate:serde_json@1.0.157",
       "artifactVersion": "1.0.157",
       "name": "serde_json",
       "description": "A JSON serialization file format",
@@ -595,7 +595,7 @@
       ]
     },
     {
-      "uniqueId": "crate:serde_spanned",
+      "uniqueId": "crate:serde_spanned@1.1.3",
       "artifactVersion": "1.1.3",
       "name": "serde_spanned",
       "description": "Serde-compatible spanned Value",
@@ -605,7 +605,7 @@
       ]
     },
     {
-      "uniqueId": "crate:simd-adler32",
+      "uniqueId": "crate:simd-adler32@0.3.10",
       "artifactVersion": "0.3.10",
       "name": "simd-adler32",
       "description": "A SIMD-accelerated Adler-32 hash algorithm implementation.",
@@ -615,7 +615,7 @@
       ]
     },
     {
-      "uniqueId": "crate:simdutf8",
+      "uniqueId": "crate:simdutf8@0.1.5",
       "artifactVersion": "0.1.5",
       "name": "simdutf8",
       "description": "SIMD-accelerated UTF-8 validation.",
@@ -625,7 +625,7 @@
       ]
     },
     {
-      "uniqueId": "crate:siphasher",
+      "uniqueId": "crate:siphasher@1.0.5",
       "artifactVersion": "1.0.5",
       "name": "siphasher",
       "description": "SipHash-2-4 and SipHash-1-3 keyed hash functions in pure Rust, with 64-bit and 128-bit output and no_std support",
@@ -635,7 +635,7 @@
       ]
     },
     {
-      "uniqueId": "crate:smallvec",
+      "uniqueId": "crate:smallvec@1.16.7",
       "artifactVersion": "1.16.7",
       "name": "smallvec",
       "description": "'Small vector' optimization: store up to a small number of items on the stack",
@@ -645,7 +645,7 @@
       ]
     },
     {
-      "uniqueId": "crate:static_assertions",
+      "uniqueId": "crate:static_assertions@1.1.0",
       "artifactVersion": "1.1.0",
       "name": "static_assertions",
       "description": "Compile-time assertions to ensure that invariants are met.",
@@ -655,7 +655,7 @@
       ]
     },
     {
-      "uniqueId": "crate:strength_reduce",
+      "uniqueId": "crate:strength_reduce@0.2.4",
       "artifactVersion": "0.2.4",
       "name": "strength_reduce",
       "description": "Faster integer division and modulus operations",
@@ -665,7 +665,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia",
+      "uniqueId": "crate:symphonia@0.6.1",
       "artifactVersion": "0.6.1",
       "name": "symphonia",
       "description": "Pure Rust media container and audio decoding library.",
@@ -675,7 +675,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia-adapter-libopus",
+      "uniqueId": "crate:symphonia-adapter-libopus@0.3.0",
       "artifactVersion": "0.3.0",
       "name": "symphonia-adapter-libopus",
       "description": "Adapter to use libopus with Symphonia",
@@ -685,7 +685,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia-bundle-flac",
+      "uniqueId": "crate:symphonia-bundle-flac@0.6.1",
       "artifactVersion": "0.6.1",
       "name": "symphonia-bundle-flac",
       "description": "Pure Rust FLAC demuxer and decoder (a part of project Symphonia).",
@@ -695,7 +695,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia-bundle-mp3",
+      "uniqueId": "crate:symphonia-bundle-mp3@0.6.1",
       "artifactVersion": "0.6.1",
       "name": "symphonia-bundle-mp3",
       "description": "Pure Rust MP1, MP2, and MP3 demuxer and decoder (a part of project Symphonia).",
@@ -705,7 +705,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia-codec-vorbis",
+      "uniqueId": "crate:symphonia-codec-vorbis@0.6.1",
       "artifactVersion": "0.6.1",
       "name": "symphonia-codec-vorbis",
       "description": "Pure Rust Vorbis decoder (a part of project Symphonia).",
@@ -715,7 +715,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia-common",
+      "uniqueId": "crate:symphonia-common@0.6.1",
       "artifactVersion": "0.6.1",
       "name": "symphonia-common",
       "description": "Project Symphonia utilities for codecs and formats.",
@@ -725,7 +725,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia-core",
+      "uniqueId": "crate:symphonia-core@0.6.1",
       "artifactVersion": "0.6.1",
       "name": "symphonia-core",
       "description": "Project Symphonia shared structs, traits, and features.",
@@ -735,7 +735,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia-format-ogg",
+      "uniqueId": "crate:symphonia-format-ogg@0.6.1",
       "artifactVersion": "0.6.1",
       "name": "symphonia-format-ogg",
       "description": "Pure Rust OGG demuxer (a part of project Symphonia).",
@@ -745,7 +745,7 @@
       ]
     },
     {
-      "uniqueId": "crate:symphonia-metadata",
+      "uniqueId": "crate:symphonia-metadata@0.6.1",
       "artifactVersion": "0.6.1",
       "name": "symphonia-metadata",
       "description": "Project Symphonia multimedia tag and metadata readers.",
@@ -755,7 +755,7 @@
       ]
     },
     {
-      "uniqueId": "crate:syn",
+      "uniqueId": "crate:syn@2.0.119",
       "artifactVersion": "2.0.119",
       "name": "syn",
       "description": "Parser for Rust source code",
@@ -765,7 +765,7 @@
       ]
     },
     {
-      "uniqueId": "crate:syn",
+      "uniqueId": "crate:syn@3.0.10",
       "artifactVersion": "3.0.10",
       "name": "syn",
       "description": "Parser for Rust source code",
@@ -775,7 +775,7 @@
       ]
     },
     {
-      "uniqueId": "crate:tempfile",
+      "uniqueId": "crate:tempfile@3.27.0",
       "artifactVersion": "3.27.0",
       "name": "tempfile",
       "description": "A library for managing temporary files and directories.",
@@ -785,7 +785,7 @@
       ]
     },
     {
-      "uniqueId": "crate:thiserror",
+      "uniqueId": "crate:thiserror@2.0.21",
       "artifactVersion": "2.0.21",
       "name": "thiserror",
       "description": "derive(Error)",
@@ -795,7 +795,7 @@
       ]
     },
     {
-      "uniqueId": "crate:thiserror-impl",
+      "uniqueId": "crate:thiserror-impl@2.0.21",
       "artifactVersion": "2.0.21",
       "name": "thiserror-impl",
       "description": "Implementation detail of the `thiserror` crate",
@@ -805,7 +805,7 @@
       ]
     },
     {
-      "uniqueId": "crate:tinyvec",
+      "uniqueId": "crate:tinyvec@1.13.3",
       "artifactVersion": "1.13.3",
       "name": "tinyvec",
       "description": "`tinyvec` provides 100% safe vec-like data structures.",
@@ -815,7 +815,7 @@
       ]
     },
     {
-      "uniqueId": "crate:toml",
+      "uniqueId": "crate:toml@1.2.3+spec-1.1.0",
       "artifactVersion": "1.2.3+spec-1.1.0",
       "name": "toml",
       "description": "A native Rust encoder and decoder of TOML-formatted files and streams. Provides\nimplementations of the standard Serialize/Deserialize traits for TOML data to\nfacilitate deserializing and serializing Rust structures.\n",
@@ -825,7 +825,7 @@
       ]
     },
     {
-      "uniqueId": "crate:toml_datetime",
+      "uniqueId": "crate:toml_datetime@1.1.3+spec-1.1.0",
       "artifactVersion": "1.1.3+spec-1.1.0",
       "name": "toml_datetime",
       "description": "A TOML-compatible datetime type",
@@ -835,7 +835,7 @@
       ]
     },
     {
-      "uniqueId": "crate:toml_parser",
+      "uniqueId": "crate:toml_parser@1.1.7+spec-1.1.0",
       "artifactVersion": "1.1.7+spec-1.1.0",
       "name": "toml_parser",
       "description": "Yet another format-preserving TOML parser.",
@@ -845,7 +845,7 @@
       ]
     },
     {
-      "uniqueId": "crate:toml_writer",
+      "uniqueId": "crate:toml_writer@1.2.0+spec-1.1.0",
       "artifactVersion": "1.2.0+spec-1.1.0",
       "name": "toml_writer",
       "description": "A low-level interface for writing out TOML\n",
@@ -855,7 +855,7 @@
       ]
     },
     {
-      "uniqueId": "crate:transpose",
+      "uniqueId": "crate:transpose@0.2.3",
       "artifactVersion": "0.2.3",
       "name": "transpose",
       "description": "Utility for transposing multi-dimensional data",
@@ -865,7 +865,7 @@
       ]
     },
     {
-      "uniqueId": "crate:unicode-ident",
+      "uniqueId": "crate:unicode-ident@1.0.27",
       "artifactVersion": "1.0.27",
       "name": "unicode-ident",
       "description": "Determine whether characters have the XID_Start or XID_Continue properties according to Unicode Standard Annex #31",
@@ -876,7 +876,7 @@
       ]
     },
     {
-      "uniqueId": "crate:unicode-normalization",
+      "uniqueId": "crate:unicode-normalization@0.1.26",
       "artifactVersion": "0.1.26",
       "name": "unicode-normalization",
       "description": "This crate provides functions for normalization of\nUnicode strings, including Canonical and Compatible\nDecomposition and Recomposition, as described in\nUnicode Standard Annex #15.\n",
@@ -887,7 +887,7 @@
       ]
     },
     {
-      "uniqueId": "crate:uniffi",
+      "uniqueId": "crate:uniffi@0.33.0",
       "artifactVersion": "0.33.0",
       "name": "uniffi",
       "description": "a multi-language bindings generator for rust",
@@ -897,7 +897,7 @@
       ]
     },
     {
-      "uniqueId": "crate:uniffi_core",
+      "uniqueId": "crate:uniffi_core@0.33.0",
       "artifactVersion": "0.33.0",
       "name": "uniffi_core",
       "description": "a multi-language bindings generator for rust (runtime support code)",
@@ -907,7 +907,7 @@
       ]
     },
     {
-      "uniqueId": "crate:uniffi_internal_macros",
+      "uniqueId": "crate:uniffi_internal_macros@0.33.0",
       "artifactVersion": "0.33.0",
       "name": "uniffi_internal_macros",
       "description": "a multi-language bindings generator for rust (interal macro crate)",
@@ -917,7 +917,7 @@
       ]
     },
     {
-      "uniqueId": "crate:uniffi_macros",
+      "uniqueId": "crate:uniffi_macros@0.33.0",
       "artifactVersion": "0.33.0",
       "name": "uniffi_macros",
       "description": "a multi-language bindings generator for rust (convenience macros)",
@@ -927,7 +927,7 @@
       ]
     },
     {
-      "uniqueId": "crate:uniffi_meta",
+      "uniqueId": "crate:uniffi_meta@0.33.0",
       "artifactVersion": "0.33.0",
       "name": "uniffi_meta",
       "description": "uniffi_meta",
@@ -937,7 +937,7 @@
       ]
     },
     {
-      "uniqueId": "crate:uniffi_pipeline",
+      "uniqueId": "crate:uniffi_pipeline@0.33.0",
       "artifactVersion": "0.33.0",
       "name": "uniffi_pipeline",
       "description": "a multi-language bindings generator for rust (codegen and cli tooling)",
@@ -947,7 +947,7 @@
       ]
     },
     {
-      "uniqueId": "crate:walkdir",
+      "uniqueId": "crate:walkdir@3.1.1",
       "artifactVersion": "3.1.1",
       "name": "walkdir",
       "description": "Recursively walk a directory.",
@@ -957,7 +957,7 @@
       ]
     },
     {
-      "uniqueId": "crate:winnow",
+      "uniqueId": "crate:winnow@1.0.5",
       "artifactVersion": "1.0.5",
       "name": "winnow",
       "description": "A byte-oriented, zero-copy, parser combinators library",
@@ -967,7 +967,7 @@
       ]
     },
     {
-      "uniqueId": "crate:zmij",
+      "uniqueId": "crate:zmij@1.0.23",
       "artifactVersion": "1.0.23",
       "name": "zmij",
       "description": "A double-to-string conversion algorithm based on Schubfach and xjb",
