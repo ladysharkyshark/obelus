@@ -65,11 +65,11 @@ private fun byArtist(artists: List<Artist>): List<Section> {
             .buildImmutableIndex()
     return artists
         .map { artist ->
-            artist.sortName to
+            artist.filedUnder to
                 Section(
                     key = artist.key,
                     title = artist.name,
-                    label = indexLabel(artist.sortName, alphabet),
+                    label = indexLabel(artist.filedUnder, alphabet),
                     albums = artist.albums.sortedWith(compareBy<Album> { it.date }.thenBy(names, Album::title)),
                     artistKey = artist.key,
                 )
@@ -99,24 +99,23 @@ private fun indexLabel(name: String, alphabet: AlphabeticIndex.ImmutableIndex<Un
 
 data class Genre(val key: String, val name: String, val albums: List<Album>)
 
-/** Merges the spellings of each genre. The most common genres come first. */
+/**
+ * Merges the spellings of each genre. The most common genres come first. Their albums are in the
+ * order of [albums].
+ */
 fun genres(rows: List<GenreAlbum>, albums: List<Album>): List<Genre> {
-    val byFolder = albums.associateBy { it.folder }
     val names = nameOrder()
     return rows
         .groupBy { it.key }
         .map { (key, rows) ->
+            val folders = rows.map { it.albumFolder }.toSet()
             val spellings = rows.groupBy { it.name }.mapValues { (_, uses) -> uses.sumOf { it.songs } }
             Genre(
                 key = key,
                 name = spellings.maxBy { it.value }.key,
-                albums =
-                    rows.mapNotNull { byFolder[it.albumFolder] }.distinct().inOrderOfArtists(),
+                albums = albums.filter { it.folder in folders },
             )
         }
         .filter { it.albums.isNotEmpty() }
         .sortedWith(compareByDescending<Genre> { it.albums.size }.thenBy(names, Genre::name))
 }
-
-fun List<Album>.inOrderOfArtists() =
-    sortedWith(compareBy(nameOrder(), Album::artistSort).thenBy(Album::date))

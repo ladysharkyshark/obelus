@@ -155,19 +155,23 @@ data class GenreFamily(
 /** [unsorted] are the genres that nobody knows the family of. */
 data class GenreGroups(val families: List<GenreFamily>, val unsorted: List<Genre>)
 
-/** Sorts [genres] into families. What the user chose goes before what the app knows. */
-fun groups(genres: List<Genre>, choices: List<GenreChoice>): GenreGroups {
+/**
+ * Sorts [genres] into families. What the user chose goes before what the app knows. The albums of a
+ * family are in the order of [albums].
+ */
+fun groups(genres: List<Genre>, choices: List<GenreChoice>, albums: List<Album>): GenreGroups {
     val chosen = choices.associate { it.genreKey to it.familyKey }
     val names = genreFamilies().associate { it.key to it.name }
     val byFamily = genres.groupBy { chosen[it.key] ?: genreFamily(it.name)?.key }
     val families =
         byFamily.mapNotNull { (key, genres) ->
             if (key == null) return@mapNotNull null
+            val folders = genres.flatMap { it.albums }.map { it.folder }.toSet()
             GenreFamily(
                 key = key,
                 name = names[key] ?: genres.first().name,
                 genres = genres,
-                albums = genres.flatMap { it.albums }.distinct().inOrderOfArtists(),
+                albums = albums.filter { it.folder in folders },
             )
         }
     return GenreGroups(

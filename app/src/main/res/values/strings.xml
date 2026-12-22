@@ -234,6 +234,9 @@
     <string name="joint_albums">List albums by several artists</string>
     <string name="joint_albums_each">Under each artist</string>
     <string name="joint_albums_together">Under their joint name, like \u201cA &amp; B\u201d</string>
+    <string name="artist_order">Sort artists</string>
+    <string name="artist_order_name">By the name you see</string>
+    <string name="artist_order_sort_name">By the sort name in the tags, like \u201cBeatles, The\u201d</string>
     <string name="genre_families">Group related genres</string>
     <string name="genre_families_summary">Sort the genres page into families, such as shoegaze into rock</string>
     <string name="playlist_repeats">Allow the same song twice</string>

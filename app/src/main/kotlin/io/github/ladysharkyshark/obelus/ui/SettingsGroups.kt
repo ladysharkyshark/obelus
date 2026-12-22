@@ -113,6 +113,9 @@ private fun libraryGroup(settings: Settings, open: (Screen) -> Unit) =
         choiceRow(R.string.joint_albums, settings.separateArtists, listOf(true, false)) {
             getString(if (it) R.string.joint_albums_each else R.string.joint_albums_together)
         },
+        choiceRow(R.string.artist_order, settings.artistSortNames, listOf(false, true)) {
+            getString(if (it) R.string.artist_order_sort_name else R.string.artist_order_name)
+        },
         switchRow(
             R.string.genre_families,
             R.string.genre_families_summary,
