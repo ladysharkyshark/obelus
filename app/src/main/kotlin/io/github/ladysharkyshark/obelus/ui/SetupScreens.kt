@@ -74,7 +74,7 @@ fun FolderScreen() {
         text = stringResource(R.string.choose_folder_reason),
     ) {
         Button(
-            onClick = { app.scope.launch { app.settings.setLibraryFolder(music.path) } },
+            onClick = { app.scope.launch { app.settings.libraryFolder.set(music.path) } },
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.use_folder, music.name))
@@ -116,7 +116,7 @@ fun rememberFolderChooser(): () -> Unit {
         rememberLauncherForActivityResult(OpenDocumentTree()) { uri ->
             val folder = uri?.let(::folderPath)
             if (folder != null) {
-                app.scope.launch { app.settings.setLibraryFolder(folder.path) }
+                app.scope.launch { app.settings.libraryFolder.set(folder.path) }
             } else if (uri != null) {
                 Toast.makeText(context, R.string.folder_unusable, Toast.LENGTH_LONG).show()
             }

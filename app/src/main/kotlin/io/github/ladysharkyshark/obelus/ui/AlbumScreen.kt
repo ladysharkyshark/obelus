@@ -82,6 +82,35 @@ private fun AlbumMenu(songs: List<Song>, player: Player?) {
     }
 }
 
+/** Opens the page of the artist, or a menu if there are several. */
+@Composable
+private fun ArtistLink(album: Album, open: (Screen) -> Unit) {
+    val artists = rememberArtistsOf(album.folder)
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        Text(
+            album.artist,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier =
+                Modifier.clip(MaterialTheme.shapes.small)
+                    .clickable {
+                        if (artists.size > 1) isOpen = true
+                        else artists.firstOrNull()?.let { open(Screen.Artist(it.key)) }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+        DropdownMenu(
+            expanded = isOpen,
+            onDismissRequest = { isOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            ArtistItems(artists, { isOpen = false }, open)
+        }
+    }
+}
+
 @Composable
 private fun SongsOfAlbum(
     album: Album,
@@ -113,16 +142,7 @@ private fun SongsOfAlbum(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 16.dp),
                 )
-                Text(
-                    album.artist,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier.clip(MaterialTheme.shapes.small)
-                            .clickable { open(Screen.Artist(album.artistKey)) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
+                ArtistLink(album, open)
                 Text(
                     listOfNotNull(
                             album.year.ifEmpty { null },

@@ -16,10 +16,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.Setting
 import io.github.ladysharkyshark.obelus.core.GainMode
-import io.github.ladysharkyshark.obelus.core.GainSettings
 import io.github.ladysharkyshark.obelus.obelus
-import io.github.ladysharkyshark.obelus.ui.Choice
+import io.github.ladysharkyshark.obelus.ui.SettingsChoice
 import io.github.ladysharkyshark.obelus.ui.SettingsSection
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -30,57 +30,43 @@ private const val MAX_PREAMP = 12f
 @Composable
 fun GainSection() {
     val context = LocalContext.current
-    val preferences = context.obelus.gainPreferences
-    val loaded by preferences.settings.collectAsStateWithLifecycle(initialValue = null)
-    val measure by preferences.measure.collectAsStateWithLifecycle(Measure.WHERE_NEEDED)
-    val scope = context.obelus.scope
-    val settings = loaded ?: return
+    val settings = context.obelus.settings
+    val mode by settings.gainMode.collectAsStateWithLifecycle(settings.gainMode.default)
+    val measureMore = { LoudnessWorker.schedule(context) }
 
     SettingsSection(stringResource(R.string.gain_title)) {
-        Choice(
-            stringResource(R.string.gain_mode),
-            settings.mode,
-            GainMode.entries,
-            { stringResource(it.label) },
-        ) {
-            scope.launch {
-                preferences.setMode(it)
-                LoudnessWorker.schedule(context)
-            }
+        SettingsChoice(R.string.gain_mode, settings.gainMode, GainMode.entries, measureMore) {
+            stringResource(it.label)
         }
-        if (settings.mode != GainMode.OFF) {
-            Preamp(settings) { scope.launch { preferences.setPreamp(it) } }
-            Choice(
-                stringResource(R.string.gain_clipping),
-                settings.preservePeaks,
+        if (mode != GainMode.OFF) {
+            Preamp(settings.gainPreamp)
+            SettingsChoice(
+                R.string.gain_clipping,
+                settings.gainPreservePeaks,
                 listOf(false, true),
-                {
-                    stringResource(
-                        if (it) R.string.gain_clipping_lower else R.string.gain_clipping_limit
-                    )
-                },
             ) {
-                scope.launch { preferences.setPreservePeaks(it) }
+                stringResource(
+                    if (it) R.string.gain_clipping_lower else R.string.gain_clipping_limit
+                )
             }
-            Choice(
-                stringResource(R.string.gain_measure),
-                measure,
+            SettingsChoice(
+                R.string.gain_measure,
+                settings.gainMeasure,
                 Measure.entries,
-                { stringResource(it.label) },
+                measureMore,
             ) {
-                scope.launch {
-                    preferences.setMeasure(it)
-                    LoudnessWorker.schedule(context)
-                }
+                stringResource(it.label)
             }
         }
     }
 }
 
 @Composable
-private fun Preamp(settings: GainSettings, onChange: (Float) -> Unit) {
+private fun Preamp(setting: Setting<Float>) {
+    val app = LocalContext.current.obelus
+    val saved by setting.collectAsStateWithLifecycle(setting.default)
     // Follows the finger, and is only saved when it lets go.
-    var preamp by remember(settings.preamp) { mutableFloatStateOf(settings.preamp) }
+    var preamp by remember(saved) { mutableFloatStateOf(saved) }
     val title = stringResource(R.string.gain_preamp)
     ListItem(
         headlineContent = { Text(title) },
@@ -89,7 +75,7 @@ private fun Preamp(settings: GainSettings, onChange: (Float) -> Unit) {
             Slider(
                 value = preamp,
                 onValueChange = { preamp = (it * 2).roundToInt() / 2f },
-                onValueChangeFinished = { onChange(preamp) },
+                onValueChangeFinished = { app.scope.launch { setting.set(preamp) } },
                 valueRange = -MAX_PREAMP..MAX_PREAMP,
                 modifier = Modifier.semantics { contentDescription = title },
             )

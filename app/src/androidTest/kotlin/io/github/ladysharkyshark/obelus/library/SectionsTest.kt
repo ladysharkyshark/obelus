@@ -26,6 +26,9 @@ class SectionsTest {
             releaseGroupId = null,
         )
 
+    private fun sections(albums: List<Album>, order: LibraryOrder) =
+        sections(albums, artists(albums, emptyList(), emptyList(), separately = true), order)
+
     @Test
     fun filesArtistsUnderTheirSortName() {
         val albums =

@@ -45,6 +45,10 @@ Songs have to be in a folder for the album, inside a folder for the artist. Tags
 they leave out is taken from the path, which is best understood if it looks like
 `Artist/(year) Album/Disc #/## - Track.ext`.
 
+## Settings
+
+[docs/settings.md](docs/settings.md) lists every setting with its default, and explains how to add one.
+
 ## ReplayGain
 
 Obelus evens out the volume of songs, by track, by album, or automatically: by album while songs of

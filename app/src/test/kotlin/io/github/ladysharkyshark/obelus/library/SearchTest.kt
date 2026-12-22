@@ -21,13 +21,17 @@ class SearchTest {
             releaseGroupId = null,
         )
 
+    private val albums =
+        listOf(
+            album("†††", "Öde", sort = "Crosses"),
+            album("霧の階段", "青い波", sort = "Kiri no Kaidan"),
+            album("R.E.X.", "The Hip‐Hop Mix"),
+        )
+
     private val index =
         SearchIndex(
-            listOf(
-                album("†††", "Öde", sort = "Crosses"),
-                album("霧の階段", "青い波", sort = "Kiri no Kaidan"),
-                album("R.E.X.", "The Hip‐Hop Mix"),
-            ),
+            artists(albums, emptyList(), emptyList(), separately = true),
+            albums,
             listOf(
                 SearchableSong("1", "Over the Sea", "Öde", "††† Crosses"),
                 SearchableSong("2", "Sea Song", "青い波", "霧の階段 feat. Björn Guest"),
@@ -37,7 +41,7 @@ class SearchTest {
             naturalOrder(),
         )
 
-    private fun artists(query: String) = index.search(query).artists.map { it.first().artist }
+    private fun artists(query: String) = index.search(query).artists.map { it.name }
 
     private fun songs(query: String) = index.search(query).songs
 

@@ -27,7 +27,7 @@ pub use text::read as read_text;
 
 /// Part of every fingerprint. Raise it when songs should be read again, because this code now
 /// understands them differently.
-const SCANNER_VERSION: u32 = 3;
+const SCANNER_VERSION: u32 = 4;
 
 /// The files of one album, which have not been opened yet.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]

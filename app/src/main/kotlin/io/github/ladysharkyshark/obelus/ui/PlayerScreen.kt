@@ -1,6 +1,7 @@
 package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -25,12 +26,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -48,11 +51,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -158,6 +166,14 @@ private fun NowPlaying(
     val wantsLyrics by app.settings.showLyrics.collectAsStateWithLifecycle(false)
     val showLyrics = wantsLyrics && song?.hasLyrics == true
     val coverTap by app.settings.coverTap.collectAsStateWithLifecycle(CoverTap.Nothing)
+    val springyMotion by app.settings.springyMotion.collectAsStateWithLifecycle(true)
+    val isPlaying = !rememberPlayPauseButtonState(player).showPlay
+    // Steps back while paused.
+    val coverScale by
+        animateFloatAsState(
+            if (isPlaying || !springyMotion) 1f else 0.9f,
+            MaterialTheme.motionScheme.slowSpatialSpec(),
+        )
     // The small cover beside the title leads back.
     val coverModifier =
         when (coverTap) {
@@ -167,7 +183,7 @@ private fun NowPlaying(
                     enabled = song?.hasLyrics == true,
                     onClickLabel = stringResource(R.string.lyrics),
                 ) {
-                    app.scope.launch { app.settings.setShowLyrics(!showLyrics) }
+                    app.scope.launch { app.settings.showLyrics.set(!showLyrics) }
                 }
         }
 
@@ -181,7 +197,10 @@ private fun NowPlaying(
             } else {
                 Cover(
                     artwork,
-                    Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).then(coverModifier),
+                    Modifier.fillMaxSize()
+                        .scale(coverScale)
+                        .clip(RoundedCornerShape(28.dp))
+                        .then(coverModifier),
                     corner = 28.dp,
                 )
             }
@@ -198,14 +217,14 @@ private fun NowPlaying(
             ErrorText(player, color = MaterialTheme.colorScheme.error)
         }
         SeekBar(player, Modifier.padding(horizontal = 8.dp))
-        MainButtons(player)
+        MainButtons(player, springyMotion)
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp),
         ) {
             IconToggleButton(
                 checked = showLyrics,
-                onCheckedChange = { app.scope.launch { app.settings.setShowLyrics(it) } },
+                onCheckedChange = { app.scope.launch { app.settings.showLyrics.set(it) } },
                 enabled = song?.hasLyrics == true,
                 colors =
                     IconButtonDefaults.iconToggleButtonColors(
@@ -315,7 +334,7 @@ private fun SeekBar(player: Player?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MainButtons(player: Player?) {
+private fun MainButtons(player: Player?, springyMotion: Boolean) {
     val previous = rememberPreviousButtonState(player)
     val playPause = rememberPlayPauseButtonState(player)
     val next = rememberNextButtonState(player)
@@ -326,10 +345,13 @@ private fun MainButtons(player: Player?) {
         modifier = Modifier.fillMaxWidth().height(80.dp),
     ) {
         ShuffleButton(player)
+        // The corners react to being pressed, and the play button is round until music plays.
+        val square = MaterialTheme.shapes.extraLarge
+        val pressed = if (springyMotion) MaterialTheme.shapes.medium else square
         FilledTonalIconButton(
             onClick = previous::onClick,
             enabled = previous.isEnabled,
-            shape = MaterialTheme.shapes.extraLarge,
+            shapes = IconButtonShapes(square, pressed),
             modifier = Modifier.weight(1f).height(72.dp),
         ) {
             Icon(
@@ -337,25 +359,44 @@ private fun MainButtons(player: Player?) {
                 stringResource(R.string.previous),
             )
         }
-        FilledIconButton(
-            onClick = playPause::onClick,
+        val playLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause)
+        val colors = MaterialTheme.colorScheme
+        FilledIconToggleButton(
+            checked = !playPause.showPlay,
+            onCheckedChange = { playPause.onClick() },
             enabled = playPause.isEnabled,
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.weight(1.5f).fillMaxHeight(),
+            shapes = IconToggleButtonShapes(if (springyMotion) CircleShape else square, pressed, square),
+            colors =
+                IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
+                    checkedContainerColor = colors.primary,
+                    checkedContentColor = colors.onPrimary,
+                ),
+            modifier =
+                Modifier.weight(1.5f).fillMaxHeight().clearAndSetSemantics {
+                    // The label says what it does, so "on" and "off" would only confuse.
+                    contentDescription = playLabel
+                    role = Role.Button
+                    onClick {
+                        playPause.onClick()
+                        true
+                    }
+                },
         ) {
             Icon(
                 painterResource(
                     if (playPause.showPlay) R.drawable.ic_play_arrow_filled
                     else R.drawable.ic_pause_filled
                 ),
-                stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
+                contentDescription = null,
                 Modifier.size(36.dp),
             )
         }
         FilledTonalIconButton(
             onClick = next::onClick,
             enabled = next.isEnabled,
-            shape = MaterialTheme.shapes.extraLarge,
+            shapes = IconButtonShapes(square, pressed),
             modifier = Modifier.weight(1f).height(72.dp),
         ) {
             Icon(painterResource(R.drawable.ic_skip_next_filled), stringResource(R.string.next))

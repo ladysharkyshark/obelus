@@ -49,6 +49,7 @@ import io.github.ladysharkyshark.obelus.ObelusApp
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.SearchTap
 import io.github.ladysharkyshark.obelus.library.Album
+import io.github.ladysharkyshark.obelus.library.Artist
 import io.github.ladysharkyshark.obelus.library.SearchIndex
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.library.nameOrder
@@ -65,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** What was found, with songs ready to be shown. */
-private class Found(val artists: List<List<Album>>, val albums: List<Album>, val songs: List<Song>)
+private class Found(val artists: List<Artist>, val albums: List<Album>, val songs: List<Song>)
 
 @Composable
 fun SearchScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
@@ -73,8 +74,12 @@ fun SearchScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val index by
         produceState<SearchIndex?>(null) {
-            combine(app.albums.filterNotNull(), app.database.library().searchable()) { albums, songs ->
-                    SearchIndex(albums, songs, nameOrder())
+            combine(
+                    app.artists.filterNotNull(),
+                    app.albums.filterNotNull(),
+                    app.database.library().searchable(),
+                ) { artists, albums, songs ->
+                    SearchIndex(artists, albums, songs, nameOrder())
                 }
                 .conflate()
                 .flowOn(Dispatchers.Default)
@@ -169,10 +174,9 @@ private fun Results(query: String, found: Found, player: Player?, open: (Screen)
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = pagePadding),
     ) {
         if (found.artists.isNotEmpty()) item { ResultTitle(R.string.album_artists) }
-        items(found.artists, key = { "artist ${it.first().artistKey}" }) { albums ->
-            val newest = albums.first()
-            ResultRow(newest, newest.artist, albumCount(albums.size), corner = 24) {
-                open(Screen.Artist(newest.artistKey))
+        items(found.artists, key = { "artist ${it.key}" }) { artist ->
+            ResultRow(artist.albums.last(), artist.name, albumCount(artist.albums.size), corner = 24) {
+                open(Screen.Artist(artist.key))
             }
         }
         if (found.albums.isNotEmpty()) item { ResultTitle(R.string.albums) }

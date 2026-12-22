@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 data class ScannedAlbum(
     val album: Album,
     val songs: List<Song>,
+    val albumArtists: List<AlbumArtist>,
     val artists: List<SongArtist>,
     val genres: List<SongGenre>,
     val findings: List<ScanFinding>,
@@ -20,11 +21,25 @@ data class ScannedAlbum(
 
 data class KnownAlbum(val folder: String, val fingerprint: Long, val addedAt: Long)
 
+data class ArtistName(val key: String, val name: String)
+
 data class GenreAlbum(val key: String, val name: String, val albumFolder: String, val songs: Int)
 
 @Dao
 interface LibraryDao {
     @Query("SELECT * FROM Album WHERE songCount > 0") fun albums(): Flow<List<Album>>
+
+    @Query("SELECT * FROM AlbumArtist ORDER BY albumFolder, position")
+    fun albumArtists(): Flow<List<AlbumArtist>>
+
+    /** What songs call those artists of joint albums that the albums don't name. */
+    @Query(
+        """
+        SELECT `key`, MIN(name) AS name FROM SongArtist
+        WHERE `key` IN (SELECT `key` FROM AlbumArtist WHERE name IS NULL) GROUP BY `key`
+        """
+    )
+    fun namesOfAlbumArtists(): Flow<List<ArtistName>>
 
     @Query("SELECT * FROM Song WHERE path = :path") fun song(path: String): Flow<Song?>
 
@@ -39,17 +54,17 @@ interface LibraryDao {
     @Query("SELECT * FROM Song WHERE albumFolder IN (:folders) ORDER BY disc, track, path")
     suspend fun songsOfAlbums(folders: List<String>): List<Song>
 
-    /** Songs that [artistKey] performs on, but that are credited to another album artist. */
+    /** Songs that [artistKey] performs on, except for those on [ownAlbums]. */
     @Query(
         """
         SELECT Song.* FROM Song
         JOIN SongArtist ON SongArtist.songPath = Song.path AND SongArtist.key = :artistKey
         JOIN Album ON Album.folder = Song.albumFolder
-        WHERE Album.artistKey != :artistKey
+        WHERE Song.albumFolder NOT IN (:ownAlbums)
         ORDER BY Album.date DESC, Song.albumFolder, Song.disc, Song.track
         """
     )
-    fun appearances(artistKey: String): Flow<List<Song>>
+    fun appearances(artistKey: String, ownAlbums: List<String>): Flow<List<Song>>
 
     /** Every spelling of every genre, with the albums that use it. */
     @Query(
@@ -101,6 +116,7 @@ interface LibraryDao {
         deleteAlbums(albums.map { it.album.folder })
         insertAlbums(albums.map { it.album })
         insertSongs(albums.flatMap { it.songs })
+        insertAlbumArtists(albums.flatMap { it.albumArtists })
         insertArtists(albums.flatMap { it.artists })
         insertGenres(albums.flatMap { it.genres })
         insertFindings(albums.flatMap { it.findings })
@@ -123,6 +139,8 @@ interface LibraryDao {
 
     @Insert suspend fun insertSongs(songs: List<Song>)
 
+    @Insert suspend fun insertAlbumArtists(artists: List<AlbumArtist>)
+
     @Insert suspend fun insertArtists(artists: List<SongArtist>)
 
     @Insert suspend fun insertGenres(genres: List<SongGenre>)
@@ -140,11 +158,14 @@ data class ListeningTime(
     val listenedMs: Long,
 )
 
+data class AlbumTotal(val folder: String, val listenedMs: Long)
+
 /** The day is written "2026-12-21", in the phone's time zone. */
 data class DayTotal(val day: String, val listenedMs: Long)
 
-/** Listening to half a song or to thirty seconds of it counts as having played it. */
-private const val COUNTS = "(listenedMs >= 30000 OR listenedMs * 2 >= durationMs)"
+/** The condition of a [io.github.ladysharkyshark.obelus.PlayRule], for its two values. */
+private const val COUNTS =
+    "(Play.listenedMs >= :ms OR (:percent > 0 AND Play.listenedMs * 100 >= Play.durationMs * :percent))"
 
 /** One row per song key. The same track can exist twice, for example as FLAC and as Opus. */
 private const val SONG_BY_KEY = "(SELECT *, MIN(path) FROM Song GROUP BY key)"
@@ -155,6 +176,18 @@ interface ListeningDao {
         "SELECT song.* FROM $SONG_BY_KEY AS song JOIN Favorite ON songKey = key ORDER BY addedAt DESC"
     )
     fun favorites(): Flow<List<Song>>
+
+    /** Favorites from before [before] that were not played since, longest forgotten first. */
+    @Query(
+        """
+        SELECT song.* FROM $SONG_BY_KEY AS song JOIN Favorite ON Favorite.songKey = song.key
+        LEFT JOIN Play ON Play.songKey = song.key AND $COUNTS
+        WHERE Favorite.addedAt < :before
+        GROUP BY song.key HAVING IFNULL(MAX(Play.startedAt), 0) < :before
+        ORDER BY MAX(IFNULL(MAX(Play.startedAt), 0), Favorite.addedAt)
+        """
+    )
+    fun forgottenFavorites(before: Long, ms: Long, percent: Int): Flow<List<Song>>
 
     @Query("SELECT EXISTS (SELECT * FROM Favorite WHERE songKey = :songKey)")
     fun isFavorite(songKey: String): Flow<Boolean>
@@ -174,13 +207,11 @@ interface ListeningDao {
         """
         SELECT song.*, COUNT(*) AS plays FROM Play
         JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
-        JOIN Album ON Album.folder = song.albumFolder
-        WHERE Album.artistKey = :artistKey
-            AND (Play.listenedMs >= 30000 OR Play.listenedMs * 2 >= Play.durationMs)
+        WHERE song.albumFolder IN (:folders) AND $COUNTS
         GROUP BY song.key ORDER BY plays DESC, MAX(Play.startedAt) DESC LIMIT :limit
         """
     )
-    fun mostPlayed(artistKey: String, limit: Int): Flow<List<PlayedSong>>
+    fun mostPlayed(folders: List<String>, limit: Int, ms: Long, percent: Int): Flow<List<PlayedSong>>
 
     @Query(
         """
@@ -192,21 +223,16 @@ interface ListeningDao {
     fun timePerDay(since: Long): Flow<List<DayTotal>>
 
     @Query("SELECT COUNT(*) FROM Play WHERE startedAt >= :since AND $COUNTS")
-    fun playCount(since: Long): Flow<Int>
+    fun playCount(since: Long, ms: Long, percent: Int): Flow<Int>
 
     @Query(
         """
-        SELECT Album.artistKey AS `key`, Album.artist AS name, MIN(Album.artwork) AS artwork,
-            SUM(Play.listenedMs) AS listenedMs
-        FROM Play
-        JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
-        JOIN Album ON Album.folder = song.albumFolder
-        WHERE Play.startedAt >= :since
-        GROUP BY Album.artistKey HAVING SUM(Play.listenedMs) > 0
-        ORDER BY SUM(Play.listenedMs) DESC LIMIT :limit
+        SELECT song.albumFolder AS folder, SUM(Play.listenedMs) AS listenedMs
+        FROM Play JOIN $SONG_BY_KEY AS song ON song.key = Play.songKey
+        WHERE Play.startedAt >= :since GROUP BY song.albumFolder
         """
     )
-    fun topArtists(since: Long, limit: Int): Flow<List<ListeningTime>>
+    fun timePerAlbum(since: Long): Flow<List<AlbumTotal>>
 
     /** A song with several genres counts in full for each of them. */
     @Query(

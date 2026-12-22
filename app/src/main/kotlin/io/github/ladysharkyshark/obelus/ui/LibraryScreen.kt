@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 fun LibraryScreen(open: (Screen) -> Unit) {
     val app = LocalContext.current.obelus
     val albums by app.albums.collectAsStateWithLifecycle()
+    val artists by app.artists.collectAsStateWithLifecycle()
     val order by app.settings.libraryOrder.collectAsStateWithLifecycle(null)
     val scan by app.scanner.state.collectAsStateWithLifecycle()
 
@@ -78,14 +79,18 @@ fun LibraryScreen(open: (Screen) -> Unit) {
         ScanStatus(scan)
 
         val currentAlbums = albums
+        val currentArtists = artists
         val currentOrder = order
-        if (currentAlbums == null || currentOrder == null) return@Column
+        if (currentAlbums == null || currentArtists == null || currentOrder == null) return@Column
         if (currentAlbums.isEmpty()) {
             if (scan == ScanState.Idle) EmptyLibrary(open)
             return@Column
         }
         OrderMenu(currentOrder)
-        val sections = remember(albums, order) { sections(currentAlbums, currentOrder) }
+        val sections =
+            remember(albums, artists, order) {
+                sections(currentAlbums, currentArtists, currentOrder)
+            }
         AlbumWall(sections, open)
     }
 }
@@ -153,7 +158,7 @@ private fun OrderMenu(order: LibraryOrder) {
         ) {
             for (entry in LibraryOrder.entries) {
                 MenuItem(entry.label, { isOpen = false }) {
-                    app.scope.launch { app.settings.setLibraryOrder(entry) }
+                    app.scope.launch { app.settings.libraryOrder.set(entry) }
                 }
             }
         }
@@ -195,7 +200,8 @@ private fun AlbumWall(sections: List<Section>, open: (Screen) -> Unit) {
                 ) {
                     WallHeader(section, open)
                 }
-                items(section.albums, key = { it.folder }, contentType = { "album" }) { album ->
+                // Joint albums are in several sections.
+                items(section.albums, key = { "${section.key} ${it.folder}" }, contentType = { "album" }) { album ->
                     Cover(
                         album.artwork,
                         Modifier.clip(RoundedCornerShape(12.dp)).clickable {

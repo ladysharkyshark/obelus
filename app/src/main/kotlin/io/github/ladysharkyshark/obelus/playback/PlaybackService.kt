@@ -57,7 +57,7 @@ class PlaybackService : MediaSessionService() {
         // Known before the first play command, which would otherwise pause a running video.
         playAlongside = runBlocking { settings.playAlongside.first() }
 
-        val gain = GainController(runBlocking { obelus.gainPreferences.settings.first() })
+        val gain = GainController(runBlocking { settings.gain.first() })
         exoPlayer =
             ExoPlayer.Builder(this, gain.renderersFactory(this))
                 .setAudioAttributes(MUSIC, /* handleAudioFocus = */ !playAlongside)
@@ -65,7 +65,7 @@ class PlaybackService : MediaSessionService() {
                 .setWakeMode(C.WAKE_MODE_LOCAL)
                 .setDeviceVolumeControlEnabled(true) // Also reports when the volume changes.
                 .build()
-        gain.start(exoPlayer, obelus.loudnessMeter, obelus.gainPreferences, scope)
+        gain.start(exoPlayer, obelus.loudnessMeter, settings.gain, scope)
         player = QueuePlayer(exoPlayer)
         player.addListener(PlayerListener())
         player.addListener(ListeningRecorder(obelus.database, obelus.scope))

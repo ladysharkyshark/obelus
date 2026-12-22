@@ -28,6 +28,7 @@ import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.play
 import io.github.ladysharkyshark.obelus.playback.shuffle
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /** An album artist: their albums, and the songs they perform on elsewhere. */
@@ -35,28 +36,31 @@ import kotlinx.coroutines.launch
 fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     val app = LocalContext.current.obelus
     val scope = rememberCoroutineScope()
-    val allAlbums by app.albums.collectAsStateWithLifecycle()
-    val albums =
-        remember(allAlbums, key) {
-            allAlbums.orEmpty().filter { it.artistKey == key }.sortedByDescending { it.date }
-        }
+    val artists by app.artists.collectAsStateWithLifecycle()
+    val artist = remember(artists, key) { artists?.find { it.key == key } }
+    val albums = remember(artist) { artist?.albums.orEmpty().asReversed() }
+    val playRule by app.settings.playRule.collectAsStateWithLifecycle(null)
     val mostPlayed by
-        remember(key) { app.database.listening().mostPlayed(key, limit = 5) }
+        remember(albums, playRule) {
+                val rule = playRule ?: return@remember flowOf(emptyList())
+                val folders = albums.map { it.folder }
+                app.database.listening().mostPlayed(folders, limit = 5, rule.ms, rule.percent)
+            }
             .collectAsStateWithLifecycle(emptyList())
     val appearances by
-        remember(key) { app.database.library().appearances(key) }
+        remember(albums) { app.database.library().appearances(key, albums.map { it.folder }) }
             .collectAsStateWithLifecycle(emptyList())
 
     Column {
         BackHeader(back)
-        val newest = albums.firstOrNull() ?: return@Column
+        if (artist == null) return@Column
         LazyVerticalGrid(
             columns = GridCells.Adaptive(108.dp),
             contentPadding = PaddingValues(start = pagePadding, end = pagePadding, bottom = pagePadding),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             fullWidth {
-                CollectionHeader(newest.artist, albums) { shuffled ->
+                CollectionHeader(artist.name, albums) { shuffled ->
                     scope.launch {
                         val songs = app.songsOf(albums)
                         if (shuffled) player?.shuffle(songs) else player?.play(songs)

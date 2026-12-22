@@ -40,7 +40,7 @@ class PlaybackTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val audioManager = context.getSystemService(AudioManager::class.java)
-    private val settings = Settings(context)
+    private val settings = Settings(context.dataStore)
     private val videoFocus =
         AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(
@@ -79,7 +79,7 @@ class PlaybackTest {
             player.release()
             activity.finish()
         }
-        settings.setPlayAlongside(playAlongsideBefore)
+        settings.playAlongside.set(playAlongsideBefore)
     }
 
     @Test
@@ -94,7 +94,7 @@ class PlaybackTest {
 
     @Test
     fun otherAppPausesByDefault() = runBlocking {
-        settings.setPlayAlongside(false)
+        settings.playAlongside.set(false)
         play("tagged.ogg")
         startVideo()
         eventually("paused by the video") { !player.isPlaying }
@@ -102,7 +102,7 @@ class PlaybackTest {
 
     @Test
     fun otherAppDoesNotPauseWhenPlayingAlongside() = runBlocking {
-        settings.setPlayAlongside(true)
+        settings.playAlongside.set(true)
         play("tagged.ogg")
         startVideo()
         delay(2.seconds)
@@ -111,7 +111,7 @@ class PlaybackTest {
 
     @Test
     fun callPausesAndResumesWhenPlayingAlongside() = runBlocking {
-        settings.setPlayAlongside(true)
+        settings.playAlongside.set(true)
         play("tagged.ogg")
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         eventually("paused by the call") { !player.isPlaying }

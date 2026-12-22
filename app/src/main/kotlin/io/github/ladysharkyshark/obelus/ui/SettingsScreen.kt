@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,8 +37,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import io.github.ladysharkyshark.obelus.CoverTap
 import io.github.ladysharkyshark.obelus.OutsideButton
+import io.github.ladysharkyshark.obelus.PlayRule
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.SearchTap
+import io.github.ladysharkyshark.obelus.Setting
 import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
@@ -53,6 +56,7 @@ fun SettingsScreen(open: (Screen) -> Unit, back: () -> Unit) {
             PlaybackSection()
             GainSection()
             AppearanceSection()
+            HistorySection()
             InterruptionsSection()
         }
     }
@@ -87,42 +91,29 @@ private fun LibrarySection(open: (Screen) -> Unit) {
         ) {
             open(Screen.ScanReport)
         }
+        SettingsChoice(R.string.joint_albums, app.settings.separateArtists, listOf(true, false)) {
+            stringResource(if (it) R.string.joint_albums_each else R.string.joint_albums_together)
+        }
     }
 }
 
 @Composable
 private fun PlaybackSection() {
     val app = LocalContext.current.obelus
-    val upcomingOnly by app.settings.shuffleUpcomingOnly.collectAsStateWithLifecycle(false)
-    val buttons by app.settings.outsideButtons.collectAsStateWithLifecycle(emptyList())
-    val searchTap by app.settings.searchTap.collectAsStateWithLifecycle(SearchTap.PlaySong)
+    val settings = app.settings
     SettingsSection(stringResource(R.string.playback)) {
-        Choice(
-            stringResource(R.string.search_tap),
-            searchTap,
-            SearchTap.entries,
-            {
-                stringResource(
-                    when (it) {
-                        SearchTap.PlaySong -> R.string.search_tap_song
-                        SearchTap.PlayAlbum -> R.string.search_tap_album
-                        SearchTap.AddToQueue -> R.string.add_to_queue
-                    }
-                )
-            },
-        ) {
-            app.scope.launch { app.settings.setSearchTap(it) }
+        SettingsChoice(R.string.search_tap, settings.searchTap, SearchTap.entries) {
+            when (it) {
+                SearchTap.PlaySong -> stringResource(R.string.search_tap_song)
+                SearchTap.PlayAlbum -> stringResource(R.string.search_tap_album)
+                SearchTap.AddToQueue -> stringResource(R.string.add_to_queue)
+            }
         }
-        Choice(
-            stringResource(R.string.shuffle),
-            upcomingOnly,
-            listOf(false, true),
-            {
-                stringResource(if (it) R.string.shuffle_upcoming else R.string.shuffle_whole_queue)
-            },
-        ) {
-            app.scope.launch { app.settings.setShuffleUpcomingOnly(it) }
+        SettingsChoice(R.string.shuffle, settings.shuffleUpcomingOnly, listOf(false, true)) {
+            stringResource(if (it) R.string.shuffle_upcoming else R.string.shuffle_whole_queue)
         }
+        val buttons by
+            settings.outsideButtons.collectAsStateWithLifecycle(settings.outsideButtons.default)
         val titles =
             listOf(R.string.outside_button_1, R.string.outside_button_2, R.string.outside_button_3)
         buttons.forEachIndexed { place, button ->
@@ -130,14 +121,21 @@ private fun PlaybackSection() {
                 stringResource(titles[place]),
                 button,
                 OutsideButton.entries,
-                { stringResource(it.label) },
+                {
+                    when (it) {
+                        OutsideButton.Shuffle -> stringResource(R.string.shuffle)
+                        OutsideButton.Favorite -> stringResource(R.string.favorite)
+                        OutsideButton.Repeat -> stringResource(R.string.repeat)
+                        OutsideButton.None -> stringResource(R.string.nothing)
+                    }
+                },
             ) { choice ->
                 val changed = buttons.toMutableList()
                 // A button is only in one place, so they swap.
                 val before = if (choice == OutsideButton.None) -1 else buttons.indexOf(choice)
                 if (before >= 0) changed[before] = button
                 changed[place] = choice
-                app.scope.launch { app.settings.setOutsideButtons(changed) }
+                app.scope.launch { settings.outsideButtons.set(changed) }
             }
         }
         Text(
@@ -149,86 +147,81 @@ private fun PlaybackSection() {
     }
 }
 
-private val OutsideButton.label: Int
-    get() =
-        when (this) {
-            OutsideButton.Shuffle -> R.string.shuffle
-            OutsideButton.Favorite -> R.string.favorite
-            OutsideButton.Repeat -> R.string.repeat
-            OutsideButton.None -> R.string.nothing
-        }
-
 @Composable
 private fun AppearanceSection() {
-    val app = LocalContext.current.obelus
-    val pureBlack by app.settings.pureBlack.collectAsStateWithLifecycle(false)
-    val lyricsKeepScreenOn by app.settings.lyricsKeepScreenOn.collectAsStateWithLifecycle(false)
-    val coverTap by app.settings.coverTap.collectAsStateWithLifecycle(CoverTap.Nothing)
+    val settings = LocalContext.current.obelus.settings
     SettingsSection(stringResource(R.string.appearance)) {
-        Choice(
-            stringResource(R.string.cover_tap),
-            coverTap,
-            CoverTap.entries,
-            {
-                stringResource(
-                    when (it) {
-                        CoverTap.Nothing -> R.string.nothing
-                        CoverTap.Lyrics -> R.string.cover_tap_lyrics
-                    }
-                )
-            },
-        ) {
-            app.scope.launch { app.settings.setCoverTap(it) }
+        SettingsChoice(R.string.cover_tap, settings.coverTap, CoverTap.entries) {
+            when (it) {
+                CoverTap.Nothing -> stringResource(R.string.nothing)
+                CoverTap.Lyrics -> stringResource(R.string.cover_tap_lyrics)
+            }
+        }
+        SettingsSwitch(R.string.pure_black, R.string.pure_black_summary, settings.pureBlack)
+        SettingsSwitch(
+            R.string.springy_motion,
+            R.string.springy_motion_summary,
+            settings.springyMotion,
+        )
+        SettingsChoice(R.string.lyrics_background, settings.lyricsColored, listOf(false, true)) {
+            stringResource(
+                if (it) R.string.lyrics_background_cover else R.string.lyrics_background_none
+            )
         }
         SettingsSwitch(
-            stringResource(R.string.pure_black),
-            stringResource(R.string.pure_black_summary),
-            pureBlack,
-        ) {
-            app.scope.launch { app.settings.setPureBlack(it) }
+            R.string.lyrics_keep_screen_on,
+            R.string.lyrics_keep_screen_on_summary,
+            settings.lyricsKeepScreenOn,
+        )
+    }
+}
+
+@Composable
+private fun HistorySection() {
+    val settings = LocalContext.current.obelus.settings
+    SettingsSection(stringResource(R.string.listening_history)) {
+        SettingsChoice(R.string.play_rule, settings.playRule, PlayRule.entries) {
+            when (it) {
+                PlayRule.Started -> stringResource(R.string.play_rule_started)
+                PlayRule.HalfOrThirtySeconds -> stringResource(R.string.play_rule_thirty_seconds)
+                PlayRule.HalfOrFourMinutes -> stringResource(R.string.play_rule_four_minutes)
+                PlayRule.Half -> stringResource(R.string.play_rule_half)
+                PlayRule.NearlyAll -> stringResource(R.string.play_rule_nearly_all)
+            }
         }
-        SettingsSwitch(
-            stringResource(R.string.lyrics_keep_screen_on),
-            stringResource(R.string.lyrics_keep_screen_on_summary),
-            lyricsKeepScreenOn,
+        SettingsChoice(
+            R.string.forgotten_after,
+            settings.forgottenMonths,
+            listOf(1, 2, 3, 6, 12, 24),
         ) {
-            app.scope.launch { app.settings.setLyricsKeepScreenOn(it) }
+            pluralStringResource(R.plurals.months_without_play, it, it)
         }
     }
 }
 
 @Composable
 private fun InterruptionsSection() {
-    val app = LocalContext.current.obelus
-    val playAlongside by app.settings.playAlongside.collectAsStateWithLifecycle(false)
-    val pauseWhenSilent by app.settings.pauseWhenSilent.collectAsStateWithLifecycle(false)
-    val silenceMinutes by app.settings.silenceMinutes.collectAsStateWithLifecycle(0)
+    val settings = LocalContext.current.obelus.settings
+    val pauseWhenSilent by settings.pauseWhenSilent.collectAsStateWithLifecycle(false)
     SettingsSection(stringResource(R.string.interruptions)) {
         SettingsSwitch(
-            stringResource(R.string.play_alongside),
-            stringResource(R.string.play_alongside_summary),
-            playAlongside,
-        ) {
-            app.scope.launch { app.settings.setPlayAlongside(it) }
-        }
+            R.string.play_alongside,
+            R.string.play_alongside_summary,
+            settings.playAlongside,
+        )
         SettingsSwitch(
-            stringResource(R.string.pause_when_silent),
-            stringResource(R.string.pause_when_silent_summary),
-            pauseWhenSilent,
-        ) {
-            app.scope.launch { app.settings.setPauseWhenSilent(it) }
-        }
+            R.string.pause_when_silent,
+            R.string.pause_when_silent_summary,
+            settings.pauseWhenSilent,
+        )
         if (pauseWhenSilent) {
-            Choice(
-                stringResource(R.string.silence_resume),
-                silenceMinutes,
+            SettingsChoice(
+                R.string.silence_resume,
+                settings.silenceMinutes,
                 listOf(0, 1, 5, 15, 30, 60),
-                {
-                    if (it == 0) stringResource(R.string.silence_resume_never)
-                    else pluralStringResource(R.plurals.silence_resume_within, it, it)
-                },
             ) {
-                app.scope.launch { app.settings.setSilenceMinutes(it) }
+                if (it == 0) stringResource(R.string.silence_resume_never)
+                else pluralStringResource(R.plurals.silence_resume_within, it, it)
             }
         }
     }
@@ -255,23 +248,39 @@ fun SettingsRow(title: String, summary: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun SettingsSwitch(
-    title: String,
-    summary: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
+fun SettingsSwitch(@StringRes title: Int, @StringRes summary: Int, setting: Setting<Boolean>) {
+    val app = LocalContext.current.obelus
+    val checked by setting.collectAsStateWithLifecycle(setting.default)
     ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(summary) },
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = { Text(stringResource(summary)) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        modifier =
+            Modifier.toggleable(checked, role = Role.Switch) { app.scope.launch { setting.set(it) } },
     )
+}
+
+@Composable
+fun <T> SettingsChoice(
+    @StringRes title: Int,
+    setting: Setting<T>,
+    options: List<T>,
+    onChanged: () -> Unit = {},
+    label: @Composable (T) -> String,
+) {
+    val app = LocalContext.current.obelus
+    val current by setting.collectAsStateWithLifecycle(setting.default)
+    Choice(stringResource(title), current, options, label) {
+        app.scope.launch {
+            setting.set(it)
+            onChanged()
+        }
+    }
 }
 
 /** A row that opens a menu with [options]. */
 @Composable
-fun <T> Choice(
+private fun <T> Choice(
     title: String,
     current: T,
     options: List<T>,

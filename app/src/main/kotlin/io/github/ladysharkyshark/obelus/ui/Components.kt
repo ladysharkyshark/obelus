@@ -51,6 +51,7 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
+import io.github.ladysharkyshark.obelus.library.Artist
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.addToQueue
@@ -319,17 +320,37 @@ fun SongMenu(
             app.scope.launch { app.setFavorite(song, !isFavorite) }
         }
         MenuItem(R.string.go_to_album, close) { open(Screen.Album(song.albumFolder)) }
-        MenuItem(R.string.go_to_artist, close) {
-            val album = app.albums.value?.find { it.folder == song.albumFolder }
-            if (album != null) open(Screen.Artist(album.artistKey))
+        ArtistItems(rememberArtistsOf(song.albumFolder), close, open)
+    }
+}
+
+/** The album artists of the album in this [folder]. */
+@Composable
+fun rememberArtistsOf(folder: String): List<Artist> {
+    val artists by LocalContext.current.obelus.artists.collectAsStateWithLifecycle()
+    return remember(artists, folder) {
+        artists.orEmpty().filter { artist -> artist.albums.any { it.folder == folder } }
+    }
+}
+
+/** Leads to the pages of these artists. */
+@Composable
+fun ArtistItems(artists: List<Artist>, close: () -> Unit, open: (Screen) -> Unit) {
+    for (artist in artists) {
+        MenuItem(stringResource(R.string.go_to, artist.name), close) {
+            open(Screen.Artist(artist.key))
         }
     }
 }
 
 @Composable
-fun MenuItem(label: Int, close: () -> Unit, onClick: () -> Unit) {
+fun MenuItem(label: Int, close: () -> Unit, onClick: () -> Unit) =
+    MenuItem(stringResource(label), close, onClick)
+
+@Composable
+fun MenuItem(label: String, close: () -> Unit, onClick: () -> Unit) {
     DropdownMenuItem(
-        text = { Text(stringResource(label)) },
+        text = { Text(label) },
         onClick = {
             close()
             onClick()

@@ -175,3 +175,6 @@ androidComponents {
             .addGeneratedSourceDirectory(bindings, GenerateUniffiBindings::outputDir)
     }
 }
+
+// One of the tests compares it with the code.
+tasks.withType<Test> { inputs.file(rootProject.file("docs/settings.md")) }
