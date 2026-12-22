@@ -50,6 +50,11 @@ interface LibraryDao {
     @Query("SELECT * FROM Song WHERE path IN (:paths)")
     suspend fun findSongs(paths: List<String>): List<Song>
 
+    @Query("SELECT * FROM Song ORDER BY RANDOM() LIMIT :limit")
+    suspend fun randomSongs(limit: Int): List<Song>
+
+    @Query("SELECT EXISTS (SELECT * FROM Song)") suspend fun hasSongs(): Boolean
+
     @Query("SELECT * FROM Song WHERE albumFolder = :folder ORDER BY disc, track, path")
     fun songsOfAlbum(folder: String): Flow<List<Song>>
 

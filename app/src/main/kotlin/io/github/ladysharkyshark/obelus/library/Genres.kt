@@ -132,6 +132,8 @@ interface GenreDao {
 
     @Query("SELECT * FROM GenreChoice") fun choices(): Flow<List<GenreChoice>>
 
+    @Query("SELECT * FROM GenreChoice") suspend fun allChoices(): List<GenreChoice>
+
     /** Leaves out genres that already have a choice, and returns -1 for those. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addChoices(choices: List<GenreChoice>): List<Long>

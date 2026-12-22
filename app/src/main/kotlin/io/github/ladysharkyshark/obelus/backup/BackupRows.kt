@@ -47,7 +47,7 @@ fun BackupRows() {
                         resources.getString(
                             R.string.backed_up,
                             *amounts(
-                                backup.plays.size,
+                                backup.playCount,
                                 backup.favorites.size,
                                 backup.playlists.size,
                             ),

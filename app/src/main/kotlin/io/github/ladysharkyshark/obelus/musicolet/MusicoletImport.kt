@@ -205,10 +205,13 @@ suspend fun LibraryDatabase.store(plan: ImportPlan, now: Long) = withWriteTransa
     plan.favorites.forEachIndexed { index, match ->
         listening().addFavorite(Favorite(match.key, addedAt = index + 1L))
     }
-    for ((name, songs) in plan.playlists) {
+    plan.playlists.entries.forEachIndexed { index, (name, songs) ->
         val dao = playlists()
         val existing = dao.named(name)
-        val id = existing ?: dao.insert(Playlist(name = name, createdAt = now, changedAt = now))
+        // Backups recognize a playlist that was renamed by when it was created.
+        val created = now + index
+        val id =
+            existing ?: dao.insert(Playlist(name = name, createdAt = created, changedAt = created))
         val places = dao.places(id)
         val keys = places.map { it.songKey }.toSet()
         // The key of a song changes when its file turns up or gets IDs, but not its place.

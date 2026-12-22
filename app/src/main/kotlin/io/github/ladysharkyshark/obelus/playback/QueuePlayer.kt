@@ -21,6 +21,12 @@ class QueuePlayer(player: Player) : ForwardingSimpleBasePlayer(player) {
     /** Whether shuffling leaves the songs before the current one where they are. */
     var shuffleUpcomingOnly = false
 
+    /**
+     * The queue that Media3 is about to set again, because it was asked to play right after the
+     * service started. That doesn't end shuffling.
+     */
+    var resuming: List<MediaItem>? = null
+
     fun restore(items: List<MediaItem>, index: Int, positionMs: Long, originalOrder: List<String>?) {
         setMediaItems(items, index, positionMs)
         this.originalOrder = originalOrder
@@ -37,7 +43,8 @@ class QueuePlayer(player: Player) : ForwardingSimpleBasePlayer(player) {
     ): ListenableFuture<*> {
         // Shuffling was switched on for an empty queue, so it applies to all of the next one.
         val shuffle = originalOrder != null && player.mediaItemCount == 0
-        originalOrder = null
+        if (mediaItems != resuming) originalOrder = null
+        resuming = null
         super.handleSetMediaItems(mediaItems, startIndex, startPositionMs)
         if (shuffle) shuffle(upcomingOnly = false)
         return Futures.immediateVoidFuture()

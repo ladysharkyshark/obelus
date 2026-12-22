@@ -13,12 +13,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Puts the queue back that was playing last, then stores every change to it. Runs until cancelled.
- */
+/** Stores every change to the queue. Runs until cancelled. */
 suspend fun rememberQueue(player: QueuePlayer, database: LibraryDatabase) = coroutineScope {
-    restoreQueue(player, database)
-
     // Conflated, so that several quick changes are stored once.
     val songsChanged = Channel<Unit>(Channel.CONFLATED)
     val stateChanged = Channel<Unit>(Channel.CONFLATED)
@@ -73,7 +69,11 @@ private suspend fun saveState(player: Player, database: LibraryDatabase) {
         )
 }
 
-private suspend fun restoreQueue(player: QueuePlayer, database: LibraryDatabase) {
+/**
+ * Puts the queue back that was playing last. Doesn't prepare the player, because Media3 only tells
+ * Android about the last song while it isn't.
+ */
+suspend fun restoreQueue(player: QueuePlayer, database: LibraryDatabase) {
     val state = database.queue().state() ?: return
     val paths = database.queue().songs(original = false)
     val original = database.queue().songs(original = true)
@@ -91,5 +91,4 @@ private suspend fun restoreQueue(player: QueuePlayer, database: LibraryDatabase)
         positionMs = if (currentExists) state.positionMs else C.TIME_UNSET,
         originalOrder = original.ifEmpty { null },
     )
-    player.prepare()
 }
