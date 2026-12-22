@@ -12,6 +12,7 @@ import io.github.ladysharkyshark.obelus.Visualizer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -50,6 +51,7 @@ class VisualizerTest : AppTest() {
             }
             val moves = clocks.zipWithNext().count { (last, next) -> last != next }
             assertTrue("moved $moves times: $clocks", moves > 150)
+            assertEquals("never moves back", clocks.filterNotNull().sorted(), clocks.filterNotNull())
         } finally {
             app.musicFrames.stopWatching()
             onMain { player.pause() }

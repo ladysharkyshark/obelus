@@ -17,20 +17,26 @@ class SmoothPosition {
     private var us = 0L
     private var askedAtNs = 0L
 
+    /** False until the sound has started, which takes a moment after the player says it plays. */
+    private var isMoving = false
+
     /** Where the player is at [nowNs], when it says [position]. Only for while it plays. */
     fun at(position: MusicPosition, nowNs: Long, speed: Float): MusicPosition {
         val last = reported
         val passedNs = nowNs - askedAtNs
         val expectedUs = us + (passedNs / 1000 * speed).toLong()
         val aheadUs = position.us - expectedUs
+        val isNew = last?.mediaId != position.mediaId || passedNs > LONGEST_GAP_NS
+        val wasMoving = isMoving && !isNew
+        isMoving = wasMoving || !isNew && last?.us != position.us
         us =
             when {
-                last?.mediaId != position.mediaId || passedNs > LONGEST_GAP_NS -> position.us
-                last.us == position.us -> expectedUs
+                !wasMoving -> position.us
+                last?.us == position.us -> expectedUs
                 // Reports can only be late, so one that is ahead is right.
                 aheadUs > 0 || aheadUs < -JUMP_US -> position.us
-                // This one was probably late, by the time since it was made.
-                else -> expectedUs + aheadUs / 4
+                // This one was probably late, by the time since it was made. Never moves back for it.
+                else -> maxOf(us, expectedUs + aheadUs / 4)
             }
         reported = position
         askedAtNs = nowNs

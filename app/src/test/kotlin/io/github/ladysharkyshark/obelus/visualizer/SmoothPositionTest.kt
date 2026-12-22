@@ -11,14 +11,17 @@ class SmoothPositionTest {
     private fun at(us: Long, nowUs: Long, song: String = "a", speed: Float = 1f) =
         smooth.at(MusicPosition(song, us), nowUs * 1000, speed).us
 
-    /** Media3 may only report where it is every few hundred milliseconds. */
+    /** Media3 reports often at first, and then only every few hundred milliseconds. */
     @Test
     fun movesEvenlyBetweenReports() {
         var last = at(0, 0)
         for (now in 8_333L..5_000_000L step 8_333) {
-            val position = at(now / 170_000 * 170_000, now)
+            val report = maxOf(minOf(now, 50_000) / 10_000 * 10_000, now / 170_000 * 170_000)
+            val position = at(report, now)
             assertTrue("at $now: $position", abs(position - now) < 10_000)
-            assertTrue("from $last to $position", position - last in 5_000..17_000)
+            if (now > 50_000) {
+                assertTrue("from $last to $position", position - last in 5_000..17_000)
+            }
             last = position
         }
     }
@@ -32,6 +35,13 @@ class SmoothPositionTest {
     }
 
     @Test
+    fun waitsForTheSoundToStart() {
+        for (now in 0L..200_000L step 10_000) assertEquals(0, at(0, now))
+        assertEquals(5_000, at(5_000, 210_000))
+        assertEquals(15_000, at(5_000, 220_000))
+    }
+
+    @Test
     fun aPauseDoesNotCount() {
         at(1_000_000, 0)
         assertEquals(1_010_000, at(1_010_000, 60_000_000))
@@ -40,6 +50,7 @@ class SmoothPositionTest {
     @Test
     fun followsTheSpeed() {
         at(0, 0)
-        assertEquals(20_000, at(0, 10_000, speed = 2f))
+        at(10_000, 5_000, speed = 2f)
+        assertEquals(30_000, at(10_000, 15_000, speed = 2f))
     }
 }
