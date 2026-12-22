@@ -4,6 +4,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ladysharkyshark.obelus.Level
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.SongGenre
 import kotlinx.coroutines.flow.first
@@ -114,6 +115,7 @@ class GenresTest : AppTest() {
     @Test
     fun theMasterSwitchGoesBeforeTheOthers() {
         assertEquals(false, runBlocking { app.settings.findGenresOnline.first() })
+        runBlocking { app.settings.level.set(Level.Advanced) }
         tap(R.string.settings)
         waitForText(string(R.string.use_internet))
         assertEquals("hidden while offline", false, isShown(string(R.string.musicbrainz_genres)))
