@@ -63,7 +63,7 @@ are switched on, songs with lyrics show those, and other songs show the visualiz
 
 | Name | Level | Default | What it does |
 | --- | --- | --- | --- |
-| `visualizer` | Simple | `LivingCover` | **What moves to the music.** Living cover, ribbons, scope (the sound wave), ink or halftone. The button beside the visualizer button of the player changes it too. |
+| `visualizer` | Simple | `LivingCover` | **What moves to the music.** Living cover, ribbons, scope (the sound wave), ink or halftone. Holding the visualizer button of the player changes it too. |
 | `visualizer_frame_rate` | Simple | `60` | **Frame rate.** 30, 60 or 120 pictures per second. More look smoother and use more battery. Displays can't show more than they are set to in Android's settings. |
 | `visualizer_delay` | Expert | `0` | **Delay.** From -500 to 500 ms. Android knows how long the sound takes to reach most headphones. If it is wrong about yours, this corrects it: raise it if the picture is ahead of the sound. |
 | `visualizer_keep_screen_on` | Advanced | `false` | **Keep the screen on for the visualizer.** For as long as the player shows it, also while paused. |

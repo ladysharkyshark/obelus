@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,12 +43,14 @@ import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -71,6 +75,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -336,17 +342,7 @@ private fun NowPlaying(
                 ) {
                     Icon(painterResource(R.drawable.ic_lyrics), stringResource(R.string.lyrics))
                 }
-                IconToggleButton(
-                    checked = view == PlayerView.Visualizer,
-                    onCheckedChange = ::showVisualizer,
-                    colors = colors,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_graphic_eq),
-                        stringResource(R.string.visualizer),
-                    )
-                }
-                if (view == PlayerView.Visualizer) VisualizerMenu()
+                VisualizerButton(view == PlayerView.Visualizer, ::showVisualizer)
             }
             IconButton(onClick = showQueue) {
                 Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))
@@ -355,14 +351,35 @@ private fun NowPlaying(
     }
 }
 
-/** A button for choosing another visualizer. */
+/**
+ * Switches the visualizer on and off, and lets another one be chosen when it is held. Looks like an
+ * [IconToggleButton], which can't be held.
+ */
 @Composable
-private fun VisualizerMenu() {
+private fun VisualizerButton(isOn: Boolean, show: (Boolean) -> Unit) {
     val app = LocalContext.current.obelus
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { isOpen = true }) {
-            Icon(painterResource(R.drawable.ic_tune), stringResource(R.string.change_visualizer))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier.minimumInteractiveComponentSize()
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(if (isOn) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .combinedClickable(
+                        role = Role.Checkbox,
+                        onLongClickLabel = stringResource(R.string.change_visualizer),
+                        onLongClick = { isOpen = true },
+                        onClick = { show(!isOn) },
+                    )
+                    .semantics { toggleableState = ToggleableState(isOn) },
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_graphic_eq),
+                stringResource(R.string.visualizer),
+                tint = if (isOn) MaterialTheme.colorScheme.onPrimary else LocalContentColor.current,
+            )
         }
         DropdownMenu(
             expanded = isOpen,
@@ -372,6 +389,7 @@ private fun VisualizerMenu() {
             for (visualizer in Visualizer.entries) {
                 MenuItem(visualizer.label, { isOpen = false }) {
                     app.scope.launch { app.settings.visualizer.set(visualizer) }
+                    show(true)
                 }
             }
         }

@@ -1,5 +1,12 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.Visualizer
 import kotlinx.coroutines.delay
@@ -10,16 +17,21 @@ import org.junit.Test
 
 class VisualizerTest : AppTest() {
     @Test
-    fun anotherOneCanBeChosenInThePlayer() {
+    fun holdingItsButtonLetsAnotherOneBeChosen() {
         queue(shortAlbum.title)
         openPlayer()
-        tap(R.string.visualizer)
-        waitForDescription(string(R.string.change_visualizer))
-        tap(R.string.change_visualizer)
+        val button = compose.onNodeWithContentDescription(string(R.string.visualizer))
+        button.assertIsOff()
+        button.performTouchInput { longClick() }
         tapText(string(R.string.visualizer_ink))
         eventuallyEquals("the visualizer", Visualizer.Ink) {
             runBlocking { app.settings.visualizer.first() }
         }
+        eventuallyEquals("shown", true) { runBlocking { app.settings.showVisualizer.first() } }
+
+        // The picture itself has the same description, so only look for the button.
+        compose.onNode(hasContentDescription(string(R.string.visualizer)) and isOn()).performClick()
+        eventuallyEquals("shown", false) { runBlocking { app.settings.showVisualizer.first() } }
     }
 
     /** The player's own position stands still for longer than this. */
