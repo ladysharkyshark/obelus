@@ -11,7 +11,7 @@ use lyrics::Lyrics;
 uniffi::setup_scaffolding!();
 
 // Paths reach Kotlin as strings. Those of songs and albums are always valid UTF-8, because
-// anything else is outside the library layout.
+// anything else is reported as outside of any album.
 uniffi::custom_type!(PathBuf, String, {
     remote,
     lower: |path| path.to_string_lossy().into_owned(),
@@ -38,6 +38,7 @@ pub struct Finding {
     /// The place of the heading in a report.
     pub rank: u8,
     pub heading: String,
+    /// Empty if the heading says it all.
     pub detail: String,
 }
 
@@ -47,7 +48,7 @@ impl From<Issue> for Finding {
         Self {
             path,
             rank,
-            heading: heading.to_owned(),
+            heading: heading.into_owned(),
             detail: problem.to_string(),
         }
     }

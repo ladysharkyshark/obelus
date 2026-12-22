@@ -77,6 +77,18 @@ interface LibraryDao {
     )
     fun genresOfAlbum(folder: String): Flow<List<String>>
 
+    @Query(
+        """
+        SELECT Song.path, Song.title, Song.album,
+            Song.artist || ' ' || Song.albumArtist || ' ' || Album.artistSort || ' ' || IFNULL(
+                (SELECT GROUP_CONCAT(name, ' ') FROM SongArtist WHERE songPath = Song.path), ''
+            ) AS people
+        FROM Song JOIN Album ON Album.folder = Song.albumFolder
+        ORDER BY Song.title COLLATE NOCASE, Song.path
+        """
+    )
+    fun searchable(): Flow<List<SearchableSong>>
+
     @Query("SELECT * FROM ScanFinding ORDER BY rank, detail, path")
     fun findings(): Flow<List<ScanFinding>>
 

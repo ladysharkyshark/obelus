@@ -112,7 +112,7 @@ fn reads_opus_in_ogg() {
     files.add("†††/(2014) †††/.nomedia", b"");
 
     let library = files.scan();
-    assert_eq!(problems(&library), [&Problem::NoEmbeddedPicture]);
+    assert_eq!(library.issues, []);
     let track = only_track(&library);
     assert_eq!(track.file.path, song);
     assert_eq!(track.format, Format::Opus);
@@ -227,7 +227,35 @@ fn path_fills_in_missing_tags() {
     has(&library, Problem::MissingTag("title"));
     has(&library, Problem::MissingTag("album artist"));
     has(&library, Problem::DuplicateTrack { disc: 2, track: 7 });
-    has(&library, Problem::NoCover);
+    has(&library, Problem::NoArtwork);
+}
+
+#[test]
+fn accepts_any_file_and_disc_name() {
+    let files = Files::new();
+    files.add("Artist/(2001) Album/CD1/01. First.ogg", OPUS);
+    files.add("Artist/(2001) Album/Digital Media 02/Second.ogg", OPUS);
+    let tags = [("TRACKNUMBER", "7"), ("DISCNUMBER", "3")];
+    files.add_vorbis("Artist/(2001) Album/Bonus/Third.ogg", OPUS, &tags);
+    files.add("Artist/Undated/Song.ogg", OPUS);
+
+    let library = files.scan();
+    let mut found: Vec<_> = library
+        .tracks
+        .iter()
+        .map(|t| (&t.album[..], &t.date[..], t.disc, t.track, &t.title[..]))
+        .collect();
+    found.sort_unstable();
+    assert_eq!(
+        found,
+        [
+            ("Album", "2001", 1, 1, "First"),
+            ("Album", "2001", 2, 0, "Second"),
+            ("Album", "2001", 3, 7, "Third"),
+            ("Undated", "", 1, 0, "Song"),
+        ]
+    );
+    assert_eq!(find_albums(files.0.path()).unwrap().0.len(), 2);
 }
 
 #[test]
@@ -263,10 +291,31 @@ fn tags_win_over_the_path() {
 }
 
 #[test]
+fn similar_paths_are_no_mismatch() {
+    for (title, name) in [
+        ("Hunter (feat. Someone)", "01. Hunter"),
+        ("99 Problems", "99 Problems"),
+        ("Déjà Vu / Why?", "01 - Deja Vu _ Why_"),
+        ("Rock & Roll", "01 - Rock and Roll"),
+        ("???", "01 - ___"),
+    ] {
+        let files = Files::new();
+        let path = format!("Artist/(2001) Album/{name}.ogg");
+        files.add_vorbis(&path, OPUS, &[("TITLE", title), ("TRACKNUMBER", "1")]);
+        let library = files.scan();
+        let title_mismatch =
+            |p: &&Problem| matches!(p, Problem::PathMismatch { field: "title", .. });
+        assert_eq!(problems(&library).into_iter().find(title_mismatch), None);
+        assert_eq!(only_track(&library).title, title);
+    }
+}
+
+#[test]
 fn lists_what_it_skips() {
     let files = Files::new();
     files.add("Loose.mp3", MP3);
-    files.add("Artist/Undated Album/01 - Song.flac", FLAC);
+    files.add("Artist/No album.flac", FLAC);
+    files.add("Artist/(2001) Album/.trashed-1700000000-05 - Song.mp3", MP3);
     files.add("Artist/(2001) Album/01 - Song.m4a", b"");
     files.add("Artist/(2001) Album/02 - Empty.ogg", b"");
     files.add("Artist/(2001) Album/03 - Text.mp3", b"This is not music.");
@@ -284,8 +333,8 @@ fn lists_what_it_skips() {
             .collect()
     };
     assert_eq!(
-        skipped(|p| *p == Problem::OutsideLayout),
-        ["01 - Song.flac", "Loose.mp3"]
+        skipped(|p| *p == Problem::OutsideAlbum),
+        ["No album.flac", "Loose.mp3"]
     );
     assert_eq!(
         skipped(|p| *p == Problem::UnsupportedFormat),

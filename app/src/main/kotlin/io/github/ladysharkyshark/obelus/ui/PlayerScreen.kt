@@ -341,6 +341,11 @@ private fun MainButtons(player: Player?) {
             checked = repeat.repeatModeState != Player.REPEAT_MODE_OFF,
             onCheckedChange = { repeat.onClick() },
             enabled = repeat.isEnabled,
+            colors =
+                IconButtonDefaults.iconToggleButtonColors(
+                    checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
         ) {
             Icon(
                 painterResource(
@@ -360,6 +365,11 @@ fun ShuffleButton(player: Player?) {
         checked = state.shuffleOn,
         onCheckedChange = { state.onClick() },
         enabled = state.isEnabled,
+        colors =
+            IconButtonDefaults.iconToggleButtonColors(
+                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
     ) {
         Icon(painterResource(R.drawable.ic_shuffle), stringResource(R.string.shuffle))
     }

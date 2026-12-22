@@ -11,6 +11,7 @@ mod names;
 mod tags;
 mod text;
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -26,7 +27,7 @@ pub use text::read as read_text;
 
 /// Part of every fingerprint. Raise it when songs should be read again, because this code now
 /// understands them differently.
-const SCANNER_VERSION: u32 = 1;
+const SCANNER_VERSION: u32 = 2;
 
 /// The files of one album, which have not been opened yet.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -64,8 +65,10 @@ pub struct Track {
     pub album_artist: Credit,
     pub album: String,
     /// The release date, as precise as it is known: "2014", "2014-02" or "2014-02-11".
+    /// Empty if it is unknown.
     pub date: String,
     pub original_date: Option<String>,
+    /// Zero if it is unknown.
     pub track: u32,
     pub disc: u32,
     pub genres: Vec<Genre>,
@@ -128,7 +131,7 @@ pub struct Issue {
 pub enum Problem {
     Unreadable(String),
     UnsupportedFormat,
-    OutsideLayout,
+    OutsideAlbum,
     /// The audio is fine, but the tags could not be read at all.
     UnreadableTags(String),
     /// The tags break their format's rules, so some fields may have been lost.
@@ -164,17 +167,17 @@ pub enum Problem {
     },
     WrongExtension(Format),
     MissingTag(&'static str),
-    NoCover,
-    NoEmbeddedPicture,
+    /// Neither inside the song nor beside it.
+    NoArtwork,
 }
 
 impl Problem {
     /// A heading for all problems of this kind, after its place in a report.
-    pub fn heading(&self) -> (u8, &'static str) {
-        match self {
+    pub fn heading(&self) -> (u8, Cow<'static, str>) {
+        let (rank, heading) = match self {
             Self::Unreadable(_) => (0, "Skipped: unreadable"),
-            Self::UnsupportedFormat => (1, "Skipped: unsupported format"),
-            Self::OutsideLayout => (2, "Skipped: outside the folder layout"),
+            Self::UnsupportedFormat => (1, "Skipped: not FLAC, MP3, Opus or Vorbis"),
+            Self::OutsideAlbum => (2, "Skipped: not inside an artist and an album folder"),
             Self::UnreadableTags(_) => (3, "Tags unreadable, using the path instead"),
             Self::DamagedTags(_) => (4, "Tags damaged, some fields may be lost"),
             Self::SuspiciousText { .. } => (5, "Text that looks wrong, left as it is"),
@@ -182,22 +185,27 @@ impl Problem {
             Self::InvalidValue { .. } => (7, "Values that make no sense, ignored"),
             Self::InconsistentAlbum { .. } => (8, "Albums whose tracks disagree"),
             Self::DuplicateTrack { .. } => (9, "Several tracks with the same number"),
-            Self::PathMismatch { .. } => (10, "Tags that disagree with the path, tags win"),
+            Self::PathMismatch { field, .. } => {
+                return (10, format!("Path has a different {field}, tags win").into());
+            }
             Self::WrongExtension(_) => (11, "Misleading file extension"),
-            Self::MissingTag(_) => (12, "Missing tags"),
-            Self::NoCover => (13, "Albums without a cover file"),
-            Self::NoEmbeddedPicture => (14, "Songs without an embedded picture"),
-        }
+            Self::MissingTag(field) => return (12, format!("No {field} in the tags").into()),
+            Self::NoArtwork => (13, "No artwork"),
+        };
+        (rank, heading.into())
     }
 }
 
+/// The details below the heading. Empty if that says it all.
 impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         // Debug formatting makes invisible characters visible in damaged text.
         match self {
             Self::Unreadable(error) => write!(f, "{error}"),
-            Self::UnsupportedFormat => write!(f, "not FLAC, MP3, Opus or Vorbis"),
-            Self::OutsideLayout => write!(f, "not at Artist/(year) Album/[Disc #/]## - Track"),
+            Self::UnsupportedFormat
+            | Self::OutsideAlbum
+            | Self::MissingTag(_)
+            | Self::NoArtwork => Ok(()),
             Self::UnreadableTags(error) | Self::DamagedTags(error) => write!(f, "{error}"),
             Self::SuspiciousText {
                 field,
@@ -222,13 +230,8 @@ impl fmt::Display for Problem {
             Self::InvalidValue { field, value } => write!(f, "{field}: {value:?}"),
             Self::InconsistentAlbum { field, values } => write!(f, "{field}: {values:?}"),
             Self::DuplicateTrack { disc, track } => write!(f, "disc {disc}, track {track}"),
-            Self::PathMismatch { field, tag, path } => {
-                write!(f, "{field}: tag {tag:?}, path {path:?}")
-            }
+            Self::PathMismatch { tag, path, .. } => write!(f, "tag {tag:?}, path {path:?}"),
             Self::WrongExtension(format) => write!(f, "contains {format:?}"),
-            Self::MissingTag(field) => write!(f, "{field}"),
-            Self::NoCover => write!(f, "no cover file"),
-            Self::NoEmbeddedPicture => write!(f, "no embedded picture"),
         }
     }
 }
@@ -259,6 +262,11 @@ pub fn find_albums(root: &Path) -> io::Result<(Vec<AlbumFolder>, Vec<Issue>)> {
             continue;
         }
         let path = entry.path();
+        // Android's trash and unfinished downloads.
+        let name = entry.file_name().as_encoded_bytes();
+        if name.starts_with(b".trashed-") || name.starts_with(b".pending-") {
+            continue;
+        }
         let Some(extension) = path.extension().and_then(|e| e.to_str()) else {
             continue;
         };
@@ -298,7 +306,7 @@ pub fn find_albums(root: &Path) -> io::Result<(Vec<AlbumFolder>, Vec<Issue>)> {
     for mut song in songs {
         let relative = song.path.strip_prefix(root).expect("walked from the root");
         if layout::parse(relative).is_none() {
-            skip(&song.path, Problem::OutsideLayout);
+            skip(&song.path, Problem::OutsideAlbum);
             continue;
         }
         let folder = root.join(relative.iter().take(2).collect::<PathBuf>());
@@ -332,7 +340,7 @@ pub fn read_album(folder: &AlbumFolder) -> (Vec<Track>, Vec<Issue>) {
                 Ok(track) => tracks.push(track),
                 Err(problem) => problems.push(problem),
             },
-            None => problems.push(Problem::OutsideLayout),
+            None => problems.push(Problem::OutsideAlbum),
         }
         issues.extend(problems.into_iter().map(|problem| Issue {
             path: song.path.clone(),
@@ -342,8 +350,16 @@ pub fn read_album(folder: &AlbumFolder) -> (Vec<Track>, Vec<Issue>) {
 
     let mut problems = Vec::new();
     check_album(&tracks, &mut problems);
-    if folder.cover.is_none() && !tracks.is_empty() {
-        problems.push(Problem::NoCover);
+    if folder.cover.is_none() {
+        let without: Vec<_> = tracks.iter().filter(|t| !t.embedded_picture).collect();
+        if !tracks.is_empty() && without.len() == tracks.len() {
+            problems.push(Problem::NoArtwork);
+        } else {
+            issues.extend(without.into_iter().map(|track| Issue {
+                path: track.file.path.clone(),
+                problem: Problem::NoArtwork,
+            }));
+        }
     }
     issues.extend(problems.into_iter().map(|problem| Issue {
         path: folder.path.clone(),
@@ -384,7 +400,7 @@ fn check_album(tracks: &[Track], problems: &mut Vec<Problem>) {
 
     let mut seen = HashSet::new();
     for &Track { disc, track, .. } in tracks {
-        if !seen.insert((disc, track)) {
+        if track != 0 && !seen.insert((disc, track)) {
             problems.push(Problem::DuplicateTrack { disc, track });
         }
     }
