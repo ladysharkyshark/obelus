@@ -1,0 +1,63 @@
+# Testing
+
+```sh
+./test.sh
+```
+
+This runs every test there is, and only shows what fails. It needs Nix and KVM, and starts the
+emulator by itself. GitHub runs the same command for every pull request and for `master`. No APK goes
+out, and nothing is merged, before it passes.
+
+## Which kind of test
+
+Use the first one that can fail for the reason you have in mind. The higher ones are faster and say
+more precisely what is wrong.
+
+| What could break | Where its tests are | Runs on |
+| --- | --- | --- |
+| Scanning, tags, names, lyrics, loudness | `crates/obelus-core/tests`, and beside the code | the PC |
+| Kotlin logic that needs no Android | `app/src/test` | the PC |
+| The database, playback, Android's own rules | `app/src/androidTest` | the emulator |
+| What a person sees and does | `app/src/androidTest/…/ui` | the emulator |
+
+## When to add one
+
+- **Every fixed bug gets a test that fails without the fix.** Check that it does: undo the fix, run
+  the test, and put the fix back.
+- **Every new screen, gesture and setting gets a test of what it is for**, such as "songs stay where
+  they are dropped". Not one for every button.
+- **Every change to the database gets one in `MigrationTest`**, because the listening history can't be
+  recreated.
+
+If you find yourself tapping through the emulator to check something, write it as a test instead.
+
+## Tests that use the app
+
+They extend `AppTest`, which starts the whole app, with nothing replaced by a stand-in, before every
+test: default settings, an empty queue, and the generated music in `TestLibrary.kt`. Use only
+generated music, because this repository is public.
+
+- **Do what a finger does.** Find things by their text or description, then tap, swipe or drag.
+  `queue()` and `settings` may be used to get to the starting point quickly.
+- **Check the result, not the way there.** After a drag, `QueueTest` checks what the player will play
+  as well as what the screen shows.
+- **Never sleep.** Compose waits for its own animations, but not for the database or the player. Use
+  `eventually` and `eventuallyEquals` for those.
+- **A test that fails now and then is a bug**, in the test or in the app. Don't run it again until it
+  passes, and don't switch it off.
+
+They reset the settings and queue of the debug app, and leave the release app alone.
+
+To run some of them:
+
+```sh
+./test.sh -Pandroid.testInstrumentationRunnerArguments.class=io.github.ladysharkyshark.obelus.ui.QueueTest
+```
+
+Append `#` and the name of a test to run only that one. When a run fails on GitHub, its page has the
+full reports as a download named `test-reports`.
+
+## What they can't tell
+
+How smooth it feels, how it sounds, Bluetooth, battery use, and what Samsung does differently. That
+takes a phone.
