@@ -20,6 +20,40 @@ listening history. So the app is always signed with the key at `signing-key.jks`
 To try the app without that key, run `gradle :app:installDebug`. This installs a separate and much
 slower app, with a library and history of its own.
 
+### In an emulator
+
+On a Linux PC with KVM, you can use an emulator instead of a phone:
+
+```sh
+./emulator.sh
+```
+
+This starts an Android 17 emulator, builds the app for it, installs it there and opens it. While the
+emulator is running, it only updates the app. The first run downloads about 2 GB, into a development
+shell of its own (`nix develop .#emulator`). `--headless` leaves out the window and the sound, and any
+other arguments go to Gradle.
+
+The emulator is `emulator-5580` to adb, and is kept in `~/.local/share/obelus-emulator`. Delete that
+folder to start over. It needs no `signing-key.jks`. To add music, and to stop the emulator:
+
+```sh
+adb -s emulator-5580 push ~/Music/Artist /sdcard/Music/
+adb -s emulator-5580 emu kill
+```
+
+Stopping it saves its state, so it starts within seconds the next time.
+
+`./emulator.sh --second` starts another one beside it, `emulator-5582`, with its own data. It uses
+3 GB of memory instead of 4, boots in about 20 seconds each time, and only starts if 5 GB is
+available. Stop it with `adb -s emulator-5582 shell reboot -p`: it saves no state, and `emu kill` can
+lose the last changes. The script builds for one emulator at a time, because a build can take several
+GB as well.
+
+Use a phone to judge
+Bluetooth, battery use and how smooth animations are.
+
+### Tests
+
 `gradle :app:testDebugUnitTest` runs the tests that don't need a phone. The others run on the phone,
 with its screen on and nothing else playing. They play quiet tones for a few seconds, and empty the
 queue. (`gradle connectedAndroidTest` also works, but uninstalls the app and its
