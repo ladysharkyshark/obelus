@@ -158,7 +158,11 @@ class OutsideTest : AppTest() {
         List(player.mediaItemCount) { "${player.getMediaItemAt(it).mediaMetadata.title}" }
 
     /** What happens some time after pausing and leaving the app. */
-    private fun closePlayer() {
+    private fun closePlayer() = try { closePlayerNow() } catch (e: Throwable) {
+        throw AssertionError(e.message + "\n" + shell("dumpsys activity services ${app.packageName}").lines().filter { "ServiceRecord" in it || "startRequested" in it || "Connection" in it || "client" in it }.joinToString("\n") + "\n" + shell("logcat -d -t 400 -s MediaResumeListener ResumeMediaBrowser MediaSessionStack MediaSessionService"))
+    }
+
+    private fun closePlayerNow() {
         activity.close()
         onMain { player.release() }
         eventually("the service is gone") {
