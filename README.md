@@ -41,8 +41,15 @@ adb -s emulator-5580 push ~/Music/Artist /sdcard/Music/
 adb -s emulator-5580 emu kill
 ```
 
-Stopping it saves its state, so it starts within seconds the next time. Use a phone to judge
-Bluetooth, battery use and how smooth animations are.
+Stopping it saves its state, so it starts within seconds the next time.
+
+`./emulator.sh --second` starts another one beside it, `emulator-5582`, with its own data. It uses
+3 GB of memory instead of 4, boots in about 20 seconds each time, and only starts if 5 GB is
+available. Stop it with `adb -s emulator-5582 shell reboot -p`: it saves no state, and `emu kill` can
+lose the last changes. The script builds for one emulator at a time, because a build can take several
+GB as well.
+
+Use a phone to judge Bluetooth, battery use and how smooth animations are.
 
 ### Tests
 

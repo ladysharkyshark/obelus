@@ -57,4 +57,4 @@ jobs:
           path: |
             app/build/reports/
             app/build/outputs/androidTest-results/
-            ~/.local/share/obelus-emulator/emulator.log
+            ~/.local/share/obelus-emulator/obelus.log
