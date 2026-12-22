@@ -31,6 +31,9 @@ enum class CoverTap { Nothing, Lyrics, Visualizer }
 /** The pictures that move to the music. Each is a shader in assets/visualizers. */
 enum class Visualizer { LivingCover, Ribbons, Scope, Ink, Halftone }
 
+/** Where the page with the queue is, seen from the player. */
+enum class QueuePosition { Below, Right }
+
 /** What the buttons beside play, previous and next can do, wherever Android shows them. */
 enum class OutsideButton { Shuffle, Favorite, Repeat, None }
 
@@ -112,6 +115,10 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     // Appearance
 
+    val queuePosition = choice("queue_position", QueuePosition.Below)
+
+    /** Whether swiping leads from the player to the queue and back. Buttons always do. */
+    val queueSwipe = switch("queue_swipe", true)
     val coverTap = choice("cover_tap", CoverTap.Nothing)
 
     /** Whether the dark theme has a black background instead of a dark gray one. */

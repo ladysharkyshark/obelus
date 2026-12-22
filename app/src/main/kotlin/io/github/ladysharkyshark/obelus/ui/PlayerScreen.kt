@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -21,6 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerScope
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +79,7 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickCount
 import androidx.media3.ui.compose.state.rememberRepeatButtonState
 import androidx.media3.ui.compose.state.rememberShuffleButtonState
 import io.github.ladysharkyshark.obelus.CoverTap
+import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
@@ -82,17 +87,24 @@ import io.github.ladysharkyshark.obelus.visualizer.VisualizerCard
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
+private const val PLAYER_PAGE = 0
 private const val QUEUE_PAGE = 1
 
 /** What is in the place of the cover. */
 private enum class PlayerView { Cover, Lyrics, Visualizer }
 
-/** The current song, with the queue one swipe to the left. */
+/** The current song, with the queue on a page of its own below or to the right. */
 @Composable
 fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     val app = LocalContext.current.obelus
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState { 2 }
+    val queuePosition by app.settings.queuePosition.collectAsStateWithLifecycle(null)
+    val canSwipe by app.settings.queueSwipe.collectAsStateWithLifecycle(true)
+    fun show(page: Int) {
+        scope.launch { pager.animateScrollToPage(page) }
+    }
+    BackHandler(enabled = pager.currentPage == QUEUE_PAGE) { show(PLAYER_PAGE) }
     val path = rememberCurrentPath(player)
     val song by
         remember(path) { path?.let { app.database.library().song(it) } ?: flowOf(null) }
@@ -112,21 +124,43 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
                             stringResource(R.string.close_player),
                         )
                     }
-                    PageDots(pager.currentPage, Modifier.weight(1f))
+                    PageDots(
+                        pager.currentPage,
+                        // Turned, the second dot is below the first.
+                        Modifier.weight(1f).rotate(if (queuePosition == QueuePosition.Below) 90f else 0f),
+                    )
                     CurrentSongMenu(song, player, open)
                 }
-                HorizontalPager(pager, Modifier.weight(1f)) { page ->
+                val page: @Composable PagerScope.(Int) -> Unit = { page ->
                     if (page == QUEUE_PAGE) {
-                        QueuePage(player)
+                        QueuePage(player) {
+                            // In the same corner as the button that leads here.
+                            IconButton(
+                                onClick = { show(PLAYER_PAGE) },
+                                modifier = Modifier.padding(end = 20.dp, bottom = 8.dp),
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_keyboard_arrow_down),
+                                    stringResource(R.string.back_to_player),
+                                    // Points to where the player is.
+                                    Modifier.rotate(
+                                        if (queuePosition == QueuePosition.Below) 180f else 90f
+                                    ),
+                                )
+                            }
+                        }
                     } else {
-                        NowPlaying(
-                            song,
-                            artwork,
-                            player,
-                            open,
-                            showQueue = { scope.launch { pager.animateScrollToPage(QUEUE_PAGE) } },
-                        )
+                        NowPlaying(song, artwork, player, open, showQueue = { show(QUEUE_PAGE) })
                     }
+                }
+                val modifier = Modifier.weight(1f)
+                when (queuePosition) {
+                    QueuePosition.Below ->
+                        VerticalPager(pager, modifier, userScrollEnabled = canSwipe, pageContent = page)
+                    QueuePosition.Right ->
+                        HorizontalPager(pager, modifier, userScrollEnabled = canSwipe, pageContent = page)
+                    // Not read yet.
+                    null -> {}
                 }
             }
         }

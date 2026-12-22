@@ -27,10 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -61,8 +61,9 @@ private fun List<MediaItem>.withKeys(): List<Upcoming> {
         .asReversed()
 }
 
+/** [backButton] is in the bottom corner, except while songs are selected. */
 @Composable
-fun QueuePage(player: Player?) {
+fun QueuePage(player: Player?, backButton: @Composable () -> Unit) {
     val app = LocalContext.current.obelus
     val playlist = rememberPlaylistState(player)
     val current = playlist.currentMediaItemIndex
@@ -86,6 +87,25 @@ fun QueuePage(player: Player?) {
         shown = changed
         player?.replaceUpcoming(upcoming.map { it.item }, changed.map { it.item })
     }
+
+    /** The rest of the selection comes along if the song is part of it. */
+    fun drop(key: String) {
+        draggedKey = null
+        val entry = shown.find { it.key == key } ?: return
+        val moving = if (key in selectedKeys) selected.toSet() else setOf(entry)
+        if (shown != upcoming) change(moveTogether(upcoming, shown, moving, entry))
+    }
+    // The drag handle keeps the function from when it was first shown, which would drop the song
+    // into an old queue with an old selection.
+    val currentDrop by rememberUpdatedState(::drop)
+
+    // While one of the selection is dragged, it stands for all of them.
+    val rows =
+        if (draggedKey in selectedKeys) {
+            shown.filter { it.key == draggedKey || it.key !in selectedKeys }
+        } else {
+            shown
+        }
 
     val listState = rememberLazyListState()
     val reorderState =
@@ -130,7 +150,7 @@ fun QueuePage(player: Player?) {
                     Modifier.padding(horizontal = 8.dp),
                 )
             }
-            items(shown, key = { it.key }) { entry ->
+            items(rows, key = { it.key }) { entry ->
                 ReorderableItem(reorderState, key = entry.key) { isDragging ->
                     val isSelected = entry.key in selectedKeys
                     fun toggle() {
@@ -140,9 +160,7 @@ fun QueuePage(player: Player?) {
                     QueueRow(
                         item = entry.item,
                         isSelected = isSelected,
-                        // The others of the selection join it when it is dropped.
                         dragged = if (!isDragging) 0 else if (isSelected) selected.size else 1,
-                        isJoining = isSelected && draggedKey in selectedKeys && !isDragging,
                         onClick = {
                             if (selected.isNotEmpty()) {
                                 toggle()
@@ -155,13 +173,7 @@ fun QueuePage(player: Player?) {
                         handle =
                             Modifier.draggableHandle(
                                 onDragStarted = { draggedKey = entry.key },
-                                onDragStopped = {
-                                    draggedKey = null
-                                    val moving = if (isSelected) selected.toSet() else setOf(entry)
-                                    if (shown != upcoming) {
-                                        change(moveTogether(upcoming, shown, moving, entry))
-                                    }
-                                },
+                                onDragStopped = { currentDrop(entry.key) },
                             ),
                     )
                 }
@@ -192,6 +204,8 @@ fun QueuePage(player: Player?) {
                     selectedKeys = emptySet()
                 },
             )
+        } else {
+            Box(Modifier.align(Alignment.End)) { backButton() }
         }
     }
 }
@@ -322,7 +336,6 @@ private fun QueueRow(
     item: MediaItem,
     isSelected: Boolean,
     dragged: Int,
-    isJoining: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     handle: Modifier,
@@ -333,7 +346,6 @@ private fun QueueRow(
             if (isSelected) colors.secondaryContainer
             else if (dragged > 0) colors.surfaceContainerHighest else colors.surfaceContainer,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier.alpha(if (isJoining) 0.4f else 1f),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),

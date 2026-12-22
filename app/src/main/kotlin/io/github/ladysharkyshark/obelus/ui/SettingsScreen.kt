@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ladysharkyshark.obelus.CoverTap
 import io.github.ladysharkyshark.obelus.OutsideButton
 import io.github.ladysharkyshark.obelus.PlayRule
+import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.SearchTap
 import io.github.ladysharkyshark.obelus.Setting
@@ -153,6 +154,13 @@ private fun PlaybackSection() {
 private fun AppearanceSection() {
     val settings = LocalContext.current.obelus.settings
     SettingsSection(stringResource(R.string.appearance)) {
+        SettingsChoice(R.string.queue_position, settings.queuePosition, QueuePosition.entries) {
+            when (it) {
+                QueuePosition.Below -> stringResource(R.string.queue_position_below)
+                QueuePosition.Right -> stringResource(R.string.queue_position_right)
+            }
+        }
+        SettingsSwitch(R.string.queue_swipe, R.string.queue_swipe_summary, settings.queueSwipe)
         SettingsChoice(R.string.cover_tap, settings.coverTap, CoverTap.entries) {
             when (it) {
                 CoverTap.Nothing -> stringResource(R.string.nothing)
