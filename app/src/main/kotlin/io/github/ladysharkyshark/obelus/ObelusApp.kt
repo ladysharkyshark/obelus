@@ -44,7 +44,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val musicolet by lazy {
         MusicoletImporter(database, scanner, File(cacheDir, "musicolet"), scope)
     }
-    val backups by lazy { Backups(database.listening(), settings.libraryFolder) }
+    val backups by lazy { Backups(database, settings.libraryFolder) }
     val musicFrames = MusicFrames()
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
 
