@@ -1,0 +1,25 @@
+// The cover breathes with the bass, and beats send ripples through it.
+
+float3 draw(float2 p, float2 uv) {
+    float radius = length(p);
+    float2 outward = p / max(radius, 0.001);
+    float2 shift = float2(0.0);
+    float light = 0.0;
+    for (int i = 0; i < 4; i++) {
+        float age = beats[i].x;
+        float behindFront = radius - age * 1.5;
+        float height = beats[i].y * exp(-age * 1.7) * exp(-behindFront * behindFront * 22.0);
+        shift += outward * height * sin(behindFront * 13.0) * 0.026;
+        light += height * cos(behindFront * 13.0) * 0.13;
+    }
+    float2 sway = float2(noise(p * 1.7 + energyClock * 0.5), noise(p * 1.7 + 9.0 - energyClock * 0.45));
+    shift += (sway - 0.5) * (0.014 + 0.035 * bass);
+
+    float2 q = p * (0.98 - 0.04 * bass) + shift;
+    float2 from = float2(q.x, -q.y) * 0.5 + 0.5;
+    float2 fringe = outward * float2(1.0, -1.0) * 0.005 * highs * radius;
+    float3 color = float3(cover(from + fringe).r, cover(from).g, cover(from - fringe).b);
+    color *= 0.95 + 0.12 * loudness + light;
+    color += max(light, 0.0) * lightColor.rgb * 0.15;
+    return color * (1.0 - 0.175 * radius * radius);
+}

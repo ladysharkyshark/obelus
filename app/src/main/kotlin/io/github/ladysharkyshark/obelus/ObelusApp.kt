@@ -17,6 +17,7 @@ import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.library.artists
 import io.github.ladysharkyshark.obelus.library.artworkLoader
 import io.github.ladysharkyshark.obelus.library.genres
+import io.github.ladysharkyshark.obelus.visualizer.MusicFrames
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val settings by lazy { Settings(dataStore) }
     val database by lazy { LibraryDatabase.open(this) }
     val scanner by lazy { LibraryScanner(database.library(), scope) }
+    val musicFrames = MusicFrames()
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
 
     /**

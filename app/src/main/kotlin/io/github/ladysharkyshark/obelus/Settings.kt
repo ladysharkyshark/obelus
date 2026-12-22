@@ -26,7 +26,10 @@ enum class LibraryOrder { Artist, Year, Added }
 enum class SearchTap { PlaySong, PlayAlbum, AddToQueue }
 
 /** What tapping the cover in the player does. */
-enum class CoverTap { Nothing, Lyrics }
+enum class CoverTap { Nothing, Lyrics, Visualizer }
+
+/** The pictures that move to the music. Each is a shader in assets/visualizers. */
+enum class Visualizer { LivingCover, Ribbons, Scope, Ink, Halftone }
 
 /** What the buttons beside play, previous and next can do, wherever Android shows them. */
 enum class OutsideButton { Shuffle, Favorite, Repeat, None }
@@ -123,6 +126,19 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     /** Whether the screen stays on for as long as lyrics are visible. */
     val lyricsKeepScreenOn = switch("lyrics_keep_screen_on", false)
+
+    // Visualizer
+
+    val visualizer = choice("visualizer", Visualizer.LivingCover)
+
+    /** Whether the player shows the visualizer instead of the cover. Lyrics go before both. */
+    val showVisualizer = switch("show_visualizer", false)
+
+    /** In milliseconds. Makes up for headphones that report their own delay wrongly. */
+    val visualizerDelay = number("visualizer_delay", 0)
+
+    /** Whether the screen stays on for as long as the visualizer is visible. */
+    val visualizerKeepScreenOn = switch("visualizer_keep_screen_on", false)
 
     // Listening history
 

@@ -1,0 +1,41 @@
+// The cover as marbled paint, which the bass stirs.
+
+float layers(float2 p) {
+    float sum = 0.0;
+    float weight = 0.5;
+    for (int i = 0; i < 4; i++) {
+        sum += weight * noise(p);
+        p = float2x2(1.6, 1.2, -1.2, 1.6) * p;
+        weight *= 0.5;
+    }
+    return sum;
+}
+
+// All colors of the cover, from cool to light.
+float3 gradient(float x) {
+    x = clamp(x, 0.0, 1.0) * 3.0;
+    float3 color = mix(coolColor.rgb, mainColor.rgb, clamp(x, 0.0, 1.0));
+    color = mix(color, warmColor.rgb, clamp(x - 1.0, 0.0, 1.0));
+    return mix(color, lightColor.rgb, clamp(x - 2.0, 0.0, 1.0));
+}
+
+float3 draw(float2 p, float2 uv) {
+    float2 q = p * 0.9;
+    float time = energyClock * 0.22;
+    float2 a = float2(layers(q + time), layers(q + float2(5.2, 1.3) - time * 0.8));
+    float2 bent = q + (2.2 + 1.4 * bass) * a;
+    float2 b = float2(
+        layers(bent + float2(1.7, 9.2) + time * 0.6), layers(bent + float2(8.3, 2.8) - time * 0.5));
+    float flow = layers(q + 2.6 * b);
+
+    float3 color = smallCover(uv + (b - 0.5) * (1.25 + 0.5 * bass) * 0.95);
+    color = mix(color, gradient((flow - 0.22) * 1.75), 0.5);
+    float vein = smoothstep(0.36, 0.5, abs(fract(flow * 7.0 + a.x * 2.0) - 0.5));
+    color = mix(color, darkColor.rgb * 0.55, vein * 0.62);
+    float sheen = max(b.x * b.y * 2.4 - 0.35, 0.0);
+    color += lightColor.rgb * sheen * sheen * (0.5 + 1.6 * mids);
+
+    float hit = 0.0;
+    for (int i = 0; i < 4; i++) hit += beats[i].y * exp(-beats[i].x * 6.0);
+    return color * (0.72 + 0.6 * loudness) + warmColor.rgb * min(hit, 1.3) * 0.07;
+}
