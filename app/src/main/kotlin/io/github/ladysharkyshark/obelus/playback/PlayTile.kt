@@ -84,7 +84,7 @@ fun askToAddTile(context: Context) {
         .requestAddTileService(
             ComponentName(context, PlayTile::class.java),
             context.getString(R.string.app_name),
-            Icon.createWithResource(context, R.drawable.ic_music_note),
+            Icon.createWithResource(context, R.drawable.ic_logo),
             context.mainExecutor,
         ) { result ->
             if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
