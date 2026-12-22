@@ -1,7 +1,7 @@
 # Testing
 
 ```sh
-./test.sh
+just test
 ```
 
 This runs every test there is, and only shows what fails. It needs Nix and KVM, and starts the
@@ -49,16 +49,17 @@ generated music, because this repository is public.
 They reset the settings and queue of the debug app, and leave the release app alone.
 
 `test.sh` stops the emulator when it's done, unless it was already running. To keep it for several
-runs, start it first with `./emulator.sh --headless --only-start`, and stop it afterwards with
-`adb -s emulator-5580 emu kill`.
+runs, start it first with `just emulator --headless --only-start`, and stop it afterwards with
+`just stop-emulator`.
 
-To run some of them:
+To run only one class of them, after the other kinds of tests:
 
 ```sh
-./test.sh -Pandroid.testInstrumentationRunnerArguments.class=io.github.ladysharkyshark.obelus.ui.QueueTest
+just test-app QueueTest
 ```
 
-Append `#` and the name of a test to run only that one. When a run fails on GitHub, its page has the
+Append `#` and the name of a test to run only that one, in quotes. `just test-rust` and
+`just test-kotlin` run the tests that need no emulator. When a run fails on GitHub, its page has the
 full reports as a download named `test-reports`.
 
 ## What they can't tell

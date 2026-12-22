@@ -8,16 +8,18 @@ folder of music, shows it by album artist, and plays it.
 You need Nix with flakes enabled, and a phone on Android 17 with USB debugging on.
 
 ```sh
-./run.sh
+nix develop
+just deploy
 ```
 
-This builds the app, installs it over adb and opens it. The first run downloads the toolchain.
-`nix develop` gives you the same tools in a shell, where `gradle :app:assembleDebug` only builds the
-APK and `cargo test` runs the Rust tests.
+The first command opens a shell with all the tools, which it downloads the first time. The second
+builds the app, installs it over adb and opens it. A plain `just` lists everything else you can do:
+testing, reading the app's log, using an emulator, releasing and so on. The recipes are in the
+[justfile](justfile).
 
 Android only installs an update over an app signed with the same key, and uninstalling loses the
 listening history. So the app is always signed with the key at `signing-key.jks`, which Git ignores.
-To try the app without that key, run `gradle :app:installDebug`. This installs a separate and much
+To try the app without that key, run `just deploy-debug`. This installs a separate and much
 slower app, with a library and history of its own.
 
 ### In an emulator
@@ -25,7 +27,7 @@ slower app, with a library and history of its own.
 On a Linux PC with KVM, you can use an emulator instead of a phone:
 
 ```sh
-./emulator.sh
+just emulator
 ```
 
 This starts an Android 17 emulator, builds the app for it, installs it there and opens it. While the
@@ -38,12 +40,12 @@ folder to start over. It needs no `signing-key.jks`. To add music, and to stop t
 
 ```sh
 adb -s emulator-5580 push ~/Music/Artist /sdcard/Music/
-adb -s emulator-5580 emu kill
+just stop-emulator
 ```
 
 Stopping it saves its state, so it starts within seconds the next time.
 
-`./emulator.sh --second` starts another one beside it, `emulator-5582`, with its own data. It uses
+`just emulator --second` starts another one beside it, `emulator-5582`, with its own data. It uses
 3 GB of memory instead of 4, boots in about 20 seconds each time, and only starts if 5 GB is
 available. Stop it with `adb -s emulator-5582 shell reboot -p`: it saves no state, and `emu kill` can
 lose the last changes. The script builds for one emulator at a time, because a build can take several
@@ -53,8 +55,8 @@ Use a phone to judge Bluetooth, battery use and how smooth animations are.
 
 ### Tests
 
-`./test.sh` runs all tests, using the emulator for those that need Android. GitHub runs it for every
-pull request. [docs/testing.md](docs/testing.md) explains the kinds of tests, and when to add one.
+`just test` runs all tests, using the emulator for those that need Android. GitHub runs the same for
+every pull request. [docs/testing.md](docs/testing.md) explains the kinds of tests, and when to add one.
 
 ## Checking a music library
 
@@ -63,7 +65,7 @@ suspicious: files it had to skip, damaged text, missing tags and so on. It only 
 `--albums` to also list every album as the app would show it.
 
 ```sh
-nix develop --command cargo run --release --quiet -p obelus-scan -- ~/Music
+just scan ~/Music
 ```
 
 Songs have to be in a folder for the album, inside a folder for the artist. Tags always win. What
@@ -143,7 +145,7 @@ Obelus is available under the [Apache License 2.0](LICENSE).
 The app lists the software in it, with the license texts, on the page **Licenses** in the settings.
 Gradle finds the Kotlin libraries by itself, with texts from `licenses/gradle`, and refuses new ones
 with a license that isn't in `app/build.gradle.kts` yet. After changing the Rust dependencies, run
-`./licenses.sh`. The tests fail if that was forgotten.
+`just licenses`. The tests fail if that was forgotten.
 
 ## Layout
 

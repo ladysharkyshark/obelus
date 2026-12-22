@@ -8,7 +8,8 @@ them there and keeps the app up to date.
 1. In a pull request, raise `versionCode` and `versionName` in `app/build.gradle.kts`, and describe
    what is new in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, in at most 500
    characters. Merge it.
-2. On GitHub, open **Actions**, **Release**, **Run workflow**. This runs all tests and builds the app.
+2. Run `just release`, after signing in with `gh auth login` the first time. Or on GitHub, open
+   **Actions**, **Release**, **Run workflow**. This runs all tests and builds the app.
 3. Approve the signing when GitHub asks for it.
 4. The result is a draft that only maintainers see, on the releases page. Install its APK on a phone,
    over the previous version, and check that the library and the listening history are still there.
@@ -57,7 +58,7 @@ runs where the key is.
 This works without giving GitHub the key. With `signing-key.jks` in the main folder:
 
 ```sh
-nix develop --command gradle :app:assembleRelease
+just build
 ```
 
 The signed APK is `app/build/outputs/apk/release/app-release.apk`. Create a release for it by hand,
