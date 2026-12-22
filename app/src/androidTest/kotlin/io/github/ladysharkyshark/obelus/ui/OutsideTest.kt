@@ -118,6 +118,36 @@ class OutsideTest : AppTest() {
         }
     }
 
+    @Test fun temporaryRepeat1() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat2() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat3() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat4() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat5() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat6() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat7() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat8() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat9() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat10() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat11() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat12() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat13() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat14() = playButtonContinuesTheQueueAfterClosing()
+
+    @Test fun temporaryRepeat15() = playButtonContinuesTheQueueAfterClosing()
+
     private fun choose(shortcut: Shortcut) {
         val offered = app.getSystemService(ShortcutManager::class.java).dynamicShortcuts
         val intent = offered.single { it.id == shortcut.name }.intent!!
