@@ -53,17 +53,6 @@ This is needed once, in the repository's settings:
 The workflow builds the app in one job and signs it in another, so the code of the dependencies never
 runs where the key is.
 
-### Signing on your own computer
-
-This works without giving GitHub the key. With `signing-key.jks` in the main folder:
-
-```sh
-just build
-```
-
-The signed APK is `app/build/outputs/apk/release/app-release.apk`. Create a release for it by hand,
-from the same commit.
-
 ## F-Droid
 
 Not submitted yet. F-Droid builds apps from source itself. It can publish them with our signature, so

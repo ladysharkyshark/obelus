@@ -9,15 +9,10 @@ set positional-arguments
 list:
     @just --list --unsorted
 
-# Build the app, install it on the phone and open it
-[group('phone')]
-deploy *gradle_args:
-    ./run.sh "$@"
-
-# The same for the debug build, a separate and slower app with its own data
+# Build the debug app and open it on the phone. Separate from the real one, and slower
 [group('phone')]
 deploy-debug *gradle_args:
-    ./run.sh --debug "$@"
+    ./run.sh "$@"
 
 # Install an APK on the phone, keeping the app's data
 [group('phone')]
@@ -84,12 +79,6 @@ stop-emulator:
 [no-cd]
 scan folder *args:
     cargo run --release --quiet --locked -p obelus-scan -- "$@"
-
-# Build the release APK, signed if signing-key.jks is in this folder
-[group('release')]
-build:
-    gradle :app:assembleRelease
-    @ls app/build/outputs/apk/release/*.apk
 
 # Update the app's list of licenses, after changing Rust dependencies
 [group('release')]
