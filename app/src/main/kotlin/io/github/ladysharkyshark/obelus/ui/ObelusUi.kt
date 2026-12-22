@@ -11,8 +11,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -107,6 +110,7 @@ fun ObelusUi() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Screens() {
     val player = rememberPlayer()
@@ -139,7 +143,7 @@ private fun Screens() {
                 },
         )
         AnimatedVisibility(
-            visible = backStack.last() != Screen.Player,
+            visible = backStack.last() != Screen.Player && !WindowInsets.isImeVisible,
             enter = expandVertically(),
             exit = shrinkVertically(),
         ) {
