@@ -13,7 +13,7 @@ data class Album(
     val fingerprint: Long,
     val title: String,
     val artist: String,
-    /** Identifies the album artist, whatever the spelling: a MusicBrainz ID or a clean name. */
+    /** A MusicBrainz ID, or else a clean name. [ArtistKeys] tells which of them mean the same. */
     @ColumnInfo(index = true) val artistKey: String,
     val artistSort: String,
     /** The original release: "2014", "2014-02" or "2014-02-11". */

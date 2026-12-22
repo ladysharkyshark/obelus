@@ -37,7 +37,9 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
     val app = LocalContext.current.obelus
     val scope = rememberCoroutineScope()
     val artists by app.artists.collectAsStateWithLifecycle()
-    val artist = remember(artists, key) { artists?.find { it.key == key } }
+    val artistKeys by app.artistKeys.collectAsStateWithLifecycle()
+    val keys = remember(artistKeys, key) { artistKeys?.all(key) }
+    val artist = remember(artists, keys) { artists?.find { it.key == keys?.first() } }
     val albums = remember(artist) { artist?.albums.orEmpty().asReversed() }
     val playRule by app.settings.playRule.collectAsStateWithLifecycle(null)
     val mostPlayed by
@@ -48,16 +50,19 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
             }
             .collectAsStateWithLifecycle(null)
     val appearances by
-        remember(albums) { app.database.library().appearances(key, albums.map { it.folder }) }
+        remember(albums, keys) {
+                if (keys == null) return@remember emptyFlow()
+                app.database.library().appearances(keys, albums.map { it.folder })
+            }
             .collectAsStateWithLifecycle(null)
     // Only needed for artists without albums.
     val guestName by
-        remember(key) { app.database.library().nameOfArtist(key) }
+        remember(keys) { app.database.library().nameOfArtist(keys.orEmpty()) }
             .collectAsStateWithLifecycle(null)
 
     Column {
         BackHeader(back)
-        if (artists == null) return@Column
+        if (artists == null || keys == null) return@Column
         // The page only exists once it is complete, or it would forget its scroll position.
         val mostPlayed = mostPlayed ?: return@Column
         val appearances = appearances ?: return@Column

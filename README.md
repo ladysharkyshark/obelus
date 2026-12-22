@@ -70,6 +70,10 @@ Songs have to be in a folder for the album, inside a folder for the artist. Tags
 they leave out is taken from the path, which is best understood if it looks like
 `Artist/(year) Album/Disc #/## - Track.ext`.
 
+Artists are told apart by their MusicBrainz IDs. Files without an ID belong to the artist of that name,
+whatever the case of the letters. Only if several artists with different IDs share the name are they
+listed separately, because there is no telling whose they are.
+
 ## Settings
 
 [docs/settings.md](docs/settings.md) lists every setting with its default, and explains how to add one.
@@ -127,7 +131,11 @@ add an entry to the enum `Visualizer` in `Settings.kt`, and the compiler points 
 
 [docs/releasing.md](docs/releasing.md) explains how a new version gets to phones, and how it is signed.
 
-## Licenses of others
+## License
+
+Obelus is available under the [Apache License 2.0](LICENSE).
+
+### Licenses of others
 
 The app lists the software in it, with the license texts, on the page **Licenses** in the settings.
 Gradle finds the Kotlin libraries by itself, with texts from `licenses/gradle`, and refuses new ones
