@@ -26,7 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -65,7 +70,11 @@ fun LyricsCard(song: Song, player: Player?) {
         color = if (isColored) colors.secondaryContainer else Color.Transparent,
         contentColor = if (isColored) colors.onSecondaryContainer else colors.onSurface,
         shape = RoundedCornerShape(28.dp),
-        modifier = Modifier.fillMaxSize().then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier),
+        modifier =
+            Modifier.fillMaxSize()
+                .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier)
+                // A card has an edge that explains why the text ends there.
+                .then(if (isColored) Modifier else Modifier.fadingEdges()),
     ) {
         val result = lyrics ?: return@Surface
         val found = result.getOrNull()
@@ -76,6 +85,22 @@ fun LyricsCard(song: Song, player: Player?) {
         }
     }
 }
+
+private fun Modifier.fadingEdges() =
+    // The layer keeps the gradient from also erasing the page behind the text.
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.12f to Color.Black,
+                    0.88f to Color.Black,
+                    1f to Color.Transparent,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
 
 @Composable
 private fun PlainLyrics(lines: List<Line>) {

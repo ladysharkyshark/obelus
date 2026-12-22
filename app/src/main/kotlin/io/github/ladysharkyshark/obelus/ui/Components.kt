@@ -2,6 +2,7 @@ package io.github.ladysharkyshark.obelus.ui
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,7 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
-import io.github.ladysharkyshark.obelus.library.Artist
+import io.github.ladysharkyshark.obelus.library.ArtistName
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.addToQueue
@@ -326,16 +327,39 @@ fun SongMenu(
 
 /** The album artists of the album in this [folder]. */
 @Composable
-fun rememberArtistsOf(folder: String): List<Artist> {
+fun rememberArtistsOf(folder: String): List<ArtistName> {
     val artists by LocalContext.current.obelus.artists.collectAsStateWithLifecycle()
     return remember(artists, folder) {
-        artists.orEmpty().filter { artist -> artist.albums.any { it.folder == folder } }
+        artists
+            .orEmpty()
+            .filter { artist -> artist.albums.any { it.folder == folder } }
+            .map { ArtistName(it.key, it.name) }
+    }
+}
+
+/** Tapping it opens the page of the artist, or a menu if there are several. */
+@Composable
+fun ArtistLink(artists: List<ArtistName>, open: (Screen) -> Unit, content: @Composable () -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box(
+        Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = artists.isNotEmpty()) {
+            if (artists.size > 1) isOpen = true else open(Screen.Artist(artists.single().key))
+        }
+    ) {
+        content()
+        DropdownMenu(
+            expanded = isOpen,
+            onDismissRequest = { isOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            ArtistItems(artists, { isOpen = false }, open)
+        }
     }
 }
 
 /** Leads to the pages of these artists. */
 @Composable
-fun ArtistItems(artists: List<Artist>, close: () -> Unit, open: (Screen) -> Unit) {
+fun ArtistItems(artists: List<ArtistName>, close: () -> Unit, open: (Screen) -> Unit) {
     for (artist in artists) {
         MenuItem(stringResource(R.string.go_to, artist.name), close) {
             open(Screen.Artist(artist.key))

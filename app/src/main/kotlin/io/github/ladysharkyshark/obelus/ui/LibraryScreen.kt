@@ -180,7 +180,10 @@ private fun AlbumWall(sections: List<Section>, open: (Screen) -> Unit) {
     // out of sight whenever an earlier artist is found.
     remember(sections) {
         Snapshot.withoutReadObservation {
-            if (!state.canScrollBackward) state.requestScrollToItem(0)
+            // Not "canScrollBackward", which is also false when coming back, before the first frame.
+            if (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0) {
+                state.requestScrollToItem(0)
+            }
         }
     }
     Row(Modifier.fillMaxSize()) {

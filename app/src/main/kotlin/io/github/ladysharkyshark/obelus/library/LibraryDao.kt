@@ -54,6 +54,13 @@ interface LibraryDao {
     @Query("SELECT * FROM Song WHERE albumFolder IN (:folders) ORDER BY disc, track, path")
     suspend fun songsOfAlbums(folders: List<String>): List<Song>
 
+    /** Everyone who performs on a song. */
+    @Query("SELECT `key`, name FROM SongArtist WHERE songPath = :path ORDER BY rowid")
+    fun artistsOfSong(path: String): Flow<List<ArtistName>>
+
+    @Query("SELECT name FROM SongArtist WHERE `key` = :key LIMIT 1")
+    fun nameOfArtist(key: String): Flow<String?>
+
     /** Songs that [artistKey] performs on, except for those on [ownAlbums]. */
     @Query(
         """

@@ -1,6 +1,5 @@
 package io.github.ladysharkyshark.obelus.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,35 +80,6 @@ private fun AlbumMenu(songs: List<Song>, player: Player?) {
     }
 }
 
-/** Opens the page of the artist, or a menu if there are several. */
-@Composable
-private fun ArtistLink(album: Album, open: (Screen) -> Unit) {
-    val artists = rememberArtistsOf(album.folder)
-    var isOpen by remember { mutableStateOf(false) }
-    Box {
-        Text(
-            album.artist,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier =
-                Modifier.clip(MaterialTheme.shapes.small)
-                    .clickable {
-                        if (artists.size > 1) isOpen = true
-                        else artists.firstOrNull()?.let { open(Screen.Artist(it.key)) }
-                    }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-        DropdownMenu(
-            expanded = isOpen,
-            onDismissRequest = { isOpen = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            ArtistItems(artists, { isOpen = false }, open)
-        }
-    }
-}
-
 @Composable
 private fun SongsOfAlbum(
     album: Album,
@@ -142,7 +111,15 @@ private fun SongsOfAlbum(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 16.dp),
                 )
-                ArtistLink(album, open)
+                ArtistLink(rememberArtistsOf(album.folder), open) {
+                    Text(
+                        album.artist,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
                 Text(
                     listOfNotNull(
                             album.year.ifEmpty { null },

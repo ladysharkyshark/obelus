@@ -119,6 +119,7 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
                             song,
                             artwork,
                             player,
+                            open,
                             showQueue = { scope.launch { pager.animateScrollToPage(QUEUE_PAGE) } },
                         )
                     }
@@ -160,6 +161,7 @@ private fun NowPlaying(
     song: Song?,
     artwork: String?,
     player: Player?,
+    open: (Screen) -> Unit,
     showQueue: () -> Unit,
 ) {
     val app = LocalContext.current.obelus
@@ -206,7 +208,7 @@ private fun NowPlaying(
             }
         }
         Column(Modifier.padding(horizontal = 8.dp)) {
-            TitleRow(song, player) {
+            TitleRow(song, player, open) {
                 if (showLyrics) {
                     Cover(
                         artwork,
@@ -242,7 +244,18 @@ private fun NowPlaying(
 }
 
 @Composable
-private fun TitleRow(song: Song?, player: Player?, cover: @Composable () -> Unit) {
+private fun TitleRow(
+    song: Song?,
+    player: Player?,
+    open: (Screen) -> Unit,
+    cover: @Composable () -> Unit,
+) {
+    val app = LocalContext.current.obelus
+    val artists by
+        remember(song?.path) {
+                song?.let { app.database.library().artistsOfSong(it.path) } ?: flowOf(emptyList())
+            }
+            .collectAsStateWithLifecycle(emptyList())
     val metadata = rememberCurrentMediaItemState(player).mediaMetadata
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -256,13 +269,15 @@ private fun TitleRow(song: Song?, player: Player?, cover: @Composable () -> Unit
                 maxLines = 1,
                 modifier = Modifier.basicMarquee(),
             )
-            Text(
-                metadata.artist?.toString().orEmpty(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.basicMarquee(),
-            )
+            ArtistLink(artists, open) {
+                Text(
+                    metadata.artist?.toString().orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.basicMarquee(),
+                )
+            }
         }
         if (song != null) FavoriteButton(song)
     }
