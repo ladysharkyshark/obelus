@@ -19,14 +19,11 @@ adb shell cmd statusbar expand-settings; sleep 4; shot playing; adb shell cmd st
 adb shell cmd media_session dispatch pause; sleep 2; killit; state "2 killed"
 adb shell cmd media_session dispatch play; sleep 5; state "3 play button while closed"
 adb shell cmd media_session dispatch pause; sleep 2; killit
-adb shell cmd statusbar expand-settings; sleep 4; shot closed; adb shell cmd statusbar collapse
+ui(){ adb shell dumpsys activity service com.android.systemui/.SystemUIService > out/sysui-$1.txt; grep -n -iE "resumeComponents|resumption=|resumeAction" out/sysui-$1.txt | cut -c1-900 | head -20; grep -nE "MediaData\(.*obelus" out/sysui-$1.txt | cut -c1-1500 | head -5; }
+ui closed; adb shell cmd statusbar expand-notifications; sleep 3; adb shell cmd statusbar expand-settings; sleep 4; shot closed; adb shell cmd statusbar collapse
 adb logcat -d > out/log1.txt
 adb reboot; sleep 10; adb wait-for-device; until [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; do sleep 1; done; sleep 30
-adb shell wm dismiss-keyguard; adb shell cmd statusbar expand-settings; sleep 5; shot reboot; adb shell cmd statusbar collapse
+adb shell wm dismiss-keyguard; ui reboot; adb shell cmd statusbar expand-notifications; sleep 3; adb shell cmd statusbar expand-settings; sleep 5; shot reboot; adb shell cmd statusbar collapse
 adb shell cmd media_session dispatch play; sleep 6; state "4 play button after reboot"
 adb logcat -d > out/log2.txt
 grep -hE "AudioHardening|MediaResume|ForegroundServiceDidNot|ForegroundServiceStartNot|FATAL|Error.*obelus|MediaLibrarySession|MediaButtonReceiver|ResumeMediaBrowser|MediaDataManager|MediaDataProcessor" out/log*.txt | tail -60
-echo "=== the test"
-adb logcat -c
-adb shell am instrument -w -e class $K.ui.OutsideTest#playButtonContinuesTheQueueAfterClosing $P.test/androidx.test.runner.AndroidJUnitRunner | head -20
-adb logcat -d | grep -iE "obelus|MediaSessionService|MediaButton|MediaKeyDispatcher|BtHelper|ForegroundService" | grep -v "GC\|art " | tail -90 | cut -c1-330

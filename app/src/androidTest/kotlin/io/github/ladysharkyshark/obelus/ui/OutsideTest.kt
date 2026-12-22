@@ -88,8 +88,9 @@ class OutsideTest : AppTest() {
     @Test
     fun playButtonContinuesTheQueueAfterClosing() {
         queue(shortAlbum.title)
+        onMain { player.shuffleModeEnabled = true }
+        eventually("it is shuffled") { onMain { titlesInQueue() } != shortAlbum.songs }
         val shuffled = onMain {
-            player.shuffleModeEnabled = true
             player.seekTo(3, 0)
             player.play()
             titlesInQueue()
