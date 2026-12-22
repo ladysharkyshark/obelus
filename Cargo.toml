@@ -17,3 +17,10 @@ tempfile = "3.27.0"
 unicode-normalization = "0.1.26"
 uniffi = "0.33.0"
 walkdir = "3.1.1"
+
+# Unoptimized, reading tags takes several times as long, which would make debug builds of the app
+# look slower than they are.
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3

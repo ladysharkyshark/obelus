@@ -35,11 +35,32 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Android only installs an update over an app that was signed with the same key. So all test
+    // builds use this one, wherever they are built. It is secret, and not in the repository.
+    val testKey = rootProject.file("test-key.jks")
+    signingConfigs {
+        getByName("debug") {
+            if (testKey.exists()) {
+                storeFile = testKey
+                storePassword = "obelus"
+                keyAlias = "test"
+                keyPassword = "obelus"
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Lets development builds sit beside a future release build.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+        }
+        // As fast as a release, but installs over the debug build and keeps its data.
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-preview"
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -136,7 +157,7 @@ androidComponents {
 
         val cargoBuild = tasks.register<CargoNdkBuild>("cargoBuild$name") {
             workspace = root
-            release = variant.buildType == "release"
+            release = variant.buildType != "debug"
             minSdk = variant.minSdk.apiLevel
             abi = targetAbi
         }

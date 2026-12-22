@@ -69,6 +69,14 @@ interface LibraryDao {
     )
     suspend fun songsOfGenre(genreKey: String): List<Song>
 
+    @Query(
+        """
+        SELECT SongGenre.name FROM SongGenre JOIN Song ON Song.path = SongGenre.songPath
+        WHERE Song.albumFolder = :folder GROUP BY SongGenre.key ORDER BY COUNT(*) DESC, MIN(SongGenre.rowid)
+        """
+    )
+    fun genresOfAlbum(folder: String): Flow<List<String>>
+
     @Query("SELECT * FROM ScanFinding ORDER BY rank, detail, path")
     fun findings(): Flow<List<ScanFinding>>
 
