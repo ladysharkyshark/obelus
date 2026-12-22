@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -56,14 +57,16 @@ class SettingsTest : AppTest() {
     fun swipingToTheQueueCanBeTurnedOff() {
         queue(shortAlbum.title)
         openPlayer()
-        compose.onRoot().performTouchInput { swipeUp() }
+        swipeUpThePage()
         waitForQueuePage()
         tap(R.string.back_to_player)
         waitForPlayerPage()
 
         runBlocking { app.settings.queueSwipe.set(false) }
-        compose.waitForIdle()
-        compose.onRoot().performTouchInput { swipeUp() }
+        eventually("the page can't be swiped") {
+            compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isEmpty()
+        }
+        swipeUpThePage()
         waitForPlayerPage()
         openQueuePage()
     }
@@ -83,6 +86,11 @@ class SettingsTest : AppTest() {
         assertNotEquals("light", Color.Black, backgroundWith(dark = false, pureBlack = true))
         assertNotEquals("dark", Color.Black, backgroundWith(dark = true, pureBlack = false))
         assertEquals("pure black", Color.Black, backgroundWith(dark = true, pureBlack = true))
+    }
+
+    /** Starts above the edge of the screen, which belongs to Android. */
+    private fun swipeUpThePage() {
+        compose.onRoot().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.2f) }
     }
 
     /** The color of the library's left edge, where nothing else is. */
