@@ -383,6 +383,7 @@
     <string name="metadata_id_from_others">This file only has the name. Others with that name have the MusicBrainz ID %1$s</string>
     <string name="metadata_date">Date</string>
     <string name="metadata_number">Disc and track</string>
+    <string name="metadata_disc_track">Disc %1$d, track %2$d</string>
     <string name="metadata_genres">Genres</string>
     <string name="metadata_file">File</string>
     <string name="metadata_findings">What the scan noticed</string>

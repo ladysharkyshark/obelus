@@ -83,7 +83,7 @@ private fun Metadata(song: Song, album: Album) {
     val (genres, findings) = fromDatabase ?: return
     val tags = stored ?: return
 
-    LazyColumn(contentPadding = PaddingValues(horizontal = pagePadding, vertical = pagePadding)) {
+    LazyColumn(contentPadding = PaddingValues(start = pagePadding, end = pagePadding, bottom = pagePadding)) {
         item {
             SectionTitle(stringResource(R.string.metadata_in_obelus))
             Field(stringResource(R.string.metadata_title), song.title)
@@ -105,7 +105,10 @@ private fun Metadata(song: Song, album: Album) {
                 )
             }
             Field(stringResource(R.string.metadata_date), album.date)
-            Field(stringResource(R.string.metadata_number), "${song.disc}, ${song.track}")
+            val number =
+                if (song.track == 0) stringResource(R.string.disc, song.disc)
+                else stringResource(R.string.metadata_disc_track, song.disc, song.track)
+            Field(stringResource(R.string.metadata_number), number)
             Field(stringResource(R.string.metadata_genres), genres.joinToString())
             val size = Formatter.formatFileSize(LocalContext.current, song.size)
             Field(
@@ -116,7 +119,12 @@ private fun Metadata(song: Song, album: Album) {
         }
         if (findings.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.metadata_findings)) }
-            items(findings) { Field(it.heading, it.detail.ifEmpty { null }) }
+            items(findings) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    Text(it.heading, style = MaterialTheme.typography.bodyLarge)
+                    if (it.detail.isNotEmpty()) Note(it.detail)
+                }
+            }
         }
         tags
             .onSuccess { all ->
@@ -150,7 +158,7 @@ private fun Metadata(song: Song, album: Album) {
 
 /** The value can be selected and copied. Long ones, such as lyrics, are cut off at first. */
 @Composable
-private fun Field(name: String, value: String?, note: String? = null) {
+private fun Field(name: String, value: String, note: String? = null) {
     var isWhole by rememberSaveable { mutableStateOf(false) }
     var isCut by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -159,10 +167,12 @@ private fun Field(name: String, value: String?, note: String? = null) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
         )
-        if (value != null) {
+        if (value.isEmpty()) {
+            Note(stringResource(R.string.metadata_empty))
+        } else {
             SelectionContainer {
                 Text(
-                    value.ifEmpty { stringResource(R.string.metadata_empty) },
+                    value,
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = if (isWhole) Int.MAX_VALUE else 5,
                     overflow = TextOverflow.Ellipsis,
