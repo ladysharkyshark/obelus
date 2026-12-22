@@ -132,7 +132,10 @@ class OutsideTest : AppTest() {
             player.release()
             app.stopService(Intent(app, PlaybackService::class.java))
         }
-        eventually("the player is closed") { !isServiceRunning() }
+        // Android still sends buttons to the old session for a moment after the service is gone.
+        eventually("the player is closed") {
+            !isServiceRunning() && "package=${app.packageName}" !in shell("dumpsys media_session")
+        }
     }
 
     private fun connect() {
