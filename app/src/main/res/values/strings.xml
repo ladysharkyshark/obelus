@@ -67,6 +67,17 @@
     <string name="appears_on">Appears on</string>
     <string name="with_artist">with %1$s \u00b7 %2$s</string>
     <string name="no_genres">Your songs have no genre tags.</string>
+    <plurals name="unsorted_genres">
+        <item quantity="one">%1$d genre needs a home</item>
+        <item quantity="other">%1$d genres need a home</item>
+    </plurals>
+    <string name="sort_genres">Sort out</string>
+    <string name="unsorted_genres_title">Genres without a family</string>
+    <string name="all_genres_sorted">Every genre has a family.</string>
+    <string name="choose_genre_family">Choose family</string>
+    <string name="family_of_genre">Where does \u201c%1$s\u201d belong?</string>
+    <string name="usual_genre_family">The usual one (%1$s)</string>
+    <string name="own_genre_family">A family of its own</string>
     <string name="all_favorites">All</string>
     <string name="forgotten">Forgotten</string>
     <plurals name="no_forgotten">
@@ -170,6 +181,8 @@
     <string name="joint_albums">List albums by several artists</string>
     <string name="joint_albums_each">Under each artist</string>
     <string name="joint_albums_together">Under their joint name, like \u201cA &amp; B\u201d</string>
+    <string name="genre_families">Group related genres</string>
+    <string name="genre_families_summary">Sort the genres page into families, such as shoegaze into rock</string>
     <string name="playlist_repeats">Allow the same song twice</string>
     <string name="playlist_repeats_summary">Otherwise, adding a song that a playlist already has does nothing.</string>
     <string name="playback">Playback</string>
@@ -257,4 +270,12 @@
         <item quantity="one">Within %1$d minute</item>
         <item quantity="other">Within %1$d minutes</item>
     </plurals>
+
+    <string name="internet">Internet</string>
+    <string name="use_internet">Use the internet</string>
+    <string name="use_internet_summary">While this is off, Obelus never goes online</string>
+    <string name="musicbrainz_genres">Look up missing genres</string>
+    <string name="musicbrainz_genres_summary">Asks musicbrainz.org about albums without genre tags, by their MusicBrainz IDs. Your files stay as they are.</string>
+    <string name="look_up_genres_again">Look up again</string>
+    <string name="genre_lookup_counts">Albums with songs without genres: %1$d. Looked up: %2$d. Found: %3$d.</string>
 </resources>

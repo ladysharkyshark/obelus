@@ -81,6 +81,9 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     /** Whether joint albums are listed under each of their artists, instead of under "A & B". */
     val separateArtists = switch("separate_artists", true)
 
+    /** Whether the page with the genres sorts them into families. */
+    val genreFamilies = switch("genre_families", true)
+
     // Playlists
 
     /** Whether adding songs that a playlist already has adds them again. */
@@ -172,6 +175,17 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     /** For how long after pausing at zero volume the music resumes by itself. 0 means never. */
     val silenceMinutes = number("silence_minutes", 5)
+
+    // Internet
+
+    /** Goes before every other setting here. Whatever goes online has to ask for both. */
+    val internet = switch("internet", true)
+    val musicBrainzGenres = switch("musicbrainz_genres", true)
+
+    /** Whether to look up missing genres right now. */
+    val findGenresOnline: Flow<Boolean> =
+        combine(internet, musicBrainzGenres) { internet, genres -> internet && genres }
+            .distinctUntilChanged()
 
     private fun switch(name: String, default: Boolean) =
         setting(booleanPreferencesKey(name), default, { it }, { it })

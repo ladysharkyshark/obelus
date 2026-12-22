@@ -45,6 +45,7 @@ import io.github.ladysharkyshark.obelus.Setting
 import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
+import io.github.ladysharkyshark.obelus.musicbrainz.GenreWorker
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletRow
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.visualizer.VisualizerSection
@@ -63,6 +64,7 @@ fun SettingsScreen(open: (Screen) -> Unit, back: () -> Unit) {
             VisualizerSection()
             HistorySection(open)
             InterruptionsSection()
+            InternetSection()
         }
     }
 }
@@ -99,6 +101,11 @@ private fun LibrarySection(open: (Screen) -> Unit) {
         SettingsChoice(R.string.joint_albums, app.settings.separateArtists, listOf(true, false)) {
             stringResource(if (it) R.string.joint_albums_each else R.string.joint_albums_together)
         }
+        SettingsSwitch(
+            R.string.genre_families,
+            R.string.genre_families_summary,
+            app.settings.genreFamilies,
+        )
     }
 }
 
@@ -248,6 +255,42 @@ private fun InterruptionsSection() {
             ) {
                 if (it == 0) stringResource(R.string.silence_resume_never)
                 else pluralStringResource(R.plurals.silence_resume_within, it, it)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InternetSection() {
+    val app = LocalContext.current.obelus
+    val settings = app.settings
+    val internet by settings.internet.collectAsStateWithLifecycle(false)
+    val findGenres by settings.findGenresOnline.collectAsStateWithLifecycle(false)
+    val counts by remember { app.database.genres().counts() }.collectAsStateWithLifecycle(null)
+    SettingsSection(stringResource(R.string.internet)) {
+        SettingsSwitch(R.string.use_internet, R.string.use_internet_summary, settings.internet)
+        if (internet) {
+            SettingsSwitch(
+                R.string.musicbrainz_genres,
+                R.string.musicbrainz_genres_summary,
+                settings.musicBrainzGenres,
+            )
+        }
+        val current = counts
+        if (findGenres && current != null && current.missing > 0) {
+            SettingsRow(
+                stringResource(R.string.look_up_genres_again),
+                stringResource(
+                    R.string.genre_lookup_counts,
+                    current.missing,
+                    current.checked,
+                    current.found,
+                ),
+            ) {
+                app.scope.launch {
+                    app.database.genres().forgetFailures()
+                    GenreWorker.schedule(app)
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ explains how settings work in the code.
 | --- | --- | --- |
 | `library_folder` | not set | **Music folder.** The folder that holds the artist folders. Asked for on the first start. |
 | `separate_artists` | `true` | **List albums by several artists.** Under each artist, or under their joint name, "A & B". Albums are only separated if their tags have several artists or MusicBrainz IDs, never because of an "&" or a comma in a name. An album stays under the joint name if one of its artists has no name of their own anywhere in the library. |
+| `genre_families` | `true` | **Group related genres.** Whether the genres page sorts genres into families, such as shoegaze into rock, or lists them one by one. [genres.md](genres.md) explains the families. |
 | `library_order` | `Artist` | What the start page groups albums by: album artist, year, or when they were added. Changed on the start page itself. |
 
 ## Playlists
@@ -81,6 +82,13 @@ them applies to the past as well, and can be undone.
 | `pause_when_silent` | `false` | **Pause at zero volume.** Pauses when the volume is turned all the way down. |
 | `silence_minutes` | `5` | **Resume when turned up again.** For how many minutes after such a pause turning the volume up resumes the music. 0 means never. Music that was paused in any other way stays paused, and so it does during a call or while another app plays something. |
 
+## Internet
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `internet` | `true` | **Use the internet.** While this is off, Obelus never goes online, whatever the settings below say. |
+| `musicbrainz_genres` | `true` | **Look up missing genres.** Asks musicbrainz.org about albums with songs that have no genre in their tags. [genres.md](genres.md) explains what is sent, and what happens with the answers. |
+
 ## For developers
 
 All settings are properties of the class [`Settings`](../app/src/main/kotlin/io/github/ladysharkyshark/obelus/Settings.kt).
@@ -110,6 +118,7 @@ Where they take effect:
 | `library_folder` | `ui/ObelusUi.kt`, which starts the scanner |
 | `separate_artists` | `ObelusApp.artists`, which every screen gets its artists from |
 | `library_order` | `ui/LibraryScreen.kt` |
+| `genre_families` | `ui/GenreScreens.kt` |
 | `playlist_repeats` | `ui/PlaylistDialogs.kt` |
 | `playlist_order` | `ui/PlaylistsScreen.kt` |
 | `search_tap` | `ui/SearchScreen.kt` |
@@ -124,3 +133,4 @@ Where they take effect:
 | `play_rule`, `forgotten_months` | the queries of `ListeningDao`, through the screens that show them |
 | `play_alongside` | `playback/PlaybackService.kt` |
 | `pause_when_silent`, `silence_minutes` | `playback/PlaybackService.kt`, for `SilencePause` |
+| `internet`, `musicbrainz_genres` | `musicbrainz/GenreFinder.kt`, through `Settings.findGenresOnline`. Every feature that goes online needs a switch of its own, combined with `internet` in the same way. |

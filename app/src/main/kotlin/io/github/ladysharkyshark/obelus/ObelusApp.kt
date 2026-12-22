@@ -10,6 +10,7 @@ import io.github.ladysharkyshark.obelus.library.Album
 import io.github.ladysharkyshark.obelus.library.Artist
 import io.github.ladysharkyshark.obelus.library.Favorite
 import io.github.ladysharkyshark.obelus.library.Genre
+import io.github.ladysharkyshark.obelus.library.GenreGroups
 import io.github.ladysharkyshark.obelus.library.LibraryDatabase
 import io.github.ladysharkyshark.obelus.library.LibraryScanner
 import io.github.ladysharkyshark.obelus.library.ScanState
@@ -17,6 +18,10 @@ import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.library.artists
 import io.github.ladysharkyshark.obelus.library.artworkLoader
 import io.github.ladysharkyshark.obelus.library.genres
+import io.github.ladysharkyshark.obelus.library.groups
+import io.github.ladysharkyshark.obelus.musicbrainz.GenreFinder
+import io.github.ladysharkyshark.obelus.musicbrainz.GenreWorker
+import io.github.ladysharkyshark.obelus.musicbrainz.MusicBrainz
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletImporter
 import io.github.ladysharkyshark.obelus.visualizer.MusicFrames
 import java.io.File
@@ -28,7 +33,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,6 +53,12 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     }
     val musicFrames = MusicFrames()
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
+    val musicBrainz by lazy {
+        MusicBrainz(packageManager.getPackageInfo(packageName, 0).versionName.orEmpty())
+    }
+    val genreFinder by lazy {
+        GenreFinder(database.genres(), musicBrainz, settings.findGenresOnline)
+    }
 
     /**
      * All albums, or null until they are loaded. Kept in memory because nearly every screen needs
@@ -81,6 +95,13 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
             .stateIn(scope, SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds), null)
     }
 
+    /** The [genres] sorted into families, or null until they are loaded. */
+    val genreGroups: StateFlow<GenreGroups?> by lazy {
+        combine(genres.filterNotNull(), database.genres().choices(), ::groups)
+            .flowOn(Dispatchers.Default)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5.seconds.inWholeMilliseconds), null)
+    }
+
     suspend fun setFavorite(song: Song, value: Boolean) {
         if (value) database.listening().addFavorite(Favorite(song.key, System.currentTimeMillis()))
         else database.listening().removeFavorite(song.key)
@@ -88,15 +109,24 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch { measureAfterScanning() }
+        scope.launch { continueAfterScanning() }
+        scope.launch {
+            // The first value is only what it was before. Every scan looks up genres anyway.
+            settings.findGenresOnline.drop(1).filter { it }.collect {
+                GenreWorker.schedule(this@ObelusApp)
+            }
+        }
     }
 
-    private suspend fun measureAfterScanning() {
+    private suspend fun continueAfterScanning() {
         var scanning = false
         scanner.state.collect { state ->
             // The scanner is also idle at first. Reacting to that would restart the very work that
             // Android may have started the app for.
-            if (scanning && state is ScanState.Idle) LoudnessWorker.schedule(this)
+            if (scanning && state is ScanState.Idle) {
+                LoudnessWorker.schedule(this)
+                if (settings.findGenresOnline.first()) GenreWorker.schedule(this)
+            }
             scanning = state is ScanState.Running
         }
     }
