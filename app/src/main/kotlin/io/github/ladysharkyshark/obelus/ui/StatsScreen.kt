@@ -57,21 +57,29 @@ fun StatsScreen(open: (Screen) -> Unit) {
     var period by rememberSaveable { mutableStateOf(Period.Month) }
     val today = LocalDate.now()
     val since = remember(period, today) { period.startMillis(today) }
+    val importedSince = remember(period, today) { period.importedSince(today) }
     val days by remember(since) { dao.timePerDay(since) }.collectAsStateWithLifecycle(null)
+    val imported by
+        remember(importedSince) { app.database.imports().months(importedSince) }
+            .collectAsStateWithLifecycle(null)
     val playRule by app.settings.playRule.collectAsStateWithLifecycle(app.settings.playRule.default)
     val plays by
         remember(since, playRule) { dao.playCount(since, playRule.ms, playRule.percent) }
             .collectAsStateWithLifecycle(0)
     val artists by
-        remember(since) {
-                combine(app.artists.filterNotNull(), dao.timePerAlbum(since)) { artists, times ->
+        remember(since, importedSince) {
+                combine(
+                        app.artists.filterNotNull(),
+                        dao.timePerAlbum(since, importedSince),
+                    ) { artists, times ->
                         topArtists(artists, times, limit = 5)
                     }
                     .flowOn(Dispatchers.Default)
             }
             .collectAsStateWithLifecycle(emptyList())
     val genres by
-        remember(since) { dao.topGenres(since, limit = 5) }.collectAsStateWithLifecycle(emptyList())
+        remember(since, importedSince) { dao.topGenres(since, importedSince, limit = 5) }
+            .collectAsStateWithLifecycle(emptyList())
 
     Column {
         PageHeader(stringResource(R.string.stats))
@@ -84,7 +92,11 @@ fun StatsScreen(open: (Screen) -> Unit) {
         ) {
             PeriodButtons(period) { period = it }
             val currentDays = days ?: return@Column
-            val total = currentDays.sumOf { it.listenedMs }
+            val currentImported = imported ?: return@Column
+            val importedPlays = currentImported.sumOf { it.plays }
+            val allPlays = plays + importedPlays
+            val total =
+                currentDays.sumOf { it.listenedMs } + currentImported.sumOf { it.listenedMs }
             if (total == 0L) {
                 Text(stringResource(R.string.no_stats), Modifier.padding(vertical = 16.dp))
                 return@Column
@@ -97,12 +109,24 @@ fun StatsScreen(open: (Screen) -> Unit) {
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        pluralStringResource(R.plurals.plays, plays, plays),
+                        pluralStringResource(R.plurals.plays, allPlays, allPlays),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Chart(bars(period, currentDays, today))
+                Chart(bars(period, currentDays, currentImported, today))
+                if (importedPlays > 0) {
+                    Text(
+                        pluralStringResource(
+                            if (period == Period.Month) R.plurals.imported_in_month
+                            else R.plurals.imported_in_stats,
+                            importedPlays,
+                            importedPlays,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             if (artists.isNotEmpty()) {
                 StatsCard {

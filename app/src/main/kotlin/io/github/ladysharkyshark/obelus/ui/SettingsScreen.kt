@@ -47,6 +47,7 @@ import io.github.ladysharkyshark.obelus.backup.BackupRows
 import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
+import io.github.ladysharkyshark.obelus.musicolet.MusicoletRow
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.askToAddTile
 import io.github.ladysharkyshark.obelus.visualizer.VisualizerSection
@@ -63,7 +64,7 @@ fun SettingsScreen(open: (Screen) -> Unit, back: () -> Unit) {
             GainSection()
             AppearanceSection()
             VisualizerSection()
-            HistorySection()
+            HistorySection(open)
             InterruptionsSection()
         }
     }
@@ -207,7 +208,7 @@ private fun AppearanceSection() {
 }
 
 @Composable
-private fun HistorySection() {
+private fun HistorySection(open: (Screen) -> Unit) {
     val settings = LocalContext.current.obelus.settings
     SettingsSection(stringResource(R.string.listening_history)) {
         SettingsChoice(R.string.play_rule, settings.playRule, PlayRule.entries) {
@@ -226,6 +227,7 @@ private fun HistorySection() {
         ) {
             pluralStringResource(R.plurals.months_without_play, it, it)
         }
+        MusicoletRow { open(Screen.MusicoletImport) }
         BackupRows()
     }
 }

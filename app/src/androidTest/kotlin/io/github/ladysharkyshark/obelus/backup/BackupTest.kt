@@ -5,6 +5,9 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.ladysharkyshark.obelus.library.Favorite
+import io.github.ladysharkyshark.obelus.library.ImportedPlays
+import io.github.ladysharkyshark.obelus.library.ImportedSong
+import io.github.ladysharkyshark.obelus.library.ImportedSongWithPlays
 import io.github.ladysharkyshark.obelus.library.LibraryDatabase
 import io.github.ladysharkyshark.obelus.library.Merged
 import io.github.ladysharkyshark.obelus.library.Play
@@ -37,6 +40,7 @@ class BackupTest {
                 .also(databases::add)
         val dao = database.listening()
         val playlistDao = database.playlists()
+        val importDao = database.imports()
         private val backups = Backups(database, libraryFolder)
 
         val plays
@@ -227,6 +231,31 @@ class BackupTest {
 
         assertEquals(Merged(0, 0, playlists = 1), phone.restore(backup))
         assertEquals(listOf("Other" to "a b", "First" to "c", "Second" to "e"), phone.playlists)
+    }
+
+    @Test
+    fun importedPlaysComeBackOnceAndDoNotReplaceOthers() {
+        fun imported(key: String, plays: Int) =
+            ImportedSongWithPlays(
+                ImportedSong(0, key, "†††", "Artist", "Album", "Album Artist", 4000, 9),
+                listOf(ImportedPlays(0, 2025, 0, 1), ImportedPlays(0, 2025, 12, plays)),
+            )
+        fun counts(phone: Phone) = runBlocking {
+            phone.importDao.all().map { (song, plays) -> song.songKey to plays.map { it.plays } }
+        }
+        val old = Phone("/music")
+        runBlocking { old.importDao.replace(listOf(imported("/music/a", 5), imported("id", 7))) }
+        val backup = old.backUp()
+
+        val new = Phone("/sd")
+        assertEquals(Merged(plays = 14, favorites = 0), new.restore(backup))
+        assertEquals(listOf("/sd/a" to listOf(1, 5), "id" to listOf(1, 7)), counts(new))
+        assertEquals(Merged(0, 0), new.restore(backup))
+        assertEquals(2, counts(new).size)
+
+        runBlocking { new.importDao.replace(listOf(imported("id", 8))) }
+        assertEquals(Merged(0, 0), new.restore(backup))
+        assertEquals(listOf("id" to listOf(1, 8)), counts(new))
     }
 
     /** About ten years of listening. */

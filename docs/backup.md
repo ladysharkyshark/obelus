@@ -1,7 +1,8 @@
 # Backups
 
 **Settings → Listening history → Back up** saves a file named like `obelus-2026-12-22.json.gz`. It
-holds every play, every favorite and every playlist you made, but no music, settings or queue.
+holds every play, every favorite, every playlist you made and the play counts imported from Musicolet,
+but no music, settings or queue.
 
 **Restore a backup** merges such a file into what is already on the phone:
 
@@ -13,6 +14,8 @@ holds every play, every favorite and every playlist you made, but no music, sett
   becomes one again.
 - A playlist that is already there stays as it is now, even if it was renamed or its songs changed since
   the backup. One that was deleted comes back.
+- Imported play counts are only restored if there are none on the phone. Otherwise those stay as they
+  are.
 - The whole file is read and checked first, and then stored in a single step. A damaged or incomplete
   file changes nothing.
 
@@ -58,12 +61,25 @@ Gzipped JSON in UTF-8, so `zcat obelus-*.json.gz | jq` shows it:
         }
       ]
     }
+  ],
+  "importedSongs": [
+    {
+      "songKey": "0b9ab1c5-4bd6-4c0e-8b4f-7e1c5b0a7a11",
+      "title": "A song",
+      "artist": "Somebody",
+      "album": "An album",
+      "albumArtist": "Somebody",
+      "durationMs": 215000,
+      "lastPlayedAt": 1797800000000,
+      "plays": [{ "year": 2026, "month": 12, "plays": 4 }]
+    }
   ]
 }
 ```
 
 Dates are in milliseconds since 1970. `songKey` is the MusicBrainz release track ID, or the path of the
 file if it has none. Empty lists are left out.
+[musicolet.md](musicolet.md#how-it-is-stored) explains the years and months of imported plays.
 
 ## Adding to it
 

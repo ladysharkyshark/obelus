@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.library.documentPath
 import io.github.ladysharkyshark.obelus.obelus
 import java.io.File
 import kotlinx.coroutines.launch
@@ -124,17 +125,8 @@ fun rememberFolderChooser(): () -> Unit {
     return { picker.launch(null) }
 }
 
-/**
- * The path behind a picked folder. The picker only knows documents such as "primary:Music" or, on a
- * memory card, "1234-ABCD:Music". Cloud storage has no path.
- */
+/** The path behind a picked folder. Cloud storage has none. */
 private fun folderPath(uri: Uri): File? {
     if (uri.authority != "com.android.externalstorage.documents") return null
-    val (volume, path) =
-        DocumentsContract.getTreeDocumentId(uri).split(':', limit = 2).takeIf { it.size == 2 }
-            ?: return null
-    val root =
-        if (volume == "primary") Environment.getExternalStorageDirectory()
-        else File("/storage/$volume")
-    return File(root, path).takeIf { it.isDirectory }
+    return documentPath(DocumentsContract.getTreeDocumentId(uri))?.takeIf { it.isDirectory }
 }

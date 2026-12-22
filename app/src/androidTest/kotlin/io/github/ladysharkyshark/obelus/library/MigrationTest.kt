@@ -113,4 +113,45 @@ class MigrationTest {
             database.close()
         }
     }
+
+    /** All the way from the version that was on phones before there were playlists and imports. */
+    @Test
+    fun version5KeepsPlaysAndPlaylistsAndHoldsImports() = runBlocking {
+        helper.createDatabase(3).use {
+            it.execSQL("INSERT INTO Favorite (songKey, addedAt) VALUES ('key', 7)")
+            it.execSQL(
+                """
+                INSERT INTO Play
+                (id, songKey, startedAt, listenedMs, durationMs, title, artist, album, albumArtist)
+                VALUES (9, 'key', 1, 2000, 4000, 'Title', '†††', 'Album', '†††')
+                """
+            )
+        }
+        helper.runMigrationsAndValidate(4, emptyList()).use {
+            it.execSQL("INSERT INTO Playlist (id, name, createdAt, changedAt) VALUES (3, 'Mine', 1, 2)")
+            it.execSQL(
+                """
+                INSERT INTO PlaylistSong (playlistId, position, songKey, lastPath, lastTitle,
+                    lastArtist, lastAlbum, addedAt)
+                VALUES (3, 0, 'key', '/a/1', 'Title', '†††', 'Album', 1)
+                """
+            )
+        }
+        helper.runMigrationsAndValidate(5, emptyList()).close()
+
+        val database =
+            Room.databaseBuilder<LibraryDatabase>(instrumentation.targetContext, file.path)
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        try {
+            assertEquals(1, database.listening().playCount(0, 1000, 0).first())
+            assertEquals("†††", database.playlists().places(3).single().lastArtist)
+            val song = ImportedSong(1, "key", "Title", "†††", "Album", "†††", 4000, 5)
+            val imported = ImportedSongWithPlays(song, listOf(ImportedPlays(1, 2025, 12, 6)))
+            database.imports().replace(listOf(imported))
+            assertEquals(listOf(imported), database.imports().all())
+        } finally {
+            database.close()
+        }
+    }
 }

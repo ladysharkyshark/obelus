@@ -164,7 +164,12 @@ data class ScanFinding(
 )
 
 /** Has no foreign key, so that a song that disappears and comes back is still a favorite. */
-@Entity data class Favorite(@PrimaryKey val songKey: String, val addedAt: Long)
+@Entity
+data class Favorite(
+    @PrimaryKey val songKey: String,
+    /** Only an order, 1, 2, 3 and so on, if it is from another app that didn't know the date. */
+    val addedAt: Long,
+)
 
 /**
  * Listening to a song once, from start to end or not. Cannot be recreated, so it is never deleted

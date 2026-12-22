@@ -24,13 +24,13 @@ class StatisticsTest {
 
     @Test
     fun weekHasABarForEachDay() {
-        val bars = bars(Period.Week, listOf(DayTotal("2026-03-03", 5)), today)
+        val bars = bars(Period.Week, listOf(DayTotal("2026-03-03", 5)), emptyList(), today)
         assertEquals(listOf(0L, 5L, 0L, 0L, 0L, 0L, 0L), bars.map { it.second })
     }
 
     @Test
     fun monthLabelsEverySeventhDay() {
-        val bars = bars(Period.Month, listOf(DayTotal("2026-03-31", 5)), today)
+        val bars = bars(Period.Month, listOf(DayTotal("2026-03-31", 5)), emptyList(), today)
         assertEquals(31, bars.size)
         assertEquals(5L, bars.last().second)
         assertEquals(listOf("1", "8", "15", "22", "29"), bars.map { it.first }.filter { it != "" })
@@ -39,7 +39,7 @@ class StatisticsTest {
     @Test
     fun yearAddsUpMonths() {
         val days = listOf(DayTotal("2026-02-01", 5), DayTotal("2026-02-28", 7))
-        assertEquals(12L, bars(Period.Year, days, today)[1].second)
+        assertEquals(12L, bars(Period.Year, days, emptyList(), today)[1].second)
     }
 
     @Test
@@ -47,11 +47,36 @@ class StatisticsTest {
         val days = listOf(DayTotal("2024-02-01", 5), DayTotal("2026-02-28", 7))
         assertEquals(
             listOf("2024" to 5L, "2025" to 0L, "2026" to 7L),
-            bars(Period.All, days, today),
+            bars(Period.All, days, emptyList(), today),
+        )
+    }
+
+    /** Those that are known less precisely than the bars are only in the total. */
+    @Test
+    fun importedPlaysAreInTheBarsOfTheirMonthAndYear() {
+        val days = listOf(DayTotal("2026-02-28", 1))
+        val imported =
+            listOf(
+                ImportedMonth(0, 0, plays = 1, listenedMs = 1000),
+                ImportedMonth(2025, 0, plays = 1, listenedMs = 100),
+                ImportedMonth(2025, 12, plays = 1, listenedMs = 10),
+            )
+        assertEquals(
+            listOf("2025" to 110L, "2026" to 1L),
+            bars(Period.All, days, imported, today),
+        )
+        val thisYear =
+            listOf(
+                ImportedMonth(2026, 0, plays = 1, listenedMs = 100),
+                ImportedMonth(2026, 2, plays = 1, listenedMs = 10),
+            )
+        assertEquals(
+            listOf(0L, 11L, 0L),
+            bars(Period.Year, days, thisYear, today).take(3).map { it.second },
         )
     }
 
     @Test
     fun allTimeWithoutHistoryShowsThisYear() =
-        assertEquals(listOf("2026" to 0L), bars(Period.All, emptyList(), today))
+        assertEquals(listOf("2026" to 0L), bars(Period.All, emptyList(), emptyList(), today))
 }
