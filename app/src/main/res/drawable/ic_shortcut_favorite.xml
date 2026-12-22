@@ -1,0 +1,7 @@
+<!-- The launcher cuts a shape of its choice out of this. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground>
+        <inset android:drawable="@drawable/ic_favorite_filled" android:inset="33%" />
+    </foreground>
+</adaptive-icon>
