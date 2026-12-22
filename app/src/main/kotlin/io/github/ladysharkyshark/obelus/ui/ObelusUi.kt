@@ -79,6 +79,8 @@ sealed interface Screen : NavKey {
 
     @Serializable data class Album(val folder: String) : Screen
 
+    @Serializable data class Metadata(val songPath: String) : Screen
+
     @Serializable data class Artist(val key: String) : Screen
 
     @Serializable data class Genre(val key: String) : Screen
@@ -185,6 +187,7 @@ private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
                     entry<Screen.Wrapped> { WrappedScreen(it.period, player, open, back) }
                     entry<Screen.AllWrapped> { AllWrappedScreen(open, back) }
                     entry<Screen.Album> { AlbumScreen(it.folder, player, open, back) }
+                    entry<Screen.Metadata> { MetadataScreen(it.songPath, back) }
                     entry<Screen.Artist> { ArtistScreen(it.key, player, open, back) }
                     entry<Screen.Genre> { GenreScreen(it.key, player, open, back) }
                     entry<Screen.GenreFamily> { GenreFamilyScreen(it.key, player, open, back) }

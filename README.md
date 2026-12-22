@@ -74,6 +74,9 @@ Artists are told apart by their MusicBrainz IDs. Files without an ID belong to t
 whatever the case of the letters. Only if several artists with different IDs share the name are they
 listed separately, because there is no telling whose they are.
 
+In the app, "View metadata" in the menu of a song shows its tags exactly as they are in the file,
+next to what Obelus makes of them and what the scan noticed.
+
 ## Settings
 
 [docs/settings.md](docs/settings.md) lists every setting with its default, and explains how to add one.

@@ -12,8 +12,8 @@ use lofty::ogg::tag::VorbisComments;
 use lofty::picture::{MimeType, Picture, PictureType};
 use lofty::tag::{ItemKey, Tag, TagExt, TagType};
 use obelus_core::library::{
-    Format, Library, Problem, Track, embedded_lyrics, embedded_picture, find_albums, read_text,
-    scan,
+    Format, Library, Problem, StoredField, Track, embedded_lyrics, embedded_picture, find_albums,
+    read_text, scan, stored_tags,
 };
 use tempfile::TempDir;
 
@@ -542,6 +542,72 @@ fn extracts_pictures_and_lyrics() {
     tag.save_to_path(&song, WriteOptions::default()).unwrap();
     assert_eq!(embedded_picture(&song), Ok(Some(b"frnt".to_vec())));
     assert!(embedded_picture(&files.add("not-audio.mp3", b"text")).is_err());
+}
+
+#[test]
+fn stored_tags_are_untouched() {
+    let files = Files::new();
+    let comments = [
+        ("Artist", "A Band"),
+        ("ARTIST", "A Band\u{a0}"),
+        ("ALBUMARTIST", " A Band"),
+        ("TRACKNUMBER", "1/12"),
+        ("MADE_UP", "霧"),
+    ];
+    let vorbis: &[(&str, &str, Vec<&str>)] = &[
+        ("Artist", "A Band", vec![]),
+        ("ARTIST", "A Band\u{a0}", vec!["U+00A0"]),
+        ("ALBUMARTIST", " A Band", vec!["U+0020"]),
+        ("TRACKNUMBER", "1/12", vec![]),
+        ("MADE_UP", "霧", vec![]),
+    ];
+    for (name, audio) in [("a.opus", OPUS), ("b.ogg", VORBIS), ("c.flac", FLAC)] {
+        let song = files.add_vorbis(name, audio, &comments);
+        let tags = stored_tags(&song).unwrap();
+        assert_eq!(tags.len(), 1);
+        assert_eq!(tags[0].kind, "Vorbis comments");
+        assert_eq!(shown(&tags[0].fields), vorbis, "{name}");
+    }
+
+    let song = files.add("d.mp3", MP3);
+    let mut tag = Id3v2Tag::new();
+    tag.insert(Frame::Text(TextInformationFrame::new(
+        FrameId::new("TPE1").unwrap(),
+        TextEncoding::UTF8,
+        "One\0Two",
+    )));
+    tag.insert(Frame::UserText(ExtendedTextFrame::new(
+        TextEncoding::UTF8,
+        "MusicBrainz Artist Id",
+        ID,
+    )));
+    tag.save_to_path(&song, WriteOptions::default()).unwrap();
+    let mut other = Tag::new(TagType::Ape);
+    other.insert_text(ItemKey::TrackArtist, "Three".to_owned());
+    other.save_to_path(&song, WriteOptions::default()).unwrap();
+    let tags = stored_tags(&song).unwrap();
+    let kinds: Vec<_> = tags.iter().map(|tag| &tag.kind[..]).collect();
+    assert_eq!(kinds, ["ID3v2.4", "APE"]);
+    let id3: &[(&str, &str, Vec<&str>)] = &[
+        ("TPE1", "One", vec![]),
+        ("TPE1", "Two", vec![]),
+        ("TXXX:MusicBrainz Artist Id", ID, vec![]),
+    ];
+    assert_eq!(shown(&tags[0].fields), id3);
+    assert_eq!(tags[1].fields[0].value, "Three");
+
+    assert_eq!(stored_tags(&files.add("e.mp3", MP3)), Ok(vec![]));
+    assert!(stored_tags(&files.add("f.mp3", b"nothing")).is_err());
+}
+
+fn shown(fields: &[StoredField]) -> Vec<(&str, &str, Vec<&str>)> {
+    let fields = fields.iter();
+    fields
+        .map(|it| {
+            let invisible = it.invisible.iter().map(String::as_str).collect();
+            (&it.name[..], &it.value[..], invisible)
+        })
+        .collect()
 }
 
 #[test]

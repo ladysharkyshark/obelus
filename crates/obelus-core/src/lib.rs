@@ -7,7 +7,7 @@ pub mod visualizer;
 
 use std::path::PathBuf;
 
-use library::{AlbumFolder, Issue, Track};
+use library::{AlbumFolder, Issue, StoredTag, Track};
 use lyrics::Lyrics;
 
 uniffi::setup_scaffolding!();
@@ -83,6 +83,12 @@ pub fn read_album(folder: &AlbumFolder) -> ReadAlbum {
     let (tracks, issues) = library::read_album(folder);
     let findings = issues.into_iter().map(Finding::from).collect();
     ReadAlbum { tracks, findings }
+}
+
+/// See [`library::stored_tags`].
+#[uniffi::export]
+pub fn stored_tags(song: PathBuf) -> Result<Vec<StoredTag>, CoreError> {
+    library::stored_tags(&song).map_err(CoreError::Failed)
 }
 
 /// The picture inside a song, still encoded as JPEG, AVIF or whatever else it is.
