@@ -20,5 +20,5 @@ flock 9
 cargo test --quiet --locked --workspace 9>&-
 ./emulator.sh --headless --only-start 9>&-
 export ANDROID_SERIAL=emulator-5580
-gradle --quiet :app:testDebugUnitTest :app:connectedDebugAndroidTest -Pabi=x86_64 "$@" 9>&-
+gradle --quiet -Dorg.gradle.daemon.idletimeout=120000 :app:testDebugUnitTest :app:connectedDebugAndroidTest -Pabi=x86_64 "$@" 9>&-
 echo "All tests passed."

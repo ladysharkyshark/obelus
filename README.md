@@ -41,8 +41,15 @@ adb -s emulator-5580 push ~/Music/Artist /sdcard/Music/
 adb -s emulator-5580 emu kill
 ```
 
-Stopping it saves its state, so it starts within seconds the next time. Use a phone to judge
-Bluetooth, battery use and how smooth animations are.
+Stopping it saves its state, so it starts within seconds the next time.
+
+`./emulator.sh --second` starts another one beside it, `emulator-5582`, with its own data. It uses
+3 GB of memory instead of 4, boots in about 20 seconds each time, and only starts if 5 GB is
+available. Stop it with `adb -s emulator-5582 shell reboot -p`: it saves no state, and `emu kill` can
+lose the last changes. The script builds for one emulator at a time, because a build can take several
+GB as well.
+
+Use a phone to judge Bluetooth, battery use and how smooth animations are.
 
 ### Tests
 
@@ -79,6 +86,22 @@ wrongly. Results are stored in the app's database, and music files are never cha
 - The Kotlin package `gain` stores the results and applies them to the player, with a limiter for
   songs that get louder than full scale.
 
+## Visualizers
+
+A picture that moves to the music can take the place of the cover. The way there:
+
+1. `visualizer/MusicTap.kt` is the last thing the music passes on its way out of the player. While a
+   visualizer is on screen, it hands the samples to Rust.
+2. `crates/obelus-core/src/visualizer.rs` turns them into 100 frames per second: how strong the bass,
+   mids and highs are, where the beats were, and the sound wave.
+3. The player works ahead of what is being heard, by up to a second and more with Bluetooth. So
+   `visualizer/MusicFrames.kt` keeps the frames until the player gets to their part of the song.
+4. `visualizer/VisualizerCard.kt` draws them with a shader from `app/src/main/assets/visualizers`.
+
+The shaders are written in [AGSL](https://developer.android.com/develop/ui/views/graphics/agsl),
+Android's version of GLSL. `common.agsl` explains what they can use. To add one, write the shader,
+add an entry to the enum `Visualizer` in `Settings.kt`, and the compiler points out the rest.
+
 ## Layout
 
 - `crates/obelus-core`: the Rust core. Functions marked `#[uniffi::export]` are callable from Kotlin.
@@ -86,6 +109,6 @@ wrongly. Results are stored in the app's database, and music files are never cha
 - `crates/uniffi-bindgen`: generates the Kotlin side of those functions during the build.
 - `app`: the Android app. `app/build.gradle.kts` runs Cargo, so Gradle builds everything. Its code
   is split into `library` (scanning, the database, artwork), `playback` (the service, the queue,
-  listening history) and `ui`.
+  listening history), `gain`, `visualizer` and `ui`.
 - `app/schemas`: the database as of each version. Every change to the tables needs a new version and
   a migration, because listening history can't be scanned again.

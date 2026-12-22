@@ -1,0 +1,78 @@
+// Comes before every visualizer, which has to define
+//     float3 draw(float2 p, float2 uv)
+// p goes from -1 to 1 with y pointing up, uv from 0 to 1 with y pointing down.
+
+uniform float2 size;
+uniform float dotsPerPixel; // How much of p a pixel covers.
+
+uniform float clock;       // Seconds.
+uniform float energyClock; // Runs faster while the music is loud.
+uniform float bass;        // From 0 to 1, like the next three.
+uniform float mids;
+uniform float highs;
+uniform float loudness;
+uniform float2 beats[4]; // Age in seconds and strength.
+
+// Colors from the cover.
+layout(color) uniform half4 darkColor;
+layout(color) uniform half4 mainColor;
+layout(color) uniform half4 warmColor;
+layout(color) uniform half4 coolColor;
+layout(color) uniform half4 lightColor;
+
+// The cover, in full, small, and blurred to a few pixels. Use the functions below instead.
+uniform shader coverImage;
+uniform float coverSize;
+uniform shader smallCoverImage;
+uniform float smallCoverSize;
+uniform shader blurredCoverImage;
+uniform float blurredCoverSize;
+
+uniform shader waveData;
+const float wavePoints = 512.0;
+uniform shader ringsData;
+const float ringPoints = 64.0;
+
+float3 cover(float2 uv) { return coverImage.eval(uv * coverSize).rgb; }
+float3 smallCover(float2 uv) { return smallCoverImage.eval(uv * smallCoverSize).rgb; }
+float3 blurredCover(float2 uv) { return blurredCoverImage.eval(uv * blurredCoverSize).rgb; }
+
+// The sound wave from -1 to 1, for x from 0 to 1. Data is stored as positive numbers.
+float wave(float x) {
+    return waveData.eval(float2(x * (wavePoints - 1.0) + 0.5, 0.5)).r * 2.0 - 1.0;
+}
+
+// The spectrum running outward: the bass right now at 0, higher sounds of a second ago at 1.
+float rings(float x) {
+    return ringsData.eval(float2(clamp(x, 0.0, 1.0) * (ringPoints - 1.0) + 0.5, 0.5)).r;
+}
+
+float hash(float2 p) {
+    p = fract(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+float noise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+        mix(hash(i), hash(i + float2(1.0, 0.0)), f.x),
+        mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x),
+        f.y);
+}
+
+float2x2 rotation(float angle) {
+    return float2x2(cos(angle), sin(angle), -sin(angle), cos(angle));
+}
+
+float3 draw(float2 p, float2 uv);
+
+half4 main(float2 position) {
+    float2 uv = position / size;
+    float3 color = draw(float2(uv.x, 1.0 - uv.y) * 2.0 - 1.0, uv);
+    // A little noise hides the steps in dark gradients.
+    color += (hash(position + fract(clock) * 61.0) - 0.5) / 255.0;
+    return half4(half3(clamp(color, 0.0, 1.0)), 1.0);
+}
