@@ -23,7 +23,11 @@ ui(){ adb shell dumpsys activity service com.android.systemui/.SystemUIService >
 ui closed; adb shell cmd statusbar expand-notifications; sleep 3; adb shell cmd statusbar expand-settings; sleep 4; shot closed; adb shell cmd statusbar collapse
 adb logcat -d > out/log1.txt
 adb reboot; sleep 10; adb wait-for-device; until [[ $(adb shell getprop sys.boot_completed | tr -d '\r') == 1 ]]; do sleep 1; done; sleep 30
-adb shell wm dismiss-keyguard; ui reboot; adb shell cmd statusbar expand-notifications; sleep 3; adb shell cmd statusbar expand-settings; sleep 5; shot reboot; adb shell cmd statusbar collapse
+adb shell wm dismiss-keyguard; ui reboot; adb shell cmd statusbar expand-notifications; sleep 3; adb shell cmd statusbar expand-settings; sleep 12; shot reboot; adb logcat -d | grep -iE "media|obelus" | grep -viE "No result|mediaprovider|codec|mediametrics|MediaPlayerWrapper|Bluetooth|avrcp" | cut -c1-260 | tail -80; adb shell cmd statusbar collapse
 adb shell cmd media_session dispatch play; sleep 6; state "4 play button after reboot"
 adb logcat -d > out/log2.txt
 grep -hE "AudioHardening|MediaResume|ForegroundServiceDidNot|ForegroundServiceStartNot|FATAL|Error.*obelus|MediaLibrarySession|MediaButtonReceiver|ResumeMediaBrowser|MediaDataManager|MediaDataProcessor" out/log*.txt | tail -60
+echo "=== the test"
+adb logcat -c
+adb shell am instrument -w -e class $K.ui.OutsideTest $P.test/androidx.test.runner.AndroidJUnitRunner | head -20
+adb logcat -d | grep -E "TestRunner|MediaButton|MediaSessionService|ForegroundService|FGS|MediaSessionStack|Broadcast" | grep -v "onSessionPlaybackStateChanged\|	at " | tail -110 | cut -c1-420
