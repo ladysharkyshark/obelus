@@ -13,10 +13,10 @@ data class TestAlbum(
     val cover: Int? = null,
 )
 
-/** Fits on the screen as a queue. The first song has lyrics. */
+/** Comes first in the library, and fits on the screen as a queue. The first song has lyrics. */
 val shortAlbum =
     TestAlbum(
-        "The Alphabets",
+        "Alphabets",
         "Short Album",
         listOf("Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India"),
         cover = Color.rgb(30, 110, 200),
