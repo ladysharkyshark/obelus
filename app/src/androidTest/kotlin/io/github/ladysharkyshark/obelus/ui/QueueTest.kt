@@ -1,20 +1,13 @@
 package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
-import kotlin.math.sign
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,7 +18,7 @@ import org.junit.runners.Parameterized
 
 /** Drags songs with a finger that moves in small steps, with the queue on either side. */
 @RunWith(Parameterized::class)
-class QueueTest(private val position: QueuePosition) : AppTest() {
+class QueueTest(private val position: QueuePosition) : MovableListTest() {
     companion object {
         @JvmStatic @Parameterized.Parameters(name = "{0}") fun positions() = QueuePosition.entries
     }
@@ -135,54 +128,6 @@ class QueueTest(private val position: QueuePosition) : AppTest() {
         openQueuePage()
     }
 
-    private fun select(vararg songs: String) {
-        for (song in songs) {
-            compose.onNode(rowOf(song)).performTouchInput { longClick() }
-            compose.waitForIdle()
-        }
-        assertTrue(isShown(selected(songs.size)))
-    }
-
-    private fun selected(count: Int) =
-        app.resources.getQuantityString(R.plurals.selected, count, count)
-
-    /** Drags [song] by its handle until it has just passed [past], then lets go. */
-    private fun drag(song: String, past: String) {
-        val finger = Finger(centerOf(handleOf(song)))
-        val direction = (centerOf(rowOf(past)).y - finger.position.y).sign
-        fun distance() = (centerOf(rowOf(past)).y - centerOf(rowOf(song)).y) * direction
-        repeat(100) {
-            if (distance() < 0) return@repeat
-            finger.moveBy(Offset(0f, direction * rowHeight / 4))
-        }
-        assertTrue("“$song” gets past “$past”", distance() < 0)
-        finger.lift()
-    }
-
-    /** One finger on the screen, wherever the things below it go. */
-    private inner class Finger(var position: Offset) {
-        init {
-            compose.onRoot().performTouchInput {
-                down(position)
-                advanceEventTime(100)
-            }
-        }
-
-        fun moveBy(offset: Offset) {
-            position += offset
-            compose.onRoot().performTouchInput { moveTo(position, delayMillis = 50) }
-            compose.waitForIdle()
-        }
-
-        /** Holds still first, so that nothing is thrown. */
-        fun lift() {
-            compose.onRoot().performTouchInput {
-                advanceEventTime(300)
-                up()
-            }
-        }
-    }
-
     /** Checks what will be played and what is on the screen, once a drop is over. */
     private fun assertOrder(songs: String) {
         val expected = songs.split(' ')
@@ -205,25 +150,4 @@ class QueueTest(private val position: QueuePosition) : AppTest() {
             player.getMediaItemAt(it).mediaMetadata.title.toString()
         }
     }
-
-    private fun shownSongs(songs: List<String>) =
-        songs
-            .filter { compose.onAllNodes(rowOf(it)).fetchSemanticsNodes().size == 1 }
-            .sortedBy { centerOf(rowOf(it)).y }
-
-    private val rowHeight by lazy { boundsOf(rowOf("Bravo", "Number 2")).height }
-
-    /** Only songs in the queue can be moved, unlike the current one. */
-    private fun rowOf(vararg songs: String): SemanticsMatcher =
-        songs.map { hasText(it) }.reduce(SemanticsMatcher::or) and
-            hasAnyDescendant(isHandle)
-
-    private fun handleOf(song: String) = isHandle and hasAnyAncestor(hasText(song))
-
-    private val isHandle = hasContentDescription(string(R.string.move))
-
-    private fun boundsOf(matcher: SemanticsMatcher): Rect =
-        compose.onNode(matcher).fetchSemanticsNode().boundsInRoot
-
-    private fun centerOf(matcher: SemanticsMatcher) = boundsOf(matcher).center
 }

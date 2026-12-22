@@ -22,6 +22,9 @@ val Context.dataStore by preferencesDataStore(name = "settings")
 /** What the start page groups albums by. */
 enum class LibraryOrder { Artist, Year, Added }
 
+/** What the playlists made by hand are sorted by. */
+enum class PlaylistOrder { Recent, Name }
+
 /** What tapping a song in the search results does. */
 enum class SearchTap { PlaySong, PlayAlbum, AddToQueue }
 
@@ -77,6 +80,12 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     /** Whether joint albums are listed under each of their artists, instead of under "A & B". */
     val separateArtists = switch("separate_artists", true)
+
+    // Playlists
+
+    /** Whether adding songs that a playlist already has adds them again. */
+    val playlistRepeats = switch("playlist_repeats", false)
+    val playlistOrder = choice("playlist_order", PlaylistOrder.Recent)
 
     // Playback
 
