@@ -9,6 +9,7 @@ import androidx.core.os.bundleOf
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaButtonReceiver
@@ -58,6 +59,22 @@ class SessionCallback(
                     .build()
             )
             .build()
+
+    /** The app itself shows how long the song is, which the player only knows once it is prepared. */
+    override fun onPostConnect(session: MediaSession, controller: MediaSession.ControllerInfo) {
+        if (
+            controller.packageName != app.packageName ||
+                session.isMediaNotificationController(controller)
+        ) {
+            return
+        }
+        scope.launch {
+            restoring.join()
+            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+                player.prepare()
+            }
+        }
+    }
 
     /**
      * Called when something wants to play before there is a queue. Or, if not [isForPlayback], when

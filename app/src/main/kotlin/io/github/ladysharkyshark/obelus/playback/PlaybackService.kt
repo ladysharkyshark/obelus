@@ -96,6 +96,9 @@ class PlaybackService : MediaLibraryService() {
                 .setSessionActivity(openApp)
                 .setBitmapLoader(artwork)
                 .build()
+        // Otherwise only a controller that connects does this. But Android restarts the service without
+        // one after ending the process, and it could then not go to the foreground to play.
+        addSession(session)
         scope.launch { offerOutsideButtons(this@PlaybackService, session) }
     }
 

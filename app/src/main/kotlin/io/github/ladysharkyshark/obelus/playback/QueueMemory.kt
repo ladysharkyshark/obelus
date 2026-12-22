@@ -69,7 +69,10 @@ private suspend fun saveState(player: Player, database: LibraryDatabase) {
         )
 }
 
-/** Puts the queue back that was playing last. */
+/**
+ * Puts the queue back that was playing last. Doesn't prepare the player, because Media3 only tells
+ * Android about the last song while it isn't.
+ */
 suspend fun restoreQueue(player: QueuePlayer, database: LibraryDatabase) {
     val state = database.queue().state() ?: return
     val paths = database.queue().songs(original = false)
@@ -88,5 +91,4 @@ suspend fun restoreQueue(player: QueuePlayer, database: LibraryDatabase) {
         positionMs = if (currentExists) state.positionMs else C.TIME_UNSET,
         originalOrder = original.ifEmpty { null },
     )
-    player.prepare()
 }
