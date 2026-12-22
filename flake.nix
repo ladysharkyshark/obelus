@@ -78,6 +78,8 @@
             jdk
             pkgs.gradle_9
             pkgs.kotlin-language-server
+            pkgs.just # Runs the recipes in the justfile.
+            pkgs.gh # For the recipe that starts a release.
           ];
 
           ANDROID_HOME = sdk;
