@@ -10,12 +10,14 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.StreamMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import io.github.ladysharkyshark.obelus.core.GainSettings
 import io.github.ladysharkyshark.obelus.core.Levels
 import io.github.ladysharkyshark.obelus.core.playbackGain
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /** The levels of a song, and the album it belongs to. */
@@ -47,8 +49,10 @@ class GainController(settings: GainSettings) {
             processor.refresh()
         }
 
-    fun renderersFactory(context: Context) =
-        object : DefaultRenderersFactory(context) {
+    /** The processors in [after] get the music as it will be heard. */
+    fun renderersFactory(context: Context, vararg after: AudioProcessor): RenderersFactory {
+        val chain = processorChain(after)
+        return object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
@@ -59,22 +63,24 @@ class GainController(settings: GainSettings) {
                     .setAudioProcessorChain(chain)
                     .build()
         }
+    }
 
     /** Media3's own processors only take 16-bit audio, so they have to go before ours. */
-    private val chain = object : DefaultAudioSink.DefaultAudioProcessorChain() {
-        private val processors = super.getAudioProcessors() + processor
+    private fun processorChain(after: Array<out AudioProcessor>) =
+        object : DefaultAudioSink.DefaultAudioProcessorChain() {
+            private val processors = super.getAudioProcessors() + processor + after
 
-        override fun getAudioProcessors(): Array<AudioProcessor> = processors
-    }
+            override fun getAudioProcessors(): Array<AudioProcessor> = processors
+        }
 
     /** Follows the settings and measurements, and has the albums measured that play next. */
     fun start(
         player: Player,
         meter: LoudnessMeter,
-        preferences: GainPreferences,
+        settings: Flow<GainSettings>,
         scope: CoroutineScope,
     ) {
-        scope.launch { preferences.settings.collect { settings = it } }
+        scope.launch { settings.collect { this@GainController.settings = it } }
         scope.launch { meter.levels.collect { songs = it } }
         player.addListener(
             object : Player.Listener {

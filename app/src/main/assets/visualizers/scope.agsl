@@ -1,0 +1,35 @@
+// The sound wave as a thin, glowing line.
+
+const float segmentWidth = 1.0 / 200.0;
+
+float2 pointAt(float x) { return float2(x * 2.0 - 1.0, wave(x) * 0.62); }
+
+float3 draw(float2 p, float2 uv) {
+    // The distance to the nearest piece of the line, out of those that are close enough to matter.
+    float first = floor(uv.x / segmentWidth);
+    float2 from = pointAt((first - 13.0) * segmentWidth);
+    float distance = 9.0;
+    for (int i = -12; i <= 13; i++) {
+        float2 to = pointAt((first + float(i)) * segmentWidth);
+        float2 along = to - from;
+        float2 toPoint = p - from;
+        float part = clamp(dot(toPoint, along) / dot(along, along), 0.0, 1.0);
+        distance = min(distance, length(toPoint - along * part));
+        from = to;
+    }
+
+    float3 lineColor =
+        mix(mainColor.rgb, warmColor.rgb, smoothstep(-1.0, 1.0, p.x + 0.5 * sin(energyClock * 0.4)));
+    float fadeAtEdges = 1.0 - pow(abs(p.x), 6.0);
+
+    float3 color = darkColor.rgb * 0.4;
+    color += mainColor.rgb * 0.1 * (1.0 - smoothstep(0.0, dotsPerPixel * 1.2, abs(p.y)));
+
+    float glow = 0.6 * exp(-distance * 13.0) + 0.8 * exp(-distance * 42.0);
+    glow *= 1.0 - smoothstep(0.0, 0.125, distance);
+    color += lineColor * glow * (0.35 + 0.9 * loudness) * fadeAtEdges;
+
+    float thickness = 0.0055 + 0.004 * loudness;
+    float line = 1.0 - smoothstep(thickness - dotsPerPixel, thickness + dotsPerPixel, distance);
+    return mix(color, mix(lineColor, lightColor.rgb, 0.8), line * fadeAtEdges);
+}

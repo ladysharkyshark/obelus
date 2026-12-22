@@ -42,19 +42,34 @@ import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.ListeningTime
 import io.github.ladysharkyshark.obelus.library.Period
 import io.github.ladysharkyshark.obelus.library.bars
+import io.github.ladysharkyshark.obelus.library.topArtists
 import io.github.ladysharkyshark.obelus.obelus
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
 
 @Composable
 fun StatsScreen(open: (Screen) -> Unit) {
-    val dao = LocalContext.current.obelus.database.listening()
+    val app = LocalContext.current.obelus
+    val dao = app.database.listening()
     var period by rememberSaveable { mutableStateOf(Period.Month) }
     val today = LocalDate.now()
     val since = remember(period, today) { period.startMillis(today) }
     val days by remember(since) { dao.timePerDay(since) }.collectAsStateWithLifecycle(null)
-    val plays by remember(since) { dao.playCount(since) }.collectAsStateWithLifecycle(0)
+    val playRule by app.settings.playRule.collectAsStateWithLifecycle(app.settings.playRule.default)
+    val plays by
+        remember(since, playRule) { dao.playCount(since, playRule.ms, playRule.percent) }
+            .collectAsStateWithLifecycle(0)
     val artists by
-        remember(since) { dao.topArtists(since, limit = 5) }.collectAsStateWithLifecycle(emptyList())
+        remember(since) {
+                combine(app.artists.filterNotNull(), dao.timePerAlbum(since)) { artists, times ->
+                        topArtists(artists, times, limit = 5)
+                    }
+                    .flowOn(Dispatchers.Default)
+            }
+            .collectAsStateWithLifecycle(emptyList())
     val genres by
         remember(since) { dao.topGenres(since, limit = 5) }.collectAsStateWithLifecycle(emptyList())
 

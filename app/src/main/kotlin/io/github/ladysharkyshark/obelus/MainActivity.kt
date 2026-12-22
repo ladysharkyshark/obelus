@@ -11,6 +11,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Otherwise Android puts a gray veil behind its three buttons.
+        window.isNavigationBarContrastEnforced = false
         setContent {
             ObelusTheme {
                 ObelusUi()

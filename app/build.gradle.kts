@@ -28,8 +28,8 @@ android {
         applicationId = "io.github.ladysharkyshark.obelus"
         minSdk = 37
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 8
+        versionName = "0.5.1"
         // JNA ships libraries for many ABIs. We only build Rust for this one.
         ndk { abiFilters += targetAbi }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -175,3 +175,6 @@ androidComponents {
             .addGeneratedSourceDirectory(bindings, GenerateUniffiBindings::outputDir)
     }
 }
+
+// One of the tests compares it with the code.
+tasks.withType<Test> { inputs.file(rootProject.file("docs/settings.md")) }

@@ -28,42 +28,59 @@ import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.play
 import io.github.ladysharkyshark.obelus.playback.shuffle
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
-/** An album artist: their albums, and the songs they perform on elsewhere. */
+/** An artist: their albums, if they have any, and the songs they perform on elsewhere. */
 @Composable
 fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     val app = LocalContext.current.obelus
     val scope = rememberCoroutineScope()
-    val allAlbums by app.albums.collectAsStateWithLifecycle()
-    val albums =
-        remember(allAlbums, key) {
-            allAlbums.orEmpty().filter { it.artistKey == key }.sortedByDescending { it.date }
-        }
+    val artists by app.artists.collectAsStateWithLifecycle()
+    val artist = remember(artists, key) { artists?.find { it.key == key } }
+    val albums = remember(artist) { artist?.albums.orEmpty().asReversed() }
+    val playRule by app.settings.playRule.collectAsStateWithLifecycle(null)
     val mostPlayed by
-        remember(key) { app.database.listening().mostPlayed(key, limit = 5) }
-            .collectAsStateWithLifecycle(emptyList())
+        remember(albums, playRule) {
+                val rule = playRule ?: return@remember emptyFlow()
+                val folders = albums.map { it.folder }
+                app.database.listening().mostPlayed(folders, limit = 5, rule.ms, rule.percent)
+            }
+            .collectAsStateWithLifecycle(null)
     val appearances by
-        remember(key) { app.database.library().appearances(key) }
-            .collectAsStateWithLifecycle(emptyList())
+        remember(albums) { app.database.library().appearances(key, albums.map { it.folder }) }
+            .collectAsStateWithLifecycle(null)
+    // Only needed for artists without albums.
+    val guestName by
+        remember(key) { app.database.library().nameOfArtist(key) }
+            .collectAsStateWithLifecycle(null)
 
     Column {
         BackHeader(back)
-        val newest = albums.firstOrNull() ?: return@Column
+        if (artists == null) return@Column
+        // The page only exists once it is complete, or it would forget its scroll position.
+        val mostPlayed = mostPlayed ?: return@Column
+        val appearances = appearances ?: return@Column
         LazyVerticalGrid(
             columns = GridCells.Adaptive(108.dp),
             contentPadding = PaddingValues(start = pagePadding, end = pagePadding, bottom = pagePadding),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            fullWidth {
-                CollectionHeader(newest.artist, albums) { shuffled ->
-                    scope.launch {
-                        val songs = app.songsOf(albums)
-                        if (shuffled) player?.shuffle(songs) else player?.play(songs)
+            if (artist == null) {
+                fullWidth {
+                    Text(guestName.orEmpty(), style = MaterialTheme.typography.headlineLarge)
+                }
+            } else {
+                fullWidth {
+                    CollectionHeader(artist.name, albums) { shuffled ->
+                        scope.launch {
+                            val songs = app.songsOf(albums)
+                            if (shuffled) player?.shuffle(songs) else player?.play(songs)
+                        }
                     }
                 }
+                fullWidth { SectionTitle(stringResource(R.string.albums)) }
             }
-            fullWidth { SectionTitle(stringResource(R.string.albums)) }
             items(albums, key = { it.folder }) { album ->
                 val details = listOf(album.year, songCount(album.songCount))
                 AlbumTile(album, details.filter { it.isNotEmpty() }.joinToString(" \u00b7 ")) {

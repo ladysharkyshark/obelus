@@ -18,6 +18,9 @@ class QueuePlayer(player: Player) : ForwardingSimpleBasePlayer(player) {
     var originalOrder: List<String>? = null
         private set
 
+    /** Whether shuffling leaves the songs before the current one where they are. */
+    var shuffleUpcomingOnly = false
+
     fun restore(items: List<MediaItem>, index: Int, positionMs: Long, originalOrder: List<String>?) {
         setMediaItems(items, index, positionMs)
         this.originalOrder = originalOrder
@@ -32,30 +35,52 @@ class QueuePlayer(player: Player) : ForwardingSimpleBasePlayer(player) {
         startIndex: Int,
         startPositionMs: Long,
     ): ListenableFuture<*> {
+        // Shuffling was switched on for an empty queue, so it applies to all of the next one.
+        val shuffle = originalOrder != null && player.mediaItemCount == 0
         originalOrder = null
-        return super.handleSetMediaItems(mediaItems, startIndex, startPositionMs)
+        super.handleSetMediaItems(mediaItems, startIndex, startPositionMs)
+        if (shuffle) shuffle(upcomingOnly = false)
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun handleRemoveMediaItems(fromIndex: Int, toIndex: Int): ListenableFuture<*> {
+        super.handleRemoveMediaItems(fromIndex, toIndex)
+        if (player.mediaItemCount == 0) originalOrder = null
+        return Futures.immediateVoidFuture()
     }
 
     override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
         val original = originalOrder
-        if (shuffleModeEnabled == (original != null)) return Futures.immediateVoidFuture()
-
-        val queue = List(player.mediaItemCount) { player.getMediaItemAt(it) }
-        val ids = queue.map { it.mediaId }
-        val current = player.currentMediaItemIndex
-        originalOrder = if (shuffleModeEnabled) ids else null
-        if (queue.isNotEmpty()) {
-            val order =
-                if (original == null) listOf(current) + (queue.indices - current).shuffled()
-                else unshuffledOrder(ids, current, original)
-            // Replaces everything around the current song, which keeps playing.
-            val split = order.indexOf(current)
-            val after = order.drop(split + 1).map { queue[it] }
-            val before = order.take(split).map { queue[it] }
-            player.replaceMediaItems(current + 1, queue.size, after)
-            player.replaceMediaItems(0, current, before)
+        if (shuffleModeEnabled && original == null) {
+            shuffle(shuffleUpcomingOnly)
+        } else if (!shuffleModeEnabled && original != null) {
+            originalOrder = null
+            val ids = List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
+            reorder(unshuffledOrder(ids, player.currentMediaItemIndex, original))
         }
         return Futures.immediateVoidFuture()
+    }
+
+    private fun shuffle(upcomingOnly: Boolean) {
+        val queue = 0 until player.mediaItemCount
+        val current = player.currentMediaItemIndex
+        originalOrder = queue.map { player.getMediaItemAt(it).mediaId }
+        reorder(
+            if (upcomingOnly) queue.take(current + 1) + queue.drop(current + 1).shuffled()
+            else listOf(current) + (queue - current).shuffled()
+        )
+    }
+
+    /** Replaces everything around the current song, which keeps playing. */
+    private fun reorder(order: List<Int>) {
+        if (player.mediaItemCount == 0) return
+        val queue = List(player.mediaItemCount) { player.getMediaItemAt(it) }
+        val current = player.currentMediaItemIndex
+        val split = order.indexOf(current)
+        val after = order.drop(split + 1).map { queue[it] }
+        val before = order.take(split).map { queue[it] }
+        player.replaceMediaItems(current + 1, queue.size, after)
+        player.replaceMediaItems(0, current, before)
     }
 }
 

@@ -1,8 +1,11 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,16 +22,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerScope
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -45,11 +53,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -63,20 +78,36 @@ import androidx.media3.ui.compose.state.rememberPreviousButtonState
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickCount
 import androidx.media3.ui.compose.state.rememberRepeatButtonState
 import androidx.media3.ui.compose.state.rememberShuffleButtonState
+import io.github.ladysharkyshark.obelus.CoverTap
+import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
+import io.github.ladysharkyshark.obelus.visualizer.VisualizerCard
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
+private const val PLAYER_PAGE = 0
 private const val QUEUE_PAGE = 1
 
-/** The current song, with the queue one swipe to the left. */
+/** What is in the place of the cover. */
+private enum class PlayerView { Cover, Lyrics, Visualizer }
+
+/** The current song, with the queue on a page of its own below or to the right. */
 @Composable
 fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     val app = LocalContext.current.obelus
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState { 2 }
+    val queuePosition by app.settings.queuePosition.collectAsStateWithLifecycle(null)
+    val canSwipe by app.settings.queueSwipe.collectAsStateWithLifecycle(true)
+    // The page would follow the finger as well.
+    var isDraggingSong by remember { mutableStateOf(false) }
+    val canSwipeNow = canSwipe && !isDraggingSong
+    fun show(page: Int) {
+        scope.launch { pager.animateScrollToPage(page) }
+    }
+    BackHandler(enabled = pager.currentPage == QUEUE_PAGE) { show(PLAYER_PAGE) }
     val path = rememberCurrentPath(player)
     val song by
         remember(path) { path?.let { app.database.library().song(it) } ?: flowOf(null) }
@@ -96,20 +127,43 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
                             stringResource(R.string.close_player),
                         )
                     }
-                    PageDots(pager.currentPage, Modifier.weight(1f))
+                    PageDots(
+                        pager.currentPage,
+                        // Turned, the second dot is below the first.
+                        Modifier.weight(1f).rotate(if (queuePosition == QueuePosition.Below) 90f else 0f),
+                    )
                     CurrentSongMenu(song, player, open)
                 }
-                HorizontalPager(pager, Modifier.weight(1f)) { page ->
+                val page: @Composable PagerScope.(Int) -> Unit = { page ->
                     if (page == QUEUE_PAGE) {
-                        QueuePage(player)
+                        QueuePage(player, onDragging = { isDraggingSong = it }) {
+                            // In the same corner as the button that leads here.
+                            IconButton(
+                                onClick = { show(PLAYER_PAGE) },
+                                modifier = Modifier.padding(end = 20.dp, bottom = 8.dp),
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_keyboard_arrow_down),
+                                    stringResource(R.string.back_to_player),
+                                    // Points to where the player is.
+                                    Modifier.rotate(
+                                        if (queuePosition == QueuePosition.Below) 180f else 90f
+                                    ),
+                                )
+                            }
+                        }
                     } else {
-                        NowPlaying(
-                            song,
-                            artwork,
-                            player,
-                            showQueue = { scope.launch { pager.animateScrollToPage(QUEUE_PAGE) } },
-                        )
+                        NowPlaying(song, artwork, player, open, showQueue = { show(QUEUE_PAGE) })
                     }
+                }
+                val modifier = Modifier.weight(1f)
+                when (queuePosition) {
+                    QueuePosition.Below ->
+                        VerticalPager(pager, modifier, userScrollEnabled = canSwipeNow, pageContent = page)
+                    QueuePosition.Right ->
+                        HorizontalPager(pager, modifier, userScrollEnabled = canSwipeNow, pageContent = page)
+                    // Not read yet.
+                    null -> {}
                 }
             }
         }
@@ -148,44 +202,118 @@ private fun NowPlaying(
     song: Song?,
     artwork: String?,
     player: Player?,
+    open: (Screen) -> Unit,
     showQueue: () -> Unit,
 ) {
     val app = LocalContext.current.obelus
     val wantsLyrics by app.settings.showLyrics.collectAsStateWithLifecycle(false)
-    val showLyrics = wantsLyrics && song?.hasLyrics == true
+    val wantsVisualizer by app.settings.showVisualizer.collectAsStateWithLifecycle(false)
+    val view =
+        when {
+            wantsLyrics && song?.hasLyrics == true -> PlayerView.Lyrics
+            wantsVisualizer -> PlayerView.Visualizer
+            else -> PlayerView.Cover
+        }
+    fun showLyrics(show: Boolean) {
+        app.scope.launch { app.settings.showLyrics.set(show) }
+    }
+    fun showVisualizer(show: Boolean) {
+        app.scope.launch {
+            app.settings.showVisualizer.set(show)
+            app.settings.showLyrics.set(false)
+        }
+    }
+    val coverTap by app.settings.coverTap.collectAsStateWithLifecycle(CoverTap.Nothing)
+    val springyMotion by app.settings.springyMotion.collectAsStateWithLifecycle(true)
+    val isPlaying = !rememberPlayPauseButtonState(player).showPlay
+    // Steps back while paused.
+    val coverScale by
+        animateFloatAsState(
+            if (isPlaying || !springyMotion) 1f else 0.9f,
+            MaterialTheme.motionScheme.slowSpatialSpec(),
+        )
+    // The small cover beside the title leads back.
+    val coverModifier =
+        when (coverTap) {
+            CoverTap.Nothing -> Modifier
+            CoverTap.Lyrics ->
+                Modifier.clickable(
+                    enabled = song?.hasLyrics == true,
+                    onClickLabel = stringResource(R.string.lyrics),
+                ) {
+                    showLyrics(view != PlayerView.Lyrics)
+                }
+            CoverTap.Visualizer ->
+                Modifier.clickable(onClickLabel = stringResource(R.string.visualizer)) {
+                    showVisualizer(view == PlayerView.Cover)
+                }
+        }
 
     Column(
         verticalArrangement = Arrangement.SpaceEvenly,
         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
     ) {
-        Crossfade(showLyrics, Modifier.weight(1f, fill = false).aspectRatio(1f)) { lyrics ->
-            if (lyrics && song != null) {
-                LyricsCard(song, player)
-            } else {
-                Cover(artwork, Modifier.fillMaxSize(), corner = 28.dp)
+        Crossfade(view, Modifier.weight(1f, fill = false).aspectRatio(1f)) { shown ->
+            when (shown) {
+                PlayerView.Lyrics -> if (song != null) LyricsCard(song, player)
+                PlayerView.Visualizer ->
+                    VisualizerCard(
+                        artwork,
+                        isPlaying,
+                        Modifier.clip(RoundedCornerShape(28.dp)).then(coverModifier),
+                    )
+                PlayerView.Cover ->
+                    Cover(
+                        artwork,
+                        Modifier.fillMaxSize()
+                            .scale(coverScale)
+                            .clip(RoundedCornerShape(28.dp))
+                            .then(coverModifier),
+                        corner = 28.dp,
+                    )
             }
         }
         Column(Modifier.padding(horizontal = 8.dp)) {
-            TitleRow(song, artwork, showCover = showLyrics, player)
+            TitleRow(song, player, open) {
+                if (view != PlayerView.Cover) {
+                    Cover(
+                        artwork,
+                        Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).then(coverModifier),
+                    )
+                }
+            }
             ErrorText(player, color = MaterialTheme.colorScheme.error)
         }
         SeekBar(player, Modifier.padding(horizontal = 8.dp))
-        MainButtons(player)
+        MainButtons(player, springyMotion)
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp),
         ) {
-            IconToggleButton(
-                checked = showLyrics,
-                onCheckedChange = { app.scope.launch { app.settings.setShowLyrics(it) } },
-                enabled = song?.hasLyrics == true,
-                colors =
-                    IconButtonDefaults.iconToggleButtonColors(
-                        checkedContainerColor = MaterialTheme.colorScheme.primary,
-                        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-            ) {
-                Icon(painterResource(R.drawable.ic_lyrics), stringResource(R.string.lyrics))
+            val colors =
+                IconButtonDefaults.iconToggleButtonColors(
+                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            Row {
+                IconToggleButton(
+                    checked = view == PlayerView.Lyrics,
+                    onCheckedChange = ::showLyrics,
+                    enabled = song?.hasLyrics == true,
+                    colors = colors,
+                ) {
+                    Icon(painterResource(R.drawable.ic_lyrics), stringResource(R.string.lyrics))
+                }
+                IconToggleButton(
+                    checked = view == PlayerView.Visualizer,
+                    onCheckedChange = ::showVisualizer,
+                    colors = colors,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_graphic_eq),
+                        stringResource(R.string.visualizer),
+                    )
+                }
             }
             IconButton(onClick = showQueue) {
                 Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))
@@ -195,13 +323,24 @@ private fun NowPlaying(
 }
 
 @Composable
-private fun TitleRow(song: Song?, artwork: String?, showCover: Boolean, player: Player?) {
+private fun TitleRow(
+    song: Song?,
+    player: Player?,
+    open: (Screen) -> Unit,
+    cover: @Composable () -> Unit,
+) {
+    val app = LocalContext.current.obelus
+    val artists by
+        remember(song?.path) {
+                song?.let { app.database.library().artistsOfSong(it.path) } ?: flowOf(emptyList())
+            }
+            .collectAsStateWithLifecycle(emptyList())
     val metadata = rememberCurrentMediaItemState(player).mediaMetadata
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showCover) Cover(artwork, Modifier.size(52.dp))
+        cover()
         Column(Modifier.weight(1f)) {
             Text(
                 metadata.title?.toString().orEmpty(),
@@ -209,13 +348,15 @@ private fun TitleRow(song: Song?, artwork: String?, showCover: Boolean, player: 
                 maxLines = 1,
                 modifier = Modifier.basicMarquee(),
             )
-            Text(
-                metadata.artist?.toString().orEmpty(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.basicMarquee(),
-            )
+            ArtistLink(artists, open) {
+                Text(
+                    metadata.artist?.toString().orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.basicMarquee(),
+                )
+            }
         }
         if (song != null) FavoriteButton(song)
     }
@@ -287,7 +428,7 @@ private fun SeekBar(player: Player?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MainButtons(player: Player?) {
+private fun MainButtons(player: Player?, springyMotion: Boolean) {
     val previous = rememberPreviousButtonState(player)
     val playPause = rememberPlayPauseButtonState(player)
     val next = rememberNextButtonState(player)
@@ -298,10 +439,13 @@ private fun MainButtons(player: Player?) {
         modifier = Modifier.fillMaxWidth().height(80.dp),
     ) {
         ShuffleButton(player)
+        // The corners react to being pressed, and the play button is round until music plays.
+        val square = MaterialTheme.shapes.extraLarge
+        val pressed = if (springyMotion) MaterialTheme.shapes.medium else square
         FilledTonalIconButton(
             onClick = previous::onClick,
             enabled = previous.isEnabled,
-            shape = MaterialTheme.shapes.extraLarge,
+            shapes = IconButtonShapes(square, pressed),
             modifier = Modifier.weight(1f).height(72.dp),
         ) {
             Icon(
@@ -309,25 +453,44 @@ private fun MainButtons(player: Player?) {
                 stringResource(R.string.previous),
             )
         }
-        FilledIconButton(
-            onClick = playPause::onClick,
+        val playLabel = stringResource(if (playPause.showPlay) R.string.play else R.string.pause)
+        val colors = MaterialTheme.colorScheme
+        FilledIconToggleButton(
+            checked = !playPause.showPlay,
+            onCheckedChange = { playPause.onClick() },
             enabled = playPause.isEnabled,
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.weight(1.5f).fillMaxHeight(),
+            shapes = IconToggleButtonShapes(if (springyMotion) CircleShape else square, pressed, square),
+            colors =
+                IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
+                    checkedContainerColor = colors.primary,
+                    checkedContentColor = colors.onPrimary,
+                ),
+            modifier =
+                Modifier.weight(1.5f).fillMaxHeight().clearAndSetSemantics {
+                    // The label says what it does, so "on" and "off" would only confuse.
+                    contentDescription = playLabel
+                    role = Role.Button
+                    onClick {
+                        playPause.onClick()
+                        true
+                    }
+                },
         ) {
             Icon(
                 painterResource(
                     if (playPause.showPlay) R.drawable.ic_play_arrow_filled
                     else R.drawable.ic_pause_filled
                 ),
-                stringResource(if (playPause.showPlay) R.string.play else R.string.pause),
+                contentDescription = null,
                 Modifier.size(36.dp),
             )
         }
         FilledTonalIconButton(
             onClick = next::onClick,
             enabled = next.isEnabled,
-            shape = MaterialTheme.shapes.extraLarge,
+            shapes = IconButtonShapes(square, pressed),
             modifier = Modifier.weight(1f).height(72.dp),
         ) {
             Icon(painterResource(R.drawable.ic_skip_next_filled), stringResource(R.string.next))

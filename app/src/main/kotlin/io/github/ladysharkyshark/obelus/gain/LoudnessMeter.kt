@@ -2,6 +2,7 @@ package io.github.ladysharkyshark.obelus.gain
 
 import android.os.Process
 import android.util.Log
+import io.github.ladysharkyshark.obelus.Settings
 import io.github.ladysharkyshark.obelus.core.Format
 import io.github.ladysharkyshark.obelus.core.Gain
 import io.github.ladysharkyshark.obelus.core.GainMode
@@ -20,8 +21,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** Which songs to measure, rather than rely on the gain in their tags. */
+enum class Measure {
+    /** Songs whose gain is missing or can't be trusted. */
+    WHERE_NEEDED,
+    EVERYTHING,
+    /** Use what has been measured already, but don't measure anything more. */
+    NOTHING_NEW,
+}
+
 /** Knows how loud every song is, and measures the ones whose tags don't say so reliably. */
-class LoudnessMeter(private val dao: LoudnessDao, private val preferences: GainPreferences) {
+class LoudnessMeter(private val dao: LoudnessDao, private val settings: Settings) {
     private class Album(val songs: List<Song>, val sources: List<GainSource>)
 
     /** By folder. */
@@ -36,7 +46,7 @@ class LoudnessMeter(private val dao: LoudnessDao, private val preferences: GainP
 
     /** The levels of every song, by path. */
     val levels: Flow<Map<String, SongLevels>> =
-        combine(albums, preferences.measure) { albums, measure ->
+        combine(albums, settings.gainMeasure) { albums, measure ->
                 buildMap {
                     for ((folder, album) in albums) {
                         val levels = albumLevels(album.sources, measure == Measure.EVERYTHING)
@@ -59,8 +69,8 @@ class LoudnessMeter(private val dao: LoudnessDao, private val preferences: GainP
     suspend fun measureAlbumIn(folder: String) = measure { listOfNotNull(it[folder]) }
 
     private suspend fun measure(choose: (Map<String, Album>) -> Collection<Album>) {
-        if (preferences.settings.first().mode == GainMode.OFF) return
-        val measure = preferences.measure.first()
+        if (settings.gainMode.first() == GainMode.OFF) return
+        val measure = settings.gainMeasure.first()
         if (measure == Measure.NOTHING_NEW) return
         for (album in choose(albums.first())) {
             if (needsMeasuring(album.sources, measure == Measure.EVERYTHING)) {

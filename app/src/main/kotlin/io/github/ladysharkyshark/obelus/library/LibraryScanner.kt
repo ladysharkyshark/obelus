@@ -104,6 +104,10 @@ private fun read(folder: AlbumFolder, addedAt: Long?): ScannedAlbum {
                 releaseGroupId = first?.musicbrainz?.releaseGroup,
             ),
         songs = songs,
+        albumArtists =
+            first?.albumArtist?.members().orEmpty().mapIndexed { position, member ->
+                AlbumArtist(folder.path, position, member.key, member.name, member.sortName)
+            },
         artists =
             album.tracks.flatMap { track ->
                 track.artist
