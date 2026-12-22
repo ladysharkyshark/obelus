@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts an Android emulator, builds the app for it, installs it there and opens it.
-# With --headless, the emulator gets no window and makes no sound. Other arguments go to Gradle.
+# With --headless, the emulator gets no window and makes no sound. With --only-start, that is all it
+# does. Other arguments go to Gradle.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
@@ -12,6 +13,11 @@ fi
 mode=()
 if [[ ${1:-} == --headless ]]; then
     mode=(-no-window -no-audio)
+    shift
+fi
+only_start=
+if [[ ${1:-} == --only-start ]]; then
+    only_start=1
     shift
 fi
 
@@ -43,7 +49,7 @@ fi
 if ! adb get-state >/dev/null 2>&1; then
     echo "Starting the emulator. Its log is $data/emulator.log"
     # The emulator's window only supports X11, also on a Wayland desktop.
-    QT_QPA_PLATFORM=xcb setsid emulator -avd obelus -port "$port" -gpu host -no-boot-anim "${mode[@]}" \
+    QT_QPA_PLATFORM=xcb setsid emulator -avd obelus -port "$port" -gpu "${OBELUS_GPU:-host}" -no-boot-anim "${mode[@]}" \
         >"$data/emulator.log" 2>&1 </dev/null &
     emulator=$!
 fi
@@ -56,6 +62,7 @@ until [[ $(adb shell getprop sys.boot_completed 2>/dev/null) == 1 ]]; do
     sleep 0.5
 done
 echo "The emulator is ready after $SECONDS s."
+[[ -z $only_start ]] || exit 0
 
 # The app's real signing key isn't needed here, so use the one that Android's tools use for debugging.
 key=$HOME/.android/debug.keystore
