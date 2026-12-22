@@ -28,9 +28,20 @@ quietly() {
 
 quietly cargo test --quiet --locked --workspace
 quietly ./licenses.sh --check
+export ANDROID_SERIAL=emulator-5580
+# Stop the emulator at the end, unless it was already running. The next run has to wait until it has
+# saved its state, which it does after adb has lost it.
+stop_emulator() {
+    adb emu kill >/dev/null 2>&1 || true
+    for _ in {1..120}; do
+        pgrep -f -- '-avd obelus ' >/dev/null || return 0
+        sleep 0.5
+    done
+    echo "The emulator is still running." >&2
+}
+adb get-state >/dev/null 2>&1 || trap stop_emulator EXIT
 # Not quietly, because the emulator would keep the output open for as long as it runs.
 ./emulator.sh --headless --only-start 9>&-
-export ANDROID_SERIAL=emulator-5580
 results=app/build/outputs/androidTest-results
 rm -rf "$results"
 quietly gradle --quiet -Dorg.gradle.daemon.idletimeout=120000 :app:testDebugUnitTest \
