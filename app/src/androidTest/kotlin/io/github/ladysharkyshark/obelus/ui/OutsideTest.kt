@@ -1,9 +1,11 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ShortcutManager
+import android.media.session.MediaSessionManager
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -133,14 +135,23 @@ class OutsideTest : AppTest() {
             app.stopService(Intent(app, PlaybackService::class.java))
         }
         // Android still sends buttons to the old session for a moment after the service is gone.
-        eventually("the player is closed") {
-            !isServiceRunning() && "package=${app.packageName}" !in shell("dumpsys media_session")
-        }
+        eventually("the player is closed") { !isServiceRunning() && !hasSession() }
     }
 
     private fun connect() {
         val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
         player = onMain { MediaController.Builder(app, token).buildAsync().await() }
+    }
+
+    private fun hasSession(): Boolean {
+        val automation = instrumentation.uiAutomation
+        automation.adoptShellPermissionIdentity(Manifest.permission.MEDIA_CONTENT_CONTROL)
+        try {
+            return app.getSystemService(MediaSessionManager::class.java).getActiveSessions(null)
+                .any { it.packageName == app.packageName }
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
     }
 
     @Suppress("DEPRECATION") // Still works for an app's own services.
