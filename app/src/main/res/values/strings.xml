@@ -5,6 +5,7 @@
     <!-- Pages -->
     <string name="library">Library</string>
     <string name="genres">Genres</string>
+    <string name="playlists">Playlists</string>
     <string name="favorites">Favorites</string>
     <string name="stats">Stats</string>
     <string name="settings">Settings</string>
@@ -90,6 +91,39 @@
         <item quantity="other">%1$d songs left, %2$s</item>
     </plurals>
 
+    <!-- Playlists -->
+    <string name="playlist">Playlist</string>
+    <string name="forgotten_favorites">Forgotten favorites</string>
+    <string name="your_playlists">Yours</string>
+    <string name="recent_first">Recent first</string>
+    <string name="by_name">By name</string>
+    <string name="no_playlists">You have no playlists yet. Songs, albums and the queue have \u201cAdd to playlist\u201d in their menus.</string>
+    <string name="play_named">Play %1$s</string>
+    <string name="shuffle_named">Shuffle %1$s</string>
+    <string name="new_playlist">New playlist</string>
+    <string name="playlist_name">Name</string>
+    <string name="create">Create</string>
+    <string name="cancel">Cancel</string>
+    <string name="rename">Rename</string>
+    <string name="rename_playlist">Rename playlist</string>
+    <string name="delete">Delete</string>
+    <string name="delete_playlist_title">Delete \u201c%1$s\u201d?</string>
+    <string name="delete_playlist_reason">This can\'t be undone. The songs stay in your library.</string>
+    <string name="playlist_menu">Playlist menu</string>
+    <string name="playlist_empty">Empty. To add songs, open the menu of a song or an album.</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="missing_song">Not in your library \u00b7 %1$s</string>
+    <string name="already_in_playlist">Already in \u201c%1$s\u201d</string>
+    <plurals name="added_songs">
+        <item quantity="one">Added %1$d song to \u201c%2$s\u201d</item>
+        <item quantity="other">Added %1$d songs to \u201c%2$s\u201d</item>
+    </plurals>
+    <plurals name="added_new_songs">
+        <item quantity="one">Added %1$d song to \u201c%2$s\u201d. The others were already there.</item>
+        <item quantity="other">Added %1$d songs to \u201c%2$s\u201d. The others were already there.</item>
+    </plurals>
+
     <!-- Player -->
     <string name="playing_next">Playing next</string>
     <plurals name="selected">
@@ -128,6 +162,8 @@
     <string name="joint_albums">List albums by several artists</string>
     <string name="joint_albums_each">Under each artist</string>
     <string name="joint_albums_together">Under their joint name, like \u201cA &amp; B\u201d</string>
+    <string name="playlist_repeats">Allow the same song twice</string>
+    <string name="playlist_repeats_summary">Otherwise, adding a song that a playlist already has does nothing.</string>
     <string name="playback">Playback</string>
     <string name="search_tap">When you tap a song in search</string>
     <string name="search_tap_song">Play only that song</string>

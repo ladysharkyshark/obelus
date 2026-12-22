@@ -81,6 +81,7 @@ class BackupScreenTest : AppTest() {
         tapRow(R.string.restore)
         waitForText(string(R.string.restored_nothing))
         pressBack()
+        tapText(string(R.string.playlists))
         tapText(string(R.string.favorites))
         waitForText(shortAlbum.songs[0])
     }

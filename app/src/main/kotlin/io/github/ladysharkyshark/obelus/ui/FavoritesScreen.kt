@@ -12,6 +12,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.play
 import io.github.ladysharkyshark.obelus.playback.shuffle
@@ -32,28 +34,26 @@ import java.time.ZonedDateTime
 
 /** All songs with a heart, newest first. Or only those that have not been played for long. */
 @Composable
-fun FavoritesScreen(player: Player?, open: (Screen) -> Unit) {
+fun FavoritesScreen(
+    startWithForgotten: Boolean,
+    player: Player?,
+    open: (Screen) -> Unit,
+    back: () -> Unit,
+) {
     val app = LocalContext.current.obelus
-    val settings = app.settings
-    val dao = app.database.listening()
-    var onlyForgotten by rememberSaveable { mutableStateOf(false) }
+    var onlyForgotten by rememberSaveable { mutableStateOf(startWithForgotten) }
     val months by
-        settings.forgottenMonths.collectAsStateWithLifecycle(settings.forgottenMonths.default)
-    val rule by settings.playRule.collectAsStateWithLifecycle(settings.playRule.default)
-    val shown by
-        remember(onlyForgotten, months, rule) {
-                if (onlyForgotten) {
-                    val before = ZonedDateTime.now().minusMonths(months.toLong()).toInstant()
-                    dao.forgottenFavorites(before.toEpochMilli(), rule.ms, rule.percent)
-                } else {
-                    dao.favorites()
-                }
-            }
-            .collectAsStateWithLifecycle(null)
+        app.settings.forgottenMonths.collectAsStateWithLifecycle(
+            app.settings.forgottenMonths.default
+        )
+    val favorites by
+        remember { app.database.listening().favorites() }.collectAsStateWithLifecycle(null)
+    val forgotten by rememberForgottenFavorites()
+    val shown = if (onlyForgotten) forgotten else favorites
     val currentPath = rememberCurrentPath(player)
 
     Column {
-        PageHeader(stringResource(R.string.favorites))
+        BackHeader(back, stringResource(R.string.favorites))
         SingleChoiceSegmentedButtonRow(
             Modifier.fillMaxWidth().padding(horizontal = pagePadding).padding(bottom = 12.dp)
         ) {
@@ -105,4 +105,21 @@ fun FavoritesScreen(player: Player?, open: (Screen) -> Unit) {
             }
         }
     }
+}
+
+/** Favorites that were not played for as long as the settings say. Null until they are loaded. */
+@Composable
+fun rememberForgottenFavorites(): State<List<Song>?> {
+    val app = LocalContext.current.obelus
+    val settings = app.settings
+    val months by
+        settings.forgottenMonths.collectAsStateWithLifecycle(settings.forgottenMonths.default)
+    val rule by settings.playRule.collectAsStateWithLifecycle(settings.playRule.default)
+    return remember(months, rule) {
+            val before = ZonedDateTime.now().minusMonths(months.toLong()).toInstant()
+            app.database
+                .listening()
+                .forgottenFavorites(before.toEpochMilli(), rule.ms, rule.percent)
+        }
+        .collectAsStateWithLifecycle(null)
 }
