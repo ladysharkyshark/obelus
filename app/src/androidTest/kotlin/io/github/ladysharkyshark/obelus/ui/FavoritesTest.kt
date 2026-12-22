@@ -5,6 +5,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Favorite
@@ -46,6 +48,8 @@ class FavoritesTest : AppTest() {
 
     @Test
     fun allForgottenFavoritesAreRemovedTogether() {
+        // Other tests play the same songs, on a slow machine for long enough to count.
+        runBlocking { app.database.useWriterConnection { it.executeSQL("DELETE FROM Play") } }
         open("Alpha", "Bravo")
         tapText(string(R.string.forgotten))
         select("Bravo")

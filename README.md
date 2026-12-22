@@ -9,18 +9,18 @@ You need Nix with flakes enabled, and a phone on Android 17 with USB debugging o
 
 ```sh
 nix develop
-just deploy
+just deploy-debug
 ```
 
 The first command opens a shell with all the tools, which it downloads the first time. The second
-builds the app, installs it over adb and opens it. A plain `just` lists everything else you can do:
+builds the debug app, installs it over adb and opens it. A plain `just` lists everything else you can do:
 testing, reading the app's log, using an emulator, releasing and so on. The recipes are in the
 [justfile](justfile).
 
-Android only installs an update over an app signed with the same key, and uninstalling loses the
-listening history. So the app is always signed with the key at `signing-key.jks`, which Git ignores.
-To try the app without that key, run `just deploy-debug`. This installs a separate and much
-slower app, with a library and history of its own.
+The debug app is separate from the real one, with a library and history of its own, and much slower.
+The real one is built and signed on GitHub, as [docs/releasing.md](docs/releasing.md) explains.
+`just install` puts such an APK on the phone. Android only installs an update that is signed with the
+same key as the installed app, and uninstalling loses the listening history.
 
 ### In an emulator
 
@@ -36,7 +36,7 @@ shell of its own (`nix develop .#emulator`). `--headless` leaves out the window 
 other arguments go to Gradle.
 
 The emulator is `emulator-5580` to adb, and is kept in `~/.local/share/obelus-emulator`. Delete that
-folder to start over. It needs no `signing-key.jks`. To add music, and to stop the emulator:
+folder to start over. To add music, and to stop the emulator:
 
 ```sh
 adb -s emulator-5580 push ~/Music/Artist /sdcard/Music/
