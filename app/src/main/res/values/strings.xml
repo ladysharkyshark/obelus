@@ -39,6 +39,11 @@
     <string name="position">Position in the song</string>
     <string name="added_to_queue">Added to the queue</string>
 
+    <!-- Press and hold the app icon -->
+    <string name="continue_playing">Continue playing</string>
+    <string name="shuffle_songs">Shuffle songs</string>
+    <string name="shuffle_favorites">Shuffle favorites</string>
+
     <!-- First run -->
     <string name="welcome">Your music, by album artist</string>
     <string name="access_reason">Obelus reads your music folder directly, so it also finds folders that a .nomedia file hides from other apps. Android calls this \u201call files access\u201d. Obelus only opens your music folder, and never changes a file.</string>
@@ -176,6 +181,11 @@
     <string name="outside_buttons_note">For the notification, the lock screen, watches and cars. Phones usually show only the first two.</string>
     <string name="favorite">Favorite</string>
     <string name="nothing">Nothing</string>
+    <string name="add_tile">Add a quick settings tile</string>
+    <string name="add_tile_summary">Plays and pauses, also while Obelus is closed.</string>
+    <string name="tile_already_added">The tile is already there.</string>
+    <string name="playing">Playing</string>
+    <string name="paused">Paused</string>
     <string name="appearance">Appearance</string>
     <string name="queue_position">Queue</string>
     <string name="queue_position_below">Below the player</string>
@@ -239,6 +249,16 @@
     <string name="interruptions">Interruptions</string>
     <string name="play_alongside">Play alongside other apps</string>
     <string name="play_alongside_summary">Videos and other audio won\'t pause your music. Calls still do.</string>
+    <string name="other_app_resume">Resume when the other app stops</string>
+    <string name="short_sounds">Notification sounds and directions</string>
+    <string name="short_sounds_lower">Lower the music</string>
+    <string name="short_sounds_pause">Pause the music</string>
+    <string name="short_sounds_ignore">Leave the music as it is</string>
+    <string name="resume_after_calls">Resume after calls</string>
+    <string name="resume_after_calls_summary">And after voice messages, alarms and the like.</string>
+    <string name="pause_when_unplugged">Pause when headphones disconnect</string>
+    <string name="pause_when_unplugged_summary">Otherwise the music goes on from the speaker.</string>
+    <string name="unplugged_resume">Resume when they connect again</string>
     <string name="pause_when_silent">Pause at zero volume</string>
     <string name="pause_when_silent_summary">When you turn the volume all the way down.</string>
     <string name="silence_resume">Resume when turned up again</string>
