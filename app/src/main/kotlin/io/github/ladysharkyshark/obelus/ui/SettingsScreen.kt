@@ -42,6 +42,7 @@ import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.SearchTap
 import io.github.ladysharkyshark.obelus.Setting
+import io.github.ladysharkyshark.obelus.backup.BackupRows
 import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
@@ -229,6 +230,7 @@ private fun HistorySection(open: (Screen) -> Unit) {
             pluralStringResource(R.plurals.months_without_play, it, it)
         }
         MusicoletRow { open(Screen.MusicoletImport) }
+        BackupRows()
     }
 }
 

@@ -259,6 +259,20 @@
     <string name="musicolet_done">Imported.</string>
     <string name="musicolet_earlier">Imported so far: %1$s of %2$s. Importing again replaces them.</string>
     <string name="musicolet_remove">Remove imported play counts</string>
+    <string name="back_up">Back up</string>
+    <string name="back_up_summary">Saves your plays and favorites to a file. Keep it somewhere other than this phone.</string>
+    <string name="backed_up">Saved %1$s and %2$s.</string>
+    <string name="back_up_failed">The backup couldn\'t be saved there.</string>
+    <string name="restore">Restore a backup</string>
+    <string name="restore_summary">Adds what is missing. Nothing is deleted or counted twice.</string>
+    <string name="restored">Added %1$s and %2$s.</string>
+    <string name="restored_nothing">Everything in that backup was already here.</string>
+    <string name="restore_failed">That file isn\'t a complete Obelus backup. Nothing was changed.</string>
+    <string name="restore_newer">That backup is from a newer version of Obelus. Update Obelus first.</string>
+    <plurals name="favorites_count">
+        <item quantity="one">%1$d favorite</item>
+        <item quantity="other">%1$d favorites</item>
+    </plurals>
     <string name="interruptions">Interruptions</string>
     <string name="play_alongside">Play alongside other apps</string>
     <string name="play_alongside_summary">Videos and other audio won\'t pause your music. Calls still do.</string>

@@ -74,6 +74,9 @@ them applies to the past as well, and can be undone.
 
 **Import from Musicolet** is there too. [musicolet.md](musicolet.md) explains it.
 
+Below these, **Back up** and **Restore a backup** save the history and the favorites to a file and
+bring them back. [backup.md](backup.md) explains what is in it.
+
 ## Interruptions
 
 | Name | Default | What it does |

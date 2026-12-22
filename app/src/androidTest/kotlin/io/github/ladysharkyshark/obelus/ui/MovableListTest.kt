@@ -51,7 +51,12 @@ abstract class MovableListTest : AppTest() {
 
         fun moveBy(offset: Offset) {
             position += offset
-            compose.onRoot().performTouchInput { moveTo(position, delayMillis = 50) }
+            compose.onRoot().performTouchInput {
+                moveTo(position, delayMillis = 50)
+                // Real fingers also report that they stay where they are. The handle ignores that,
+                // and after two in a row, the list or the page behind it can take over the finger.
+                repeat(2) { moveTo(position) }
+            }
             compose.waitForIdle()
         }
 
