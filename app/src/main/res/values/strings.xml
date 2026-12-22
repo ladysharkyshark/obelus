@@ -26,12 +26,12 @@
     <string name="next">Next</string>
     <string name="play_next">Play next</string>
     <string name="add_to_queue">Add to queue</string>
-    <string name="remove_from_queue">Remove from queue</string>
     <string name="move">Move</string>
     <string name="add_favorite">Add to favorites</string>
     <string name="remove_favorite">Remove from favorites</string>
     <string name="go_to_album">Go to album</string>
-    <string name="go_to_artist">Go to album artist</string>
+    <string name="go_to">Go to %1$s</string>
+    <string name="back_to_player">Back to the player</string>
     <string name="close_player">Close player</string>
     <string name="open_player">Open player</string>
     <string name="lyrics">Lyrics</string>
@@ -66,6 +66,12 @@
     <string name="appears_on">Appears on</string>
     <string name="with_artist">with %1$s \u00b7 %2$s</string>
     <string name="no_genres">Your songs have no genre tags.</string>
+    <string name="all_favorites">All</string>
+    <string name="forgotten">Forgotten</string>
+    <plurals name="no_forgotten">
+        <item quantity="one">Favorites that you haven\'t played for %1$d month show up here.</item>
+        <item quantity="other">Favorites that you haven\'t played for %1$d months show up here.</item>
+    </plurals>
     <string name="no_favorites">Tap the heart in the player, and the song shows up here.</string>
     <plurals name="albums">
         <item quantity="one">%1$d album</item>
@@ -86,6 +92,16 @@
 
     <!-- Player -->
     <string name="playing_next">Playing next</string>
+    <plurals name="selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="select">Select</string>
+    <string name="select_all">Select all</string>
+    <string name="select_between">Select everything between the first and last selected</string>
+    <string name="stop_selecting">Stop selecting</string>
+    <string name="move_to_end">Move to end</string>
+    <string name="remove">Remove</string>
     <string name="queue_ends">That\'s the end of the queue.</string>
     <string name="no_lyrics">No lyrics could be read.</string>
 
@@ -109,12 +125,59 @@
         <item quantity="one">%1$d thing to look at</item>
         <item quantity="other">%1$d things to look at</item>
     </plurals>
+    <string name="joint_albums">List albums by several artists</string>
+    <string name="joint_albums_each">Under each artist</string>
+    <string name="joint_albums_together">Under their joint name, like \u201cA &amp; B\u201d</string>
+    <string name="playback">Playback</string>
+    <string name="search_tap">When you tap a song in search</string>
+    <string name="search_tap_song">Play only that song</string>
+    <string name="search_tap_album">Play its album from there</string>
+    <string name="shuffle_whole_queue">The whole queue</string>
+    <string name="shuffle_upcoming">Only the songs after the current one</string>
+    <string name="outside_button_1">First outside button</string>
+    <string name="outside_button_2">Second outside button</string>
+    <string name="outside_button_3">Third outside button</string>
+    <string name="outside_buttons_note">For the notification, the lock screen, watches and cars. Phones usually show only the first two.</string>
+    <string name="favorite">Favorite</string>
+    <string name="nothing">Nothing</string>
     <string name="appearance">Appearance</string>
+    <string name="queue_position">Queue</string>
+    <string name="queue_position_below">Below the player</string>
+    <string name="queue_position_right">To the right of the player</string>
+    <string name="queue_swipe">Swipe between player and queue</string>
+    <string name="queue_swipe_summary">The buttons at the bottom work either way.</string>
+    <string name="cover_tap">When you tap the album art</string>
+    <string name="cover_tap_lyrics">Show lyrics, if the song has any</string>
     <string name="pure_black">Pure black background</string>
     <string name="pure_black_summary">While the phone is in dark mode.</string>
+    <string name="springy_motion">Springy motion</string>
+    <string name="springy_motion_summary">Things bounce a little, and buttons change shape.</string>
+    <string name="lyrics_background">Lyrics background</string>
+    <string name="lyrics_background_none">None</string>
+    <string name="lyrics_background_cover">Color from the album art</string>
     <string name="lyrics_keep_screen_on">Keep the screen on for lyrics</string>
     <string name="lyrics_keep_screen_on_summary">While the player shows them.</string>
+    <string name="listening_history">Listening history</string>
+    <string name="play_rule">What counts as a play</string>
+    <string name="play_rule_started">Any start</string>
+    <string name="play_rule_thirty_seconds">30 seconds, or half of a shorter song</string>
+    <string name="play_rule_four_minutes">Half the song, or 4 minutes (like Last.fm)</string>
+    <string name="play_rule_half">Half the song</string>
+    <string name="play_rule_nearly_all">Nearly all of it (90%)</string>
+    <string name="forgotten_after">A favorite is forgotten after</string>
+    <plurals name="months_without_play">
+        <item quantity="one">%1$d month without a play</item>
+        <item quantity="other">%1$d months without a play</item>
+    </plurals>
     <string name="interruptions">Interruptions</string>
     <string name="play_alongside">Play alongside other apps</string>
     <string name="play_alongside_summary">Videos and other audio won\'t pause your music. Calls still do.</string>
+    <string name="pause_when_silent">Pause at zero volume</string>
+    <string name="pause_when_silent_summary">When you turn the volume all the way down.</string>
+    <string name="silence_resume">Resume when turned up again</string>
+    <string name="silence_resume_never">Never</string>
+    <plurals name="silence_resume_within">
+        <item quantity="one">Within %1$d minute</item>
+        <item quantity="other">Within %1$d minutes</item>
+    </plurals>
 </resources>

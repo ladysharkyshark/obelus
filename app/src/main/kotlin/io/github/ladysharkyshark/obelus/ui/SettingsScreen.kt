@@ -1,14 +1,19 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -17,8 +22,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -27,7 +35,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
+import io.github.ladysharkyshark.obelus.CoverTap
+import io.github.ladysharkyshark.obelus.OutsideButton
+import io.github.ladysharkyshark.obelus.PlayRule
+import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.SearchTap
+import io.github.ladysharkyshark.obelus.Setting
 import io.github.ladysharkyshark.obelus.gain.GainSection
 import io.github.ladysharkyshark.obelus.library.ScanFinding
 import io.github.ladysharkyshark.obelus.library.ScanState
@@ -40,8 +54,10 @@ fun SettingsScreen(open: (Screen) -> Unit, back: () -> Unit) {
         BackHeader(back, stringResource(R.string.settings))
         Column(Modifier.verticalScroll(rememberScrollState())) {
             LibrarySection(open)
+            PlaybackSection()
             GainSection()
             AppearanceSection()
+            HistorySection()
             InterruptionsSection()
         }
     }
@@ -76,43 +92,145 @@ private fun LibrarySection(open: (Screen) -> Unit) {
         ) {
             open(Screen.ScanReport)
         }
+        SettingsChoice(R.string.joint_albums, app.settings.separateArtists, listOf(true, false)) {
+            stringResource(if (it) R.string.joint_albums_each else R.string.joint_albums_together)
+        }
+    }
+}
+
+@Composable
+private fun PlaybackSection() {
+    val app = LocalContext.current.obelus
+    val settings = app.settings
+    SettingsSection(stringResource(R.string.playback)) {
+        SettingsChoice(R.string.search_tap, settings.searchTap, SearchTap.entries) {
+            when (it) {
+                SearchTap.PlaySong -> stringResource(R.string.search_tap_song)
+                SearchTap.PlayAlbum -> stringResource(R.string.search_tap_album)
+                SearchTap.AddToQueue -> stringResource(R.string.add_to_queue)
+            }
+        }
+        SettingsChoice(R.string.shuffle, settings.shuffleUpcomingOnly, listOf(false, true)) {
+            stringResource(if (it) R.string.shuffle_upcoming else R.string.shuffle_whole_queue)
+        }
+        val buttons by
+            settings.outsideButtons.collectAsStateWithLifecycle(settings.outsideButtons.default)
+        val titles =
+            listOf(R.string.outside_button_1, R.string.outside_button_2, R.string.outside_button_3)
+        buttons.forEachIndexed { place, button ->
+            Choice(
+                stringResource(titles[place]),
+                button,
+                OutsideButton.entries,
+                {
+                    when (it) {
+                        OutsideButton.Shuffle -> stringResource(R.string.shuffle)
+                        OutsideButton.Favorite -> stringResource(R.string.favorite)
+                        OutsideButton.Repeat -> stringResource(R.string.repeat)
+                        OutsideButton.None -> stringResource(R.string.nothing)
+                    }
+                },
+            ) { choice ->
+                val changed = buttons.toMutableList()
+                // A button is only in one place, so they swap.
+                val before = if (choice == OutsideButton.None) -1 else buttons.indexOf(choice)
+                if (before >= 0) changed[before] = button
+                changed[place] = choice
+                app.scope.launch { settings.outsideButtons.set(changed) }
+            }
+        }
+        Text(
+            stringResource(R.string.outside_buttons_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = pagePadding, vertical = 4.dp),
+        )
     }
 }
 
 @Composable
 private fun AppearanceSection() {
-    val app = LocalContext.current.obelus
-    val pureBlack by app.settings.pureBlack.collectAsStateWithLifecycle(false)
-    val lyricsKeepScreenOn by app.settings.lyricsKeepScreenOn.collectAsStateWithLifecycle(false)
+    val settings = LocalContext.current.obelus.settings
     SettingsSection(stringResource(R.string.appearance)) {
+        SettingsChoice(R.string.queue_position, settings.queuePosition, QueuePosition.entries) {
+            when (it) {
+                QueuePosition.Below -> stringResource(R.string.queue_position_below)
+                QueuePosition.Right -> stringResource(R.string.queue_position_right)
+            }
+        }
+        SettingsSwitch(R.string.queue_swipe, R.string.queue_swipe_summary, settings.queueSwipe)
+        SettingsChoice(R.string.cover_tap, settings.coverTap, CoverTap.entries) {
+            when (it) {
+                CoverTap.Nothing -> stringResource(R.string.nothing)
+                CoverTap.Lyrics -> stringResource(R.string.cover_tap_lyrics)
+            }
+        }
+        SettingsSwitch(R.string.pure_black, R.string.pure_black_summary, settings.pureBlack)
         SettingsSwitch(
-            stringResource(R.string.pure_black),
-            stringResource(R.string.pure_black_summary),
-            pureBlack,
-        ) {
-            app.scope.launch { app.settings.setPureBlack(it) }
+            R.string.springy_motion,
+            R.string.springy_motion_summary,
+            settings.springyMotion,
+        )
+        SettingsChoice(R.string.lyrics_background, settings.lyricsColored, listOf(false, true)) {
+            stringResource(
+                if (it) R.string.lyrics_background_cover else R.string.lyrics_background_none
+            )
         }
         SettingsSwitch(
-            stringResource(R.string.lyrics_keep_screen_on),
-            stringResource(R.string.lyrics_keep_screen_on_summary),
-            lyricsKeepScreenOn,
+            R.string.lyrics_keep_screen_on,
+            R.string.lyrics_keep_screen_on_summary,
+            settings.lyricsKeepScreenOn,
+        )
+    }
+}
+
+@Composable
+private fun HistorySection() {
+    val settings = LocalContext.current.obelus.settings
+    SettingsSection(stringResource(R.string.listening_history)) {
+        SettingsChoice(R.string.play_rule, settings.playRule, PlayRule.entries) {
+            when (it) {
+                PlayRule.Started -> stringResource(R.string.play_rule_started)
+                PlayRule.HalfOrThirtySeconds -> stringResource(R.string.play_rule_thirty_seconds)
+                PlayRule.HalfOrFourMinutes -> stringResource(R.string.play_rule_four_minutes)
+                PlayRule.Half -> stringResource(R.string.play_rule_half)
+                PlayRule.NearlyAll -> stringResource(R.string.play_rule_nearly_all)
+            }
+        }
+        SettingsChoice(
+            R.string.forgotten_after,
+            settings.forgottenMonths,
+            listOf(1, 2, 3, 6, 12, 24),
         ) {
-            app.scope.launch { app.settings.setLyricsKeepScreenOn(it) }
+            pluralStringResource(R.plurals.months_without_play, it, it)
         }
     }
 }
 
 @Composable
 private fun InterruptionsSection() {
-    val app = LocalContext.current.obelus
-    val playAlongside by app.settings.playAlongside.collectAsStateWithLifecycle(false)
+    val settings = LocalContext.current.obelus.settings
+    val pauseWhenSilent by settings.pauseWhenSilent.collectAsStateWithLifecycle(false)
     SettingsSection(stringResource(R.string.interruptions)) {
         SettingsSwitch(
-            stringResource(R.string.play_alongside),
-            stringResource(R.string.play_alongside_summary),
-            playAlongside,
-        ) {
-            app.scope.launch { app.settings.setPlayAlongside(it) }
+            R.string.play_alongside,
+            R.string.play_alongside_summary,
+            settings.playAlongside,
+        )
+        SettingsSwitch(
+            R.string.pause_when_silent,
+            R.string.pause_when_silent_summary,
+            settings.pauseWhenSilent,
+        )
+        if (pauseWhenSilent) {
+            SettingsChoice(
+                R.string.silence_resume,
+                settings.silenceMinutes,
+                listOf(0, 1, 5, 15, 30, 60),
+            ) {
+                if (it == 0) stringResource(R.string.silence_resume_never)
+                else pluralStringResource(R.plurals.silence_resume_within, it, it)
+            }
         }
     }
 }
@@ -138,18 +256,66 @@ fun SettingsRow(title: String, summary: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun SettingsSwitch(
-    title: String,
-    summary: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-) {
+fun SettingsSwitch(@StringRes title: Int, @StringRes summary: Int, setting: Setting<Boolean>) {
+    val app = LocalContext.current.obelus
+    val checked by setting.collectAsStateWithLifecycle(setting.default)
     ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(summary) },
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = { Text(stringResource(summary)) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        modifier =
+            Modifier.toggleable(checked, role = Role.Switch) { app.scope.launch { setting.set(it) } },
     )
+}
+
+@Composable
+fun <T> SettingsChoice(
+    @StringRes title: Int,
+    setting: Setting<T>,
+    options: List<T>,
+    onChanged: () -> Unit = {},
+    label: @Composable (T) -> String,
+) {
+    val app = LocalContext.current.obelus
+    val current by setting.collectAsStateWithLifecycle(setting.default)
+    Choice(stringResource(title), current, options, label) {
+        app.scope.launch {
+            setting.set(it)
+            onChanged()
+        }
+    }
+}
+
+/** A row that opens a menu with [options]. */
+@Composable
+private fun <T> Choice(
+    title: String,
+    current: T,
+    options: List<T>,
+    label: @Composable (T) -> String,
+    onChoose: (T) -> Unit,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth()) {
+        SettingsRow(title, label(current)) { isOpen = true }
+        Box(Modifier.align(Alignment.BottomEnd)) {
+            DropdownMenu(
+                expanded = isOpen,
+                onDismissRequest = { isOpen = false },
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                for (option in options) {
+                    DropdownMenuItem(
+                        text = { Text(label(option)) },
+                        onClick = {
+                            isOpen = false
+                            onChoose(option)
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** Everything odd that the scanner noticed, with the most serious things first. */

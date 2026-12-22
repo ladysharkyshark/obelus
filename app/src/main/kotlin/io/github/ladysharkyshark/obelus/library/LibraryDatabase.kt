@@ -14,11 +14,12 @@ import io.github.ladysharkyshark.obelus.gain.SongLoudness
  * behind, which cannot. So every change to the schema needs a migration.
  */
 @Database(
-    version = 2,
+    version = 3,
     entities =
         [
             Album::class,
             Song::class,
+            AlbumArtist::class,
             SongArtist::class,
             SongGenre::class,
             ScanFinding::class,
@@ -28,7 +29,7 @@ import io.github.ladysharkyshark.obelus.gain.SongLoudness
             QueueState::class,
             SongLoudness::class,
         ],
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class LibraryDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao

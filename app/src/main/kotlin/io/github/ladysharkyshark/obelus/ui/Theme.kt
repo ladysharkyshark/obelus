@@ -8,6 +8,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -45,13 +46,17 @@ import kotlinx.coroutines.withContext
 fun ObelusTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val isDark = isSystemInDarkTheme()
-    val pureBlack by context.obelus.settings.pureBlack.collectAsStateWithLifecycle(null)
+    val settings = context.obelus.settings
+    val pureBlack by settings.pureBlack.collectAsStateWithLifecycle(null)
+    val springyMotion by settings.springyMotion.collectAsStateWithLifecycle(true)
     // Waits for the setting, which would otherwise show as a flash of gray.
     val isBlack = isDark && (pureBlack ?: return)
     val colors = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     CompositionLocalProvider(LocalPureBlack provides isBlack) {
         MaterialExpressiveTheme(
             colorScheme = if (isBlack) colors.onBlack() else colors,
+            motionScheme =
+                if (springyMotion) MotionScheme.expressive() else MotionScheme.standard(),
             typography = typography,
             content = content,
         )

@@ -77,6 +77,31 @@ data class Song(
     val r128AlbumGain: Int?,
 )
 
+/**
+ * One of the artists of a joint album. Albums of a single artist have none of these, because the
+ * [Album] says it all.
+ */
+@Entity(
+    primaryKeys = ["albumFolder", "position"],
+    foreignKeys =
+        [
+            ForeignKey(
+                entity = Album::class,
+                parentColumns = ["folder"],
+                childColumns = ["albumFolder"],
+                onDelete = ForeignKey.CASCADE,
+            )
+        ],
+)
+data class AlbumArtist(
+    val albumFolder: String,
+    val position: Int,
+    val key: String,
+    /** Null if the tags only name all of them together. */
+    val name: String?,
+    val sortName: String?,
+)
+
 /** Everyone who performs on a song, one by one. */
 @Entity(
     primaryKeys = ["songPath", "key"],
