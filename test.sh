@@ -27,6 +27,7 @@ quietly() {
 }
 
 quietly cargo test --quiet --locked --workspace
+quietly ./licenses.sh --check
 # Not quietly, because the emulator would keep the output open for as long as it runs.
 ./emulator.sh --headless --only-start 9>&-
 export ANDROID_SERIAL=emulator-5580

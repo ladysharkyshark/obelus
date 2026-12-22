@@ -4,5 +4,5 @@ The first public version.
 - Folders with .nomedia
 - ReplayGain, also for songs without gain tags
 - Synced lyrics and visualizers
-- Playlists, favorites and listening statistics
-- Backup of the listening history
+- Playlists, favorites, listening statistics, and a look back at every month and year
+- Backups, and an import from Musicolet

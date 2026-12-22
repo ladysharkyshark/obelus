@@ -54,4 +54,4 @@ Tests use `FakeMusicBrainz`, a server on the phone itself, and never the real on
 Who tagged what on MusicBrainz is available under
 [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). So the answers are for personal
 use, and none of them are in this repository. `genres.txt` is based in part on the genre tree of
-[beets](https://beets.io/), under the [MIT license](../app/src/main/assets/licenses/beets.txt).
+[beets](https://beets.io/), under the [MIT license](../licenses/beets.txt).

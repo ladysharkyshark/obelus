@@ -5,8 +5,11 @@ Obelus plays the music that is stored on your phone: FLAC, MP3, Opus and Vorbis.
 - ReplayGain by track, by album or automatically, and songs without gain tags are measured
 - Synced lyrics, from the tags or from .lrc files
 - Visualizers that move to the music
-- Playlists, favorites, and statistics about what you listen to
+- Playlists, favorites, statistics, and a look back at every month and year
+- Imports the history and playlists of Musicolet
 - A queue that can be rearranged, several songs at a time
 - Names in any script
 
 It needs Android 17 and a 64-bit ARM phone. It asks for access to all files, because Android's own list of music leaves out folders with a .nomedia file. It only reads your music, and never changes it.
+
+It goes online only to look up missing genres on MusicBrainz, which can be turned off.

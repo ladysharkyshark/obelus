@@ -376,4 +376,8 @@
     <string name="musicbrainz_genres_summary">Asks musicbrainz.org about albums without genre tags, by their MusicBrainz IDs. Your files stay as they are.</string>
     <string name="look_up_genres_again">Look up again</string>
     <string name="genre_lookup_counts">Albums with songs without genres: %1$d. Looked up: %2$d. Found: %3$d.</string>
+
+    <string name="about">About</string>
+    <string name="licenses">Licenses</string>
+    <string name="licenses_summary">The open source software inside Obelus</string>
 </resources>
