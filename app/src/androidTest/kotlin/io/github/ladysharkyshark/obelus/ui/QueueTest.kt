@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
@@ -17,6 +18,7 @@ import kotlin.math.sign
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +114,27 @@ class QueueTest(private val position: QueuePosition) : AppTest() {
     }
 
     @Test
+    fun quickSwipeOverSongsLeadsToPlayer() {
+        openQueue(shortAlbum)
+        quickSwipeBack()
+        waitForPlayerPage()
+    }
+
+    @Test
+    fun scrollingUpFastStopsAtTheFirstSong() {
+        assumeTrue(position == QueuePosition.Below)
+        openQueue(longAlbum)
+        compose.onRoot().performTouchInput {
+            swipe(Offset(centerX, height * 0.7f), Offset(centerX, height * 0.5f), 400)
+        }
+        eventually("scrolled down") { !isOnScreen(rowOf("Number 2")) }
+        quickSwipeBack()
+        eventually("scrolled up") { isOnScreen(rowOf("Number 2")) }
+        compose.waitForIdle()
+        assertTrue("the queue is still open", isOnScreen(isBackButton))
+    }
+
+    @Test
     fun longQueueScrollsWhileDraggingNearItsEnd() {
         openQueue(longAlbum)
         val finger = Finger(centerOf(handleOf("Number 2")))
@@ -132,6 +155,19 @@ class QueueTest(private val position: QueuePosition) : AppTest() {
         queue(album.title)
         openPlayer()
         openQueuePage()
+    }
+
+    /** Towards the player: short but fast, and across the songs. */
+    private fun quickSwipeBack() {
+        compose.onRoot().performTouchInput {
+            val start = Offset(width * 0.3f, height * 0.45f)
+            val way =
+                when (position) {
+                    QueuePosition.Below -> Offset(0f, height * 0.2f)
+                    QueuePosition.Right -> Offset(width * 0.3f, 0f)
+                }
+            swipe(start, start + way, durationMillis = 100)
+        }
     }
 
     private fun select(vararg songs: String) {
@@ -220,6 +256,8 @@ class QueueTest(private val position: QueuePosition) : AppTest() {
     private fun handleOf(song: String) = isHandle and hasAnyAncestor(hasText(song))
 
     private val isHandle = hasContentDescription(string(R.string.move))
+
+    private val isBackButton = hasContentDescription(string(R.string.back_to_player))
 
     private fun boundsOf(matcher: SemanticsMatcher): Rect =
         compose.onNode(matcher).fetchSemanticsNode().boundsInRoot
