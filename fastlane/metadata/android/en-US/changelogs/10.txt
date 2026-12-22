@@ -1,6 +1,6 @@
 The first public version.
 
-- Albums by album artist, with covers, genres and search
+- Albums by album artist, with covers, genres, search, and all tags of a song
 - Folders with .nomedia
 - ReplayGain, also for songs without gain tags
 - Synced lyrics and visualizers
