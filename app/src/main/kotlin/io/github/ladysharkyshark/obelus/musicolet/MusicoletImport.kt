@@ -211,7 +211,8 @@ suspend fun LibraryDatabase.store(plan: ImportPlan, now: Long) = withWriteTransa
         // Backups recognize a playlist that was renamed by when it was created.
         val created = now + index
         val id =
-            existing ?: dao.insert(Playlist(name = name, createdAt = created, changedAt = created))
+            existing
+                ?: dao.addOnTop(Playlist(name = name, createdAt = created, changedAt = created))
         val places = dao.places(id)
         val keys = places.map { it.songKey }.toSet()
         // The key of a song changes when its file turns up or gets IDs, but not its place.

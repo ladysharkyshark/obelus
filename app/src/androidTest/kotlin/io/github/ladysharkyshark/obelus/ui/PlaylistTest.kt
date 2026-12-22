@@ -1,9 +1,11 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -148,6 +150,57 @@ class PlaylistTest : MovableListTest() {
     }
 
     @Test
+    fun playlistsStayWhereTheyAreDropped() {
+        openPlaylists("Epsilon", "Omega", "Bravo", "Gamma", "Beta")
+        drag("Epsilon", past = "Bravo")
+        assertPlaylists("Omega Bravo Epsilon Gamma Beta")
+        drag("Beta", past = "Omega")
+        assertPlaylists("Beta Omega Bravo Epsilon Gamma")
+        // Changing one doesn't move it.
+        createPlaylist("New")
+        runBlocking { dao.rename(dao.named("Gamma")!!, "Zeta", now = 9) }
+        waitForRow("Zeta")
+        tapText(string(R.string.library))
+        tapText(string(R.string.playlists))
+        assertPlaylists("New Beta Omega Bravo Epsilon Zeta")
+
+        tapText(string(R.string.own_order))
+        tapText(string(R.string.by_name))
+        eventuallyEquals("those sorted by name can't be dragged", 0) {
+            compose.onAllNodes(isHandle).fetchSemanticsNodes().size
+        }
+        tapText(string(R.string.by_name))
+        tapText(string(R.string.own_order))
+        assertPlaylists("New Beta Omega Bravo Epsilon Zeta")
+    }
+
+    @Test
+    fun selectedPlaylistsAreDraggedAndDeletedTogether() {
+        openPlaylists("Epsilon", "Omega", "Bravo", "Gamma", "Beta")
+        select("Epsilon", "Bravo")
+        drag("Bravo", past = "Beta")
+        assertPlaylists("Omega Gamma Beta Epsilon Bravo")
+        assertTrue("still selected", isShown(selected(2)))
+        tapText(string(R.string.delete))
+        waitForText(app.resources.getQuantityString(R.plurals.delete_playlists_title, 2, 2))
+        compose
+            .onNode(hasText(string(R.string.delete)) and hasAnyAncestor(isDialog()))
+            .performClick()
+        assertPlaylists("Omega Gamma Beta")
+        assertFalse("still selecting", isShown(selected(2)))
+    }
+
+    @Test
+    fun selectedPlaylistsAreQueuedInTheirOrder() {
+        createPlaylist("Later", "Charlie", "Alpha")
+        createPlaylist("Sooner", "Bravo")
+        tapText(string(R.string.playlists))
+        select("Later", "Sooner")
+        tapText(string(R.string.queue))
+        eventuallyEquals("the queue", listOf("Bravo", "Charlie", "Alpha")) { queued() }
+    }
+
+    @Test
     fun selectedSongsOfTheQueueBecomeAPlaylist() {
         queue(shortAlbum.title)
         openPlayer()
@@ -177,6 +230,21 @@ class PlaylistTest : MovableListTest() {
         tapText(string(R.string.playlists))
         tapText("Mine")
         waitForRow(songs.last())
+    }
+
+    private fun openPlaylists(vararg names: String) {
+        for (name in names.reversed()) createPlaylist(name)
+        tapText(string(R.string.playlists))
+        waitForRow(names.last())
+    }
+
+    private fun assertPlaylists(names: String) {
+        val expected = names.split(' ')
+        compose.mainClock.advanceTimeBy(1_000)
+        eventuallyEquals("the stored order", expected) {
+            runBlocking { dao.allPlaylists().map { it.name } }
+        }
+        eventuallyEquals("the order on the screen", expected) { shownSongs(expected) }
     }
 
     private fun reopen() {

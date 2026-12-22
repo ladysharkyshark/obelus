@@ -197,10 +197,10 @@ fun PlaylistNameDialog(
 
 /** Closes itself before [onDelete]. */
 @Composable
-fun DeletePlaylistDialog(name: String, close: () -> Unit, onDelete: () -> Unit) {
+fun DeletePlaylistDialog(title: String, close: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(stringResource(R.string.delete_playlist_title, name)) },
+        title = { Text(title) },
         text = { Text(stringResource(R.string.delete_playlist_reason)) },
         confirmButton = {
             TextButton(

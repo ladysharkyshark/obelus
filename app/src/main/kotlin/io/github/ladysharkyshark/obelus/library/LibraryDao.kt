@@ -258,6 +258,14 @@ interface ListeningDao {
     @Query("DELETE FROM Favorite WHERE songKey = :songKey")
     suspend fun removeFavorite(songKey: String)
 
+    /** Returns those that were favorites, for [addFavorites] to bring them back as they were. */
+    @Transaction
+    suspend fun removeFavorites(songKeys: Set<String>): List<Favorite> {
+        val removed = allFavorites().filter { it.songKey in songKeys }
+        for (favorite in removed) removeFavorite(favorite.songKey)
+        return removed
+    }
+
     /** The result has -1 in the places of those that already were favorites. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addFavorites(favorites: List<Favorite>): List<Long>

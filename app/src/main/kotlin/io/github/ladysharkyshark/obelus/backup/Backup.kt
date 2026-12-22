@@ -68,7 +68,7 @@ data class SavedPlay(
 /** See [Favorite]. */
 @Serializable data class SavedFavorite(val songKey: String, val addedAt: Long)
 
-/** See [Playlist]. The songs are in their order. */
+/** See [Playlist]. The songs are in their order, and so are the playlists themselves. */
 @Serializable
 data class SavedPlaylist(
     val name: String,

@@ -244,4 +244,58 @@ class MigrationTest {
             database.close()
         }
     }
+
+    /** From the version on phones, where playlists were shown with the recently changed first. */
+    @Test
+    fun version7KeepsPlaylistsInTheOrderTheyWereShown() = runBlocking {
+        helper.createDatabase(6).use {
+            // The last two were imported at the same time.
+            for ((id, name, changedAt) in
+                listOf(
+                    Triple(1, "Oldest", 5),
+                    Triple(2, "Edited", 9),
+                    Triple(3, "Import 1", 7),
+                    Triple(4, "Import 2", 7),
+                )) {
+                it.execSQL(
+                    """
+                    INSERT INTO Playlist (id, name, createdAt, changedAt)
+                    VALUES ($id, '$name', $id, $changedAt)
+                    """
+                )
+                it.execSQL(
+                    """
+                    INSERT INTO PlaylistSong (playlistId, position, songKey, lastPath, lastTitle,
+                        lastArtist, lastAlbum, addedAt)
+                    VALUES ($id, 0, 'key', '/a/1', 'Title $id', '†††', 'Album', 1)
+                    """
+                )
+            }
+            it.execSQL("INSERT INTO Favorite (songKey, addedAt) VALUES ('key', 7)")
+        }
+        helper.runMigrationsAndValidate(7, emptyList()).close()
+
+        val database =
+            Room.databaseBuilder<LibraryDatabase>(instrumentation.targetContext, file.path)
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        try {
+            val dao = database.playlists()
+            val playlists = dao.allPlaylists()
+            assertEquals(
+                listOf("Edited", "Import 2", "Import 1", "Oldest"),
+                playlists.map { it.name },
+            )
+            assertEquals(listOf(9L, 7L, 7L, 5L), playlists.map { it.changedAt })
+            assertEquals(
+                listOf("Title 1", "Title 2", "Title 3", "Title 4"),
+                dao.allPlaces().map { it.lastTitle },
+            )
+            assertEquals(listOf(Favorite("key", 7)), database.listening().allFavorites())
+            dao.create("New", emptyList(), now = 10)
+            assertEquals("New", dao.allPlaylists().first().name)
+        } finally {
+            database.close()
+        }
+    }
 }

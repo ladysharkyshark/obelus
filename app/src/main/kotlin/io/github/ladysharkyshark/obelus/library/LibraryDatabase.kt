@@ -5,16 +5,32 @@ import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.migration.AutoMigrationSpec
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
 import io.github.ladysharkyshark.obelus.gain.LoudnessDao
 import io.github.ladysharkyshark.obelus.gain.SongLoudness
+
+/** The playlists start in the order in which they were shown before: recently changed first. */
+class SortPlaylists : AutoMigrationSpec {
+    override suspend fun onPostMigrate(connection: SQLiteConnection) =
+        connection.execSQL(
+            """
+            UPDATE Playlist SET position = (
+                SELECT COUNT(*) FROM Playlist AS other WHERE other.changedAt > Playlist.changedAt
+                    OR (other.changedAt = Playlist.changedAt AND other.id > Playlist.id)
+            )
+            """
+        )
+}
 
 /**
  * Holds what the scanner found, which can always be found again, and what listening left
  * behind, which cannot. So every change to the schema needs a migration.
  */
 @Database(
-    version = 6,
+    version = 7,
     entities =
         [
             Album::class,
@@ -43,6 +59,7 @@ import io.github.ladysharkyshark.obelus.gain.SongLoudness
             AutoMigration(from = 3, to = 4),
             AutoMigration(from = 4, to = 5),
             AutoMigration(from = 5, to = 6),
+            AutoMigration(from = 6, to = 7, spec = SortPlaylists::class),
         ],
 )
 abstract class LibraryDatabase : RoomDatabase() {

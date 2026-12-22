@@ -44,7 +44,7 @@ import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * Songs that can be selected, and dragged one by one or as a selection. The drag handles keep their
+ * Songs or playlists that can be selected, and dragged one by one or as a selection. The drag handles keep their
  * callbacks from when they were first shown, so those must only refer to this object, which always
  * has the latest state.
  */
@@ -257,17 +257,20 @@ fun RowScope.SelectionAction(icon: Int, label: Int, onClick: () -> Unit) {
     }
 }
 
-/** A song in a [MovableList]. [dragged] and [handle] come from [movableItems]. */
+/**
+ * A song or playlist in a [MovableList]. [dragged] and [handle] come from [movableItems]. Without a
+ * [handle], it can only be selected.
+ */
 @Composable
 fun MovableRow(
     title: String,
     subtitle: String?,
-    artwork: String?,
+    covers: List<String>,
     isSelected: Boolean,
     dragged: Int,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    handle: Modifier,
+    handle: Modifier?,
     isCurrent: Boolean = false,
     isFaded: Boolean = false,
     trailing: @Composable () -> Unit,
@@ -294,7 +297,7 @@ fun MovableRow(
                     .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
         ) {
             Box {
-                Cover(artwork, Modifier.size(48.dp), corner = 10.dp)
+                PlaylistCover(covers, Modifier.size(48.dp), corner = 10.dp)
                 if (isSelected) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -321,12 +324,14 @@ fun MovableRow(
             }
             SongText(title, subtitle, Modifier.weight(1f).alpha(if (isFaded) 0.6f else 1f))
             trailing()
-            IconButton(onClick = {}, modifier = handle) {
-                Icon(
-                    painterResource(R.drawable.ic_drag_handle),
-                    stringResource(R.string.move),
-                    tint = colors.onSurfaceVariant,
-                )
+            if (handle != null) {
+                IconButton(onClick = {}, modifier = handle) {
+                    Icon(
+                        painterResource(R.drawable.ic_drag_handle),
+                        stringResource(R.string.move),
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

@@ -109,7 +109,7 @@ fun QueuePage(player: Player?, onDragging: (Boolean) -> Unit, backButton: @Compo
                 MovableRow(
                     title = song.title?.toString().orEmpty(),
                     subtitle = song.artist?.toString(),
-                    artwork = song.artworkUri?.toString(),
+                    covers = listOfNotNull(song.artworkUri?.toString()),
                     isSelected = list.isSelected(entry),
                     dragged = dragged,
                     onClick = {

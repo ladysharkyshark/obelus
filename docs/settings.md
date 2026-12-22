@@ -25,7 +25,7 @@ by their descriptions and options. "–" marks what is changed elsewhere in the 
 | Name | Level | Default | What it does |
 | --- | --- | --- | --- |
 | `playlist_repeats` | Advanced | `false` | **Allow the same song twice.** Whether adding songs to a playlist that already has them adds them again. Otherwise they are left out, and a message says so. |
-| `playlist_order` | – | `Recent` | What your playlists are sorted by: recently changed first, or by name. Changed on the page with the playlists. |
+| `playlist_order` | – | `Own` | What your playlists are sorted by: your own order, which you make by dragging them, recently changed first, or by name. Changed on the page with the playlists. |
 
 ## Playback
 

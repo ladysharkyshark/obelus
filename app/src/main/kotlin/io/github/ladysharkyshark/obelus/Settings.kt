@@ -42,6 +42,7 @@ enum class LibraryOrder {
 
 /** What the playlists made by hand are sorted by. */
 enum class PlaylistOrder {
+    Own,
     Recent,
     Name,
 }
@@ -204,7 +205,7 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     /** Whether adding songs that a playlist already has adds them again. */
     val playlistRepeats = switch("playlist_repeats", false, Level.Advanced)
-    val playlistOrder = choice("playlist_order", PlaylistOrder.Recent, level = null)
+    val playlistOrder = choice("playlist_order", PlaylistOrder.Own, level = null)
 
     // Playback
 
