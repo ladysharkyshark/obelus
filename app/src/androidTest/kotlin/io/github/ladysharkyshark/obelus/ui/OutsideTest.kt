@@ -118,36 +118,6 @@ class OutsideTest : AppTest() {
         }
     }
 
-    @Test fun temporaryRepeat1() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat2() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat3() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat4() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat5() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat6() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat7() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat8() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat9() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat10() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat11() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat12() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat13() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat14() = playButtonContinuesTheQueueAfterClosing()
-
-    @Test fun temporaryRepeat15() = playButtonContinuesTheQueueAfterClosing()
-
     private fun choose(shortcut: Shortcut) {
         val offered = app.getSystemService(ShortcutManager::class.java).dynamicShortcuts
         val intent = offered.single { it.id == shortcut.name }.intent!!
@@ -158,11 +128,7 @@ class OutsideTest : AppTest() {
         List(player.mediaItemCount) { "${player.getMediaItemAt(it).mediaMetadata.title}" }
 
     /** What happens some time after pausing and leaving the app. */
-    private fun closePlayer() = try { closePlayerNow() } catch (e: Throwable) {
-        throw AssertionError(e.message + "\n" + shell("dumpsys activity services ${app.packageName}").lines().filter { "ServiceRecord" in it || "startRequested" in it || "Connection" in it || "client" in it }.joinToString("\n") + "\n" + shell("logcat -d -t 400 -s MediaResumeListener ResumeMediaBrowser MediaSessionStack MediaSessionService"))
-    }
-
-    private fun closePlayerNow() {
+    private fun closePlayer() {
         activity.close()
         onMain { player.release() }
         eventually("the service is gone") {
