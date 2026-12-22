@@ -1,8 +1,8 @@
 # Backups
 
 **Settings → Backup and reset → Back up** saves a file named like `obelus-2026-12-22.json.gz`. It
-holds every play, every favorite, every playlist you made, the play counts imported from Musicolet
-and the settings, but no music or queue.
+holds every play, every favorite, every playlist you made, the [families](genres.md) you chose for
+genres, the play counts imported from Musicolet and the settings, but no music or queue.
 
 **Restore a backup** merges such a file into what is already on the phone:
 
@@ -14,6 +14,7 @@ and the settings, but no music or queue.
   becomes one again.
 - A playlist that is already there stays as it is now, even if it was renamed or its songs changed since
   the backup. One that was deleted comes back.
+- A genre whose family you chose on this phone keeps that family.
 - Imported play counts are only restored if there are none on the phone. Otherwise those stay as they
   are.
 - The whole file is read and checked first, and then stored in a single step. A damaged or incomplete
@@ -64,6 +65,7 @@ Gzipped JSON in UTF-8, so `zcat obelus-*.json.gz | jq` shows it:
       ]
     }
   ],
+  "genreFamilies": [{ "genreKey": "shoegaze", "familyKey": "pop" }],
   "importedSongs": [
     {
       "songKey": "0b9ab1c5-4bd6-4c0e-8b4f-7e1c5b0a7a11",

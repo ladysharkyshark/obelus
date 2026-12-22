@@ -64,6 +64,9 @@ abstract class AppTest {
         runBlocking {
             app.dataStore.edit { it.clear() }
             app.settings.gainMeasure.set(Measure.NOTHING_NEW)
+            // Tests must never bother real servers.
+            app.settings.internet.set(false)
+            app.musicBrainz.server = "http://127.0.0.1:1"
             app.settings.libraryFolder.set(testLibrary.path)
         }
         activity = ActivityScenario.launch(Intent(app, MainActivity::class.java))

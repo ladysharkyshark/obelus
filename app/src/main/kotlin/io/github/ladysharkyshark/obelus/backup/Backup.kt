@@ -3,6 +3,7 @@ package io.github.ladysharkyshark.obelus.backup
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import io.github.ladysharkyshark.obelus.library.Favorite
+import io.github.ladysharkyshark.obelus.library.GenreChoice
 import io.github.ladysharkyshark.obelus.library.ImportedPlays
 import io.github.ladysharkyshark.obelus.library.ImportedSong
 import io.github.ladysharkyshark.obelus.library.ImportedSongWithPlays
@@ -41,6 +42,7 @@ data class Backup(
     val plays: List<SavedPlay> = emptyList(),
     val favorites: List<SavedFavorite> = emptyList(),
     val playlists: List<SavedPlaylist> = emptyList(),
+    val genreFamilies: List<SavedGenreFamily> = emptyList(),
     val importedSongs: List<SavedImportedSong> = emptyList(),
     /** By name, as they are stored. */
     val settings: Map<String, JsonPrimitive> = emptyMap(),
@@ -86,6 +88,9 @@ data class SavedPlaylistSong(
     val addedAt: Long,
 )
 
+/** See [GenreChoice]. */
+@Serializable data class SavedGenreFamily(val genreKey: String, val familyKey: String)
+
 /** See [ImportedSong]. */
 @Serializable
 data class SavedImportedSong(
@@ -115,6 +120,7 @@ class Backups(
 ) {
     private val listening = database.listening()
     private val playlists = database.playlists()
+    private val genres = database.genres()
     private val imports = database.imports()
 
     /** Closes [output]. */
@@ -163,6 +169,10 @@ class Backups(
                                                 )
                                             },
                                     )
+                                },
+                            genreFamilies =
+                                genres.allChoices().map {
+                                    SavedGenreFamily(it.genreKey, it.familyKey)
                                 },
                             importedSongs =
                                 imports.all().map { (song, plays) ->
@@ -233,6 +243,7 @@ class Backups(
                             )
                         }
                 }
+            val choices = backup.genreFamilies.map { GenreChoice(it.genreKey, it.familyKey) }
             val importedSongs =
                 backup.importedSongs.map { song ->
                     ImportedSongWithPlays(
@@ -254,6 +265,7 @@ class Backups(
                     merged.copy(
                         plays = merged.plays + imports.addIfNone(importedSongs),
                         playlists = playlists.merge(restoredPlaylists),
+                        genreFamilies = genres.addChoices(choices).count { it >= 0 },
                     )
                 }
             Restored(all, backup.settings)

@@ -23,6 +23,7 @@ import io.github.ladysharkyshark.obelus.backup.BackUpButton
 import io.github.ladysharkyshark.obelus.backup.RestoreButton
 import io.github.ladysharkyshark.obelus.gain.gainGroup
 import io.github.ladysharkyshark.obelus.library.ScanState
+import io.github.ladysharkyshark.obelus.musicbrainz.GenreWorker
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletButton
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.askToAddTile
@@ -48,6 +49,7 @@ fun settingsGroups(settings: Settings, open: (Screen) -> Unit): List<SettingsGro
         visualizerGroup(settings),
         historyGroup(settings, open),
         interruptionsGroup(settings),
+        internetGroup(settings),
         SettingsGroup(
             R.string.backup_and_reset,
             SettingsRow<Unit>(
@@ -96,6 +98,11 @@ private fun libraryGroup(settings: Settings, open: (Screen) -> Unit) =
         choiceRow(R.string.joint_albums, settings.separateArtists, listOf(true, false)) {
             getString(if (it) R.string.joint_albums_each else R.string.joint_albums_together)
         },
+        switchRow(
+            R.string.genre_families,
+            R.string.genre_families_summary,
+            settings.genreFamilies,
+        ),
     )
 
 @Composable
@@ -289,6 +296,51 @@ private fun interruptionsGroup(settings: Settings): SettingsGroup {
             },
         ),
     )
+}
+
+private fun internetGroup(settings: Settings) =
+    SettingsGroup(
+        R.string.internet,
+        switchRow(R.string.use_internet, R.string.use_internet_summary, settings.internet),
+        switchRow(
+            R.string.musicbrainz_genres,
+            R.string.musicbrainz_genres_summary,
+            settings.musicBrainzGenres,
+            Condition(settings.internet) {
+                getString(R.string.no_effect_while_off, getString(R.string.use_internet))
+            },
+        ),
+        SettingsRow<Unit>(
+            R.string.look_up_genres_again,
+            Level.Advanced,
+            condition =
+                Condition(settings.findGenresOnline) {
+                    getString(
+                        R.string.no_effect_while_either_off,
+                        getString(R.string.use_internet),
+                        getString(R.string.musicbrainz_genres),
+                    )
+                },
+        ) {
+            LookUpGenresAgainButton()
+        },
+    )
+
+@Composable
+private fun LookUpGenresAgainButton() {
+    val app = LocalContext.current.obelus
+    val counts by remember { app.database.genres().counts() }.collectAsStateWithLifecycle(null)
+    SettingsButton(
+        stringResource(R.string.look_up_genres_again),
+        counts?.let {
+            stringResource(R.string.genre_lookup_counts, it.missing, it.checked, it.found)
+        } ?: "",
+    ) {
+        app.scope.launch {
+            app.database.genres().forgetFailures()
+            GenreWorker.schedule(app)
+        }
+    }
 }
 
 /** For how long after a pause the music may go on by itself. */

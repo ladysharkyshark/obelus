@@ -6,6 +6,7 @@
 //! A scan has two steps: [`find_albums`] only lists files, which is fast, and [`read_album`] opens
 //! them. The app compares fingerprints in between, to read only the albums that changed.
 
+mod genres;
 mod layout;
 mod names;
 mod tags;

@@ -16,6 +16,7 @@ by their descriptions and options. "–" marks what is changed elsewhere in the 
 | --- | --- | --- | --- |
 | `library_folder` | Simple | not set | **Music folder.** The folder that holds the artist folders. Asked for on the first start. |
 | `separate_artists` | Advanced | `true` | **List albums by several artists.** Under each artist, or under their joint name, "A & B". Albums are only separated if their tags have several artists or MusicBrainz IDs, never because of an "&" or a comma in a name. An album stays under the joint name if one of its artists has no name of their own anywhere in the library. |
+| `genre_families` | Advanced | `true` | **Group related genres.** Whether the genres page sorts genres into families, such as shoegaze into rock, or lists them one by one. [genres.md](genres.md) explains the families. |
 | `library_order` | – | `Artist` | What the start page groups albums by: album artist, year, or when they were added. Changed on the start page itself. |
 
 ## Playlists
@@ -96,6 +97,13 @@ Two related things are in Android's own settings. Whether the media controls off
 last song after Obelus was closed is under Sound > Media. And a play button, such as one on
 headphones, also works then: it continues the queue, or plays up to 500 random songs if there is none.
 
+## Internet
+
+| Name | Level | Default | What it does |
+| --- | --- | --- | --- |
+| `internet` | Simple | `true` | **Use the internet.** While this is off, Obelus never goes online, whatever the settings below say. |
+| `musicbrainz_genres` | Advanced | `true` | **Look up missing genres.** Asks musicbrainz.org about albums with songs that have no genre in their tags. [genres.md](genres.md) explains what is sent, and what happens with the answers. |
+
 ## The page itself
 
 | Name | Level | Default | What it does |
@@ -104,7 +112,7 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 
 **Reset settings** lists every setting that isn't at its default, with what it would go back to, and
 resets the ones that stay ticked. **Back up** saves the settings together with the listening history,
-the favorites and your playlists, and **Restore a backup** brings them back. It shows how the settings in
+the favorites, your playlists and the families you chose for genres, and **Restore a backup** brings them back. It shows how the settings in
 the file differ, and changes only the ones that stay ticked. The music folder and everything with a "–" is left out of all this. [backup.md](backup.md)
 describes the file.
 
@@ -143,6 +151,7 @@ Where they take effect:
 | `library_folder` | `ui/ObelusUi.kt`, which starts the scanner |
 | `separate_artists` | `ObelusApp.artists`, which every screen gets its artists from |
 | `library_order` | `ui/LibraryScreen.kt` |
+| `genre_families` | `ui/GenreScreens.kt` |
 | `playlist_repeats` | `ui/PlaylistDialogs.kt` |
 | `playlist_order` | `ui/PlaylistsScreen.kt` |
 | `search_tap` | `ui/SearchScreen.kt` |
@@ -157,3 +166,4 @@ Where they take effect:
 | `springy_motion` | `ui/Theme.kt` and `ui/PlayerScreen.kt` |
 | `play_rule`, `forgotten_months` | the queries of `ListeningDao`, through the screens that show them |
 | `play_alongside`, `other_app_minutes`, `short_sounds`, `resume_after_calls`, `pause_when_unplugged`, `unplugged_minutes`, `pause_when_silent`, `silence_minutes` | `playback/Interruptions.kt` |
+| `internet`, `musicbrainz_genres` | `musicbrainz/GenreFinder.kt`, through `Settings.findGenresOnline`. Every feature that goes online needs a switch of its own, combined with `internet` in the same way. |

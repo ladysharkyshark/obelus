@@ -166,6 +166,13 @@ pub struct Genre {
 }
 
 impl Genre {
+    pub(super) fn new(name: &str) -> Self {
+        Self {
+            key: genre_key(name),
+            name: name.to_owned(),
+        }
+    }
+
     /// Taggers often put several genres in one value: "Alternative Rock, Electronic".
     pub(super) fn split(values: &[String]) -> Vec<Self> {
         let mut seen = HashSet::new();
@@ -174,17 +181,14 @@ impl Genre {
             .flat_map(|value| value.split([',', ';']))
             .map(str::trim)
             .filter(|name| !name.is_empty())
-            .map(|name| Self {
-                key: genre_key(name),
-                name: name.to_owned(),
-            })
+            .map(Self::new)
             .filter(|genre| seen.insert(genre.key.clone()))
             .collect()
     }
 }
 
 /// "Hip-Hop", "hip hop" and "HipHop" are one genre.
-fn genre_key(name: &str) -> String {
+pub(super) fn genre_key(name: &str) -> String {
     let lower: String = name.nfc().collect::<String>().to_lowercase();
     let key: String = lower.chars().filter(|c| c.is_alphanumeric()).collect();
     // Never merge genres that have no letters at all.

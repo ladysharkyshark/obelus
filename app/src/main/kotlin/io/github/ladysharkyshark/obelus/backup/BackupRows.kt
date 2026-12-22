@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import io.github.ladysharkyshark.obelus.Change
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.library.Merged
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.ui.SettingsButton
 import io.github.ladysharkyshark.obelus.ui.SettingsChangesDialog
@@ -86,7 +87,7 @@ fun RestoreButton() {
                                 ?: throw FileNotFoundException()
                         val (new, settings) = app.backups.restore(input)
                         changes = app.settings.changesTo(settings)
-                        if (new.plays + new.favorites + new.playlists == 0) {
+                        if (new == Merged(0, 0)) {
                             resources.getString(R.string.restored_nothing)
                         } else {
                             resources.getString(
