@@ -64,6 +64,9 @@ them applies to the past as well, and can be undone.
 | `play_rule` | `HalfOrThirtySeconds` | **What counts as a play.** Any start, 30 seconds or half of a shorter song, half the song or 4 minutes (like Last.fm), half the song, or nearly all of it. Listening time counts every second regardless. |
 | `forgotten_months` | `3` | **A favorite is forgotten after.** The number of months without a play before a favorite is listed under "Forgotten". |
 
+Below these, **Back up** and **Restore a backup** save the history and the favorites to a file and
+bring them back. [backup.md](backup.md) explains what is in it.
+
 ## Interruptions
 
 | Name | Default | What it does |
