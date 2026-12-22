@@ -76,6 +76,9 @@ Artists are told apart by their MusicBrainz IDs. Files without an ID belong to t
 whatever the case of the letters. Only if several artists with different IDs share the name are they
 listed separately, because there is no telling whose they are.
 
+In the app, "View metadata" in the menu of a song shows its tags exactly as they are in the file,
+next to what Obelus makes of them and what the scan noticed.
+
 ## Settings
 
 [docs/settings.md](docs/settings.md) lists every setting with its default, and explains how to add one.
@@ -121,7 +124,8 @@ A picture that moves to the music can take the place of the cover. The way there
 2. `crates/obelus-core/src/visualizer.rs` turns them into 100 frames per second: how strong the bass,
    mids and highs are, where the beats were, and the sound wave.
 3. The player works ahead of what is being heard, by up to a second and more with Bluetooth. So
-   `visualizer/MusicFrames.kt` keeps the frames until the player gets to their part of the song.
+   `visualizer/MusicFrames.kt` keeps the frames until the player gets to their part of the song. The
+   player only knows its position now and then, and `visualizer/SmoothPosition.kt` fills in the rest.
 4. `visualizer/VisualizerCard.kt` draws them with a shader from `app/src/main/assets/visualizers`.
 
 The shaders are written in [AGSL](https://developer.android.com/develop/ui/views/graphics/agsl),

@@ -9,6 +9,7 @@
 mod genres;
 mod layout;
 mod names;
+mod stored;
 mod tags;
 mod text;
 
@@ -23,6 +24,7 @@ use walkdir::WalkDir;
 
 use layout::Place;
 pub use names::{Genre, Person};
+pub use stored::{StoredField, StoredTag, stored_tags};
 pub use tags::{embedded_lyrics, embedded_picture};
 pub use text::read as read_text;
 

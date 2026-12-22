@@ -32,6 +32,7 @@
     <string name="remove_favorite">Remove from favorites</string>
     <string name="go_to_album">Go to album</string>
     <string name="go_to">Go to %1$s</string>
+    <string name="view_metadata">View metadata</string>
     <string name="back_to_player">Back to the player</string>
     <string name="close_player">Close player</string>
     <string name="open_player">Open player</string>
@@ -280,6 +281,9 @@
     <string name="visualizer_scope">Scope</string>
     <string name="visualizer_ink">Ink</string>
     <string name="visualizer_halftone">Halftone</string>
+    <string name="change_visualizer">Change visualizer</string>
+    <string name="visualizer_frame_rate">Frame rate</string>
+    <string name="visualizer_frame_rate_value">%1$d per second</string>
     <string name="visualizer_delay">Delay</string>
     <string name="visualizer_delay_note">If it moves before you hear the sound, move this to the right.</string>
     <string name="visualizer_delay_ms">%1$d ms</string>
@@ -368,6 +372,31 @@
         <item quantity="one">Within %1$d minute</item>
         <item quantity="other">Within %1$d minutes</item>
     </plurals>
+
+    <!-- The metadata of a song -->
+    <string name="metadata">Metadata</string>
+    <string name="metadata_in_obelus">What Obelus shows</string>
+    <string name="metadata_title">Title</string>
+    <string name="metadata_artist">Artist</string>
+    <string name="metadata_album">Album</string>
+    <string name="metadata_album_artist">Album artist</string>
+    <string name="metadata_listed_under">Listed under</string>
+    <string name="metadata_known_by_id">Recognized by the MusicBrainz ID %1$s</string>
+    <string name="metadata_known_by_name">Recognized by the name, because the file has no MusicBrainz ID for the album artist</string>
+    <string name="metadata_id_from_others">This file only has the name. Others with that name have the MusicBrainz ID %1$s</string>
+    <string name="metadata_date">Date</string>
+    <string name="metadata_number">Disc and track</string>
+    <string name="metadata_disc_track">Disc %1$d, track %2$d</string>
+    <string name="metadata_genres">Genres</string>
+    <string name="metadata_file">File</string>
+    <string name="metadata_findings">What the scan noticed</string>
+    <string name="metadata_in_file">In the file: %1$s</string>
+    <string name="metadata_unused_tag">Obelus doesn\'t use these, because the file also has %1$s.</string>
+    <string name="metadata_no_tags">The file has no tags. Obelus goes by its name and folders.</string>
+    <string name="metadata_unreadable">The tags couldn\'t be read: %1$s</string>
+    <string name="metadata_empty">(empty)</string>
+    <string name="metadata_invisible">Contains characters you can\'t see: %1$s</string>
+    <string name="show_all">Show all</string>
 
     <string name="internet">Internet</string>
     <string name="use_internet">Use the internet</string>
