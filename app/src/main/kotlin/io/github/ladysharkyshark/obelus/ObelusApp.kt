@@ -14,7 +14,6 @@ import io.github.ladysharkyshark.obelus.library.Genre
 import io.github.ladysharkyshark.obelus.library.GenreGroups
 import io.github.ladysharkyshark.obelus.library.LibraryDatabase
 import io.github.ladysharkyshark.obelus.library.LibraryScanner
-import io.github.ladysharkyshark.obelus.library.ScanState
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.library.artists
 import io.github.ladysharkyshark.obelus.library.artworkLoader
@@ -48,7 +47,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val scope: CoroutineScope = MainScope()
     val settings by lazy { Settings(dataStore) }
     val database by lazy { LibraryDatabase.open(this) }
-    val scanner by lazy { LibraryScanner(database.library(), scope) }
+    val scanner by lazy { LibraryScanner(database.library(), scope, ::continueAfterScanning) }
     val musicolet by lazy {
         MusicoletImporter(database, scanner, File(cacheDir, "musicolet"), scope)
     }
@@ -111,7 +110,6 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch { continueAfterScanning() }
         scope.launch {
             // The first value is only what it was before. Every scan looks up genres anyway.
             settings.findGenresOnline.drop(1).filter { it }.collect {
@@ -121,16 +119,8 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     }
 
     private suspend fun continueAfterScanning() {
-        var scanning = false
-        scanner.state.collect { state ->
-            // The scanner is also idle at first. Reacting to that would restart the very work that
-            // Android may have started the app for.
-            if (scanning && state is ScanState.Idle) {
-                LoudnessWorker.schedule(this)
-                if (settings.findGenresOnline.first()) GenreWorker.schedule(this)
-            }
-            scanning = state is ScanState.Running
-        }
+        LoudnessWorker.schedule(this)
+        if (settings.findGenresOnline.first()) GenreWorker.schedule(this)
     }
 
     override fun newImageLoader(context: Context): ImageLoader = artworkLoader(context)
