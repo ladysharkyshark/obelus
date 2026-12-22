@@ -2,6 +2,7 @@ package io.github.ladysharkyshark.obelus.ui
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,7 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
-import io.github.ladysharkyshark.obelus.library.Favorite
+import io.github.ladysharkyshark.obelus.library.ArtistName
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.addToQueue
@@ -320,17 +321,60 @@ fun SongMenu(
             app.scope.launch { app.setFavorite(song, !isFavorite) }
         }
         MenuItem(R.string.go_to_album, close) { open(Screen.Album(song.albumFolder)) }
-        MenuItem(R.string.go_to_artist, close) {
-            val album = app.albums.value?.find { it.folder == song.albumFolder }
-            if (album != null) open(Screen.Artist(album.artistKey))
+        ArtistItems(rememberArtistsOf(song.albumFolder), close, open)
+    }
+}
+
+/** The album artists of the album in this [folder]. */
+@Composable
+fun rememberArtistsOf(folder: String): List<ArtistName> {
+    val artists by LocalContext.current.obelus.artists.collectAsStateWithLifecycle()
+    return remember(artists, folder) {
+        artists
+            .orEmpty()
+            .filter { artist -> artist.albums.any { it.folder == folder } }
+            .map { ArtistName(it.key, it.name) }
+    }
+}
+
+/** Tapping it opens the page of the artist, or a menu if there are several. */
+@Composable
+fun ArtistLink(artists: List<ArtistName>, open: (Screen) -> Unit, content: @Composable () -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box(
+        Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = artists.isNotEmpty()) {
+            if (artists.size > 1) isOpen = true else open(Screen.Artist(artists.single().key))
+        }
+    ) {
+        content()
+        DropdownMenu(
+            expanded = isOpen,
+            onDismissRequest = { isOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            ArtistItems(artists, { isOpen = false }, open)
+        }
+    }
+}
+
+/** Leads to the pages of these artists. */
+@Composable
+fun ArtistItems(artists: List<ArtistName>, close: () -> Unit, open: (Screen) -> Unit) {
+    for (artist in artists) {
+        MenuItem(stringResource(R.string.go_to, artist.name), close) {
+            open(Screen.Artist(artist.key))
         }
     }
 }
 
 @Composable
-fun MenuItem(label: Int, close: () -> Unit, onClick: () -> Unit) {
+fun MenuItem(label: Int, close: () -> Unit, onClick: () -> Unit) =
+    MenuItem(stringResource(label), close, onClick)
+
+@Composable
+fun MenuItem(label: String, close: () -> Unit, onClick: () -> Unit) {
     DropdownMenuItem(
-        text = { Text(stringResource(label)) },
+        text = { Text(label) },
         onClick = {
             close()
             onClick()
@@ -343,11 +387,6 @@ fun rememberIsFavorite(songKey: String) =
     LocalContext.current.obelus.database.listening().let { dao ->
         remember(songKey) { dao.isFavorite(songKey) }.collectAsStateWithLifecycle(false)
     }
-
-suspend fun io.github.ladysharkyshark.obelus.ObelusApp.setFavorite(song: Song, value: Boolean) {
-    if (value) database.listening().addFavorite(Favorite(song.key, System.currentTimeMillis()))
-    else database.listening().removeFavorite(song.key)
-}
 
 /** "4:38" */
 fun trackLength(milliseconds: Long): String = DateUtils.formatElapsedTime(milliseconds / 1000).let {

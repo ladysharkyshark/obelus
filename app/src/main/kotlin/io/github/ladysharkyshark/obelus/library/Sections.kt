@@ -32,9 +32,9 @@ fun nameOrder(): Comparator<String> {
     return Comparator(collator::compare)
 }
 
-fun sections(albums: List<Album>, order: LibraryOrder): List<Section> =
+fun sections(albums: List<Album>, artists: List<Artist>, order: LibraryOrder): List<Section> =
     when (order) {
-        LibraryOrder.Artist -> byArtist(albums)
+        LibraryOrder.Artist -> byArtist(artists)
         LibraryOrder.Year ->
             albums
                 .sortedWith(compareByDescending(Album::date).thenBy(nameOrder(), Album::title))
@@ -55,7 +55,7 @@ fun sections(albums: List<Album>, order: LibraryOrder): List<Section> =
 
 private fun String.asYear() = if (isEmpty()) "?" else "\u2019$this"
 
-private fun byArtist(albums: List<Album>): List<Section> {
+private fun byArtist(artists: List<Artist>): List<Section> {
     val names = nameOrder()
     val alphabet =
         AlphabeticIndex<Unit>(Locale.getDefault())
@@ -63,19 +63,15 @@ private fun byArtist(albums: List<Album>): List<Section> {
             // Above this number, it would leave out letters of every alphabet.
             .setMaxLabelCount(1000)
             .buildImmutableIndex()
-    return albums
-        .groupBy { it.artistKey }
-        .map { (key, albums) ->
-            val newest = albums.maxBy { it.date }
-            // Not every album has the tag with the sort name.
-            val sortName = albums.map { it.artistSort }.find { it != newest.artist } ?: newest.artist
-            sortName to
+    return artists
+        .map { artist ->
+            artist.sortName to
                 Section(
-                    key = key,
-                    title = newest.artist,
-                    label = indexLabel(sortName, alphabet),
-                    albums = albums.sortedWith(compareBy<Album> { it.date }.thenBy(names, Album::title)),
-                    artistKey = key,
+                    key = artist.key,
+                    title = artist.name,
+                    label = indexLabel(artist.sortName, alphabet),
+                    albums = artist.albums.sortedWith(compareBy<Album> { it.date }.thenBy(names, Album::title)),
+                    artistKey = artist.key,
                 )
         }
         .sortedWith { (a, sectionA), (b, sectionB) ->

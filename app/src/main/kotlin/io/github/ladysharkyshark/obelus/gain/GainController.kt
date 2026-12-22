@@ -16,6 +16,7 @@ import io.github.ladysharkyshark.obelus.core.GainSettings
 import io.github.ladysharkyshark.obelus.core.Levels
 import io.github.ladysharkyshark.obelus.core.playbackGain
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 /** The levels of a song, and the album it belongs to. */
@@ -71,10 +72,10 @@ class GainController(settings: GainSettings) {
     fun start(
         player: Player,
         meter: LoudnessMeter,
-        preferences: GainPreferences,
+        settings: Flow<GainSettings>,
         scope: CoroutineScope,
     ) {
-        scope.launch { preferences.settings.collect { settings = it } }
+        scope.launch { settings.collect { this@GainController.settings = it } }
         scope.launch { meter.levels.collect { songs = it } }
         player.addListener(
             object : Player.Listener {

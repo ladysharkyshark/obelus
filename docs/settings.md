@@ -1,0 +1,102 @@
+# Settings
+
+Everything that can be changed in Obelus, in the order of the settings screen. The name in the first
+column is for developers: it is what the value is stored under. The [second part](#for-developers)
+explains how settings work in the code.
+
+## Library
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `library_folder` | not set | **Music folder.** The folder that holds the artist folders. Asked for on the first start. |
+| `separate_artists` | `true` | **List albums by several artists.** Under each artist, or under their joint name, "A & B". Albums are only separated if their tags have several artists or MusicBrainz IDs, never because of an "&" or a comma in a name. An album stays under the joint name if one of its artists has no name of their own anywhere in the library. |
+| `library_order` | `Artist` | What the start page groups albums by: album artist, year, or when they were added. Changed on the start page itself. |
+
+## Playback
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `search_tap` | `PlaySong` | **When you tap a song in search.** Play only that song, play its album from there, or add it to the queue. |
+| `shuffle_upcoming_only` | `false` | **Shuffle.** The whole queue, or only the songs after the current one. The shuffle buttons of albums, artists and genres always shuffle everything. Switching shuffle off restores the order. |
+| `outside_buttons` | `Shuffle,Favorite,Repeat` | **First, second and third outside button.** The extra buttons of the notification, the lock screen, watches and cars. Each can be shuffle, favorite, repeat or nothing. Phones usually show only the first two. |
+
+## Volume leveling (ReplayGain)
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `gain_mode` | `AUTOMATIC` | **Even out volume.** Off, by track, by album, or automatic: by album while one plays in a row, else by track. |
+| `gain_preamp` | `0.0` | **Preamp.** Makes everything louder or quieter, from -12 to +12 dB. |
+| `gain_preserve_peaks` | `false` | **Songs that get too loud.** Soften only the peaks, or turn the whole song down. |
+| `gain_measure` | `WHERE_NEEDED` | **Measure loudness.** Of Opus files and songs without gain tags, of everything, or of nothing new. |
+
+## Appearance
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `queue_position` | `Below` | **Queue.** Whether the page with the queue is below the player or to its right. |
+| `queue_swipe` | `true` | **Swipe between player and queue.** The buttons at the bottom of both pages, and Android's back button, work either way. |
+| `cover_tap` | `Nothing` | **When you tap the album art.** In the player: nothing, or show the lyrics if the song has any. The small cover beside the title then leads back. |
+| `pure_black` | `false` | **Pure black background.** Applies while the phone is in dark mode. |
+| `springy_motion` | `true` | **Springy motion.** Things bounce a little, buttons change shape, and the album art steps back while paused. |
+| `lyrics_colored` | `false` | **Lyrics background.** None, so that lyrics are on the page itself, or a card in the color of the album art. |
+| `lyrics_keep_screen_on` | `false` | **Keep the screen on for lyrics.** For as long as the player shows them, also while paused. |
+| `show_lyrics` | `false` | Whether the player shows lyrics or the album art. Changed with the lyrics button of the player. |
+
+## Listening history
+
+These only decide how the history is read. What was heard is always recorded in full, so changing
+them applies to the past as well, and can be undone.
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `play_rule` | `HalfOrThirtySeconds` | **What counts as a play.** Any start, 30 seconds or half of a shorter song, half the song or 4 minutes (like Last.fm), half the song, or nearly all of it. Listening time counts every second regardless. |
+| `forgotten_months` | `3` | **A favorite is forgotten after.** The number of months without a play before a favorite is listed under "Forgotten". |
+
+## Interruptions
+
+| Name | Default | What it does |
+| --- | --- | --- |
+| `play_alongside` | `false` | **Play alongside other apps.** Videos and other audio don't pause the music. Calls still do. |
+| `pause_when_silent` | `false` | **Pause at zero volume.** Pauses when the volume is turned all the way down. |
+| `silence_minutes` | `5` | **Resume when turned up again.** For how many minutes after such a pause turning the volume up resumes the music. 0 means never. Music that was paused in any other way stays paused, and so it does during a call or while another app plays something. |
+
+## For developers
+
+All settings are properties of the class [`Settings`](../app/src/main/kotlin/io/github/ladysharkyshark/obelus/Settings.kt).
+There is one instance, `context.obelus.settings`.
+
+- **Reading.** A `Setting<T>` is a `Flow<T>` that gives the current value and then every change. In
+  the interface, collect it with `setting.collectAsStateWithLifecycle(setting.default)`. Use `null`
+  as the initial value instead where showing the default for a frame would be visible.
+- **Writing.** `setting.set(value)` from `app.scope`, so that leaving the screen doesn't cancel it.
+- **Storage.** Values are in a Jetpack DataStore named "settings". Enums are stored by the name of
+  the entry, `outside_buttons` as three such names with commas between them, `gain_preamp` as a float
+  in dB. The rest are what they look like. A value that can't be understood counts as not set.
+- **Compatibility.** Names of settings and enum entries are on people's phones. Renaming one loses
+  the choice of everybody who made it.
+
+To add a setting:
+
+1. Add a property to `Settings` with `switch`, `number`, `choice` or `setting`.
+2. Add it to `ui/SettingsScreen.kt` with `SettingsSwitch` or `SettingsChoice`, with its texts in
+   `strings.xml`. Leave this out if it is changed elsewhere, like `show_lyrics`.
+3. Describe it in a table above. `SettingsDocumentTest` fails until its name and default are there.
+
+Where they take effect:
+
+| Settings | Read in |
+| --- | --- |
+| `library_folder` | `ui/ObelusUi.kt`, which starts the scanner |
+| `separate_artists` | `ObelusApp.artists`, which every screen gets its artists from |
+| `library_order` | `ui/LibraryScreen.kt` |
+| `search_tap` | `ui/SearchScreen.kt` |
+| `shuffle_upcoming_only` | `playback/PlaybackService.kt`, for `QueuePlayer` |
+| `outside_buttons` | `playback/OutsideButtons.kt` |
+| `gain_*` | `gain/GainController.kt` and `gain/LoudnessMeter.kt` |
+| `queue_position`, `queue_swipe`, `cover_tap`, `show_lyrics` | `ui/PlayerScreen.kt` |
+| `lyrics_*` | `ui/LyricsCard.kt` |
+| `pure_black` | `ui/Theme.kt` |
+| `springy_motion` | `ui/Theme.kt` and `ui/PlayerScreen.kt` |
+| `play_rule`, `forgotten_months` | the queries of `ListeningDao`, through the screens that show them |
+| `play_alongside` | `playback/PlaybackService.kt` |
+| `pause_when_silent`, `silence_minutes` | `playback/PlaybackService.kt`, for `SilencePause` |

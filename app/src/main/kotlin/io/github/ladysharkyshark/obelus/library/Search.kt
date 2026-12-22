@@ -13,8 +13,7 @@ data class SearchableSong(
 )
 
 data class SearchResults(
-    /** The albums of each artist, newest first. */
-    val artists: List<List<Album>>,
+    val artists: List<Artist>,
     val albums: List<Album>,
     /** The paths of the songs. */
     val songs: List<String>,
@@ -25,6 +24,7 @@ private const val MAX_SONGS = 100
 
 /** Prepares the names of a library once, so that searching it can follow every key press. */
 class SearchIndex(
+    artists: List<Artist>,
     albums: List<Album>,
     songs: List<SearchableSong>,
     /** The order of equally good matches. */
@@ -36,13 +36,14 @@ class SearchIndex(
     }
 
     private val artists =
-        albums
-            .sortedWith(compareBy(names) { it.artistSort })
-            .groupBy { it.artistKey }
-            .map { (_, albums) ->
-                val names = albums.flatMap { listOf(it.artist, it.artistSort) }.distinct()
-                Entry(albums.sortedByDescending { it.date }, names.joinToString(" "), "")
-            }
+        artists.sortedWith(compareBy(names) { it.sortName }).map { artist ->
+            // All spellings, except that joint albums are not a spelling of either artist.
+            val spellings =
+                artist.albums
+                    .filter { it.artistKey == artist.key }
+                    .flatMap { listOf(it.artist, it.artistSort) }
+            Entry(artist, (listOf(artist.name, artist.sortName) + spellings).distinct().joinToString(" "), "")
+        }
     private val albums =
         albums.sortedWith(compareBy(names) { it.title }).map { Entry(it, it.title, "${it.artist} ${it.artistSort}") }
     private val songs =
