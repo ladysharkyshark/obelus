@@ -72,6 +72,7 @@ class BackupScreenTest : AppTest() {
                 R.string.restored,
                 app.resources.getQuantityString(R.plurals.plays, 0, 0),
                 app.resources.getQuantityString(R.plurals.favorites_count, 1, 1),
+                app.resources.getQuantityString(R.plurals.playlists_count, 0, 0),
             )
         )
         assertEquals(plays, runBlocking { app.database.listening().allPlays() })

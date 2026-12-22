@@ -44,9 +44,25 @@ class BackupFileTest {
         assertEquals(expected, read(gzip(version1)))
     }
 
+    /** Added later, without a new version. Has to stay readable just the same. */
+    @Test
+    fun readsPlaylists() {
+        val text =
+            """
+            {"obelusBackup":1,"createdAt":5,"playlists":[{"name":"Mine","createdAt":6,
+            "changedAt":7,"songs":[{"songKey":"key","path":"/music/a","title":"†††",
+            "artist":"Artist","album":"Album","addedAt":8}]}]}
+            """
+        val song = SavedPlaylistSong("key", "/music/a", "†††", "Artist", "Album", 8)
+        assertEquals(
+            listOf(SavedPlaylist("Mine", 6, 7, listOf(song))),
+            read(gzip(text)).playlists,
+        )
+    }
+
     @Test
     fun skipsWhatLaterVersionsAdd() {
-        val later = """{"obelusBackup":1,"createdAt":5,"playlists":[{"name":"Mine"}]}"""
+        val later = """{"obelusBackup":1,"createdAt":5,"something":[{"name":"New"}]}"""
         assertEquals(Backup(version = 1, createdAt = 5), read(gzip(later)))
     }
 
