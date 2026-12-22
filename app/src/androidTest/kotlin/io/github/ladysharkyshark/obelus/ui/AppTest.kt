@@ -80,12 +80,15 @@ abstract class AppTest {
 
     @After
     fun stopApp() {
+        activity.close()
+        // The app's own work ends on the next frame. Without one, Compose would end it later, and
+        // on a thread where the player can't be used.
+        compose.mainClock.advanceTimeByFrame()
         onMain {
             player.stop()
             player.clearMediaItems()
             player.release()
         }
-        activity.close()
     }
 
     /** Puts an album in the queue, paused at its first song. */
