@@ -33,8 +33,15 @@ sealed interface ScanState {
 /** Albums are read and stored in groups of this size, which the interface then shows at once. */
 private const val GROUP_SIZE = 16
 
-/** Brings the database up to date with the files. Only opens those of albums that changed. */
-class LibraryScanner(private val dao: LibraryDao, private val scope: CoroutineScope) {
+/**
+ * Brings the database up to date with the files. Only opens those of albums that changed. Calls
+ * [onScanned] after every complete scan, however quick. Watching [state] can miss those.
+ */
+class LibraryScanner(
+    private val dao: LibraryDao,
+    private val scope: CoroutineScope,
+    private val onScanned: suspend () -> Unit,
+) {
     private val mutableState = MutableStateFlow<ScanState>(ScanState.Idle)
     val state: StateFlow<ScanState> = mutableState.asStateFlow()
 
@@ -56,6 +63,7 @@ class LibraryScanner(private val dao: LibraryDao, private val scope: CoroutineSc
                     } catch (e: CoreException) {
                         ScanState.Failed(e.message.orEmpty())
                     }
+                if (mutableState.value == ScanState.Idle) onScanned()
             }
     }
 

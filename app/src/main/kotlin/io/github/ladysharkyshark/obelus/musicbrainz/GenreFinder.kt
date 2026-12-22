@@ -6,7 +6,10 @@ import io.github.ladysharkyshark.obelus.library.GenreDao
 import io.github.ladysharkyshark.obelus.library.GenreLookup
 import java.io.IOException
 import java.util.UUID
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -16,21 +19,28 @@ private const val GENRES_PER_ALBUM = 5
 /** Albums without an answer get another chance after this, as people keep adding genres. */
 private val PATIENCE = 90.days
 
+/** How often to ask a busy server the same thing. The waits between add up to a minute. */
+private const val TRIES = 6
+
 /** Its genres say nothing about any album. */
 private const val VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377"
 
-/** Looks up the genres of albums that have none in their tags. [isAllowed] is asked every time. */
+/**
+ * Looks up the genres of albums that have none in their tags. [isAllowed] is asked every time. After
+ * [firstWait] a busy server is asked again, and then after twice as long each time.
+ */
 class GenreFinder(
     private val dao: GenreDao,
     private val musicBrainz: MusicBrainz,
     private val isAllowed: Flow<Boolean>,
+    private val firstWait: Duration = 2.seconds,
 ) {
     /** Throws an [IOException] if MusicBrainz can't be reached. What it said so far is kept. */
     suspend fun findMissing(now: Long = System.currentTimeMillis()) {
         val albums = dao.toLookUp(before = now - PATIENCE.inWholeMilliseconds)
         for (group in albums.chunked(MusicBrainz.MAX_IDS)) {
-            if (!isAllowed.first()) return
-            val ofAlbums = genresOfAlbums(group.map { it.albumId })
+            val ids = group.map { it.albumId }
+            val ofAlbums = genresOfAlbums(ids, ask { releaseGroups(ids) } ?: return)
 
             // Few people tag albums. Many more tag artists.
             val artists =
@@ -39,10 +49,9 @@ class GenreFinder(
                     .map { it.artistKey }
                     .filter { isId(it) }
                     .distinct()
-            if (artists.isNotEmpty() && !isAllowed.first()) return
             val ofArtists =
                 if (artists.isEmpty()) emptyMap()
-                else musicBrainz.artists(artists).associate { it.id to it.genres() }
+                else (ask { artists(artists) } ?: return).associate { it.id to it.genres() }
 
             dao.store(
                 group.map { GenreLookup(it.albumId, now) },
@@ -54,14 +63,30 @@ class GenreFinder(
         }
     }
 
-    /** By the ID that was asked for. Leaves out albums without genres. */
-    private suspend fun genresOfAlbums(ids: List<String>): Map<String, List<Votes>> = buildMap {
-        for (album in musicBrainz.releaseGroups(ids)) {
+    /** Null if asking isn't allowed, or no longer. */
+    private suspend fun ask(request: suspend MusicBrainz.() -> List<Tagged>): List<Tagged>? {
+        var wait = firstWait
+        repeat(TRIES - 1) {
+            if (!isAllowed.first()) return null
+            try {
+                return musicBrainz.request()
+            } catch (_: ServerBusyException) {
+                delay(wait)
+                wait *= 2
+            }
+        }
+        return if (isAllowed.first()) musicBrainz.request() else null
+    }
+}
+
+/** By the ID that was asked for. Leaves out albums without genres. */
+private fun genresOfAlbums(ids: List<String>, found: List<Tagged>): Map<String, List<Votes>> =
+    buildMap {
+        for (album in found) {
             val genres = album.genres().ifEmpty { null } ?: continue
             for (id in album.releases.map { it.id } + album.id) if (id in ids) put(id, genres)
         }
     }
-}
 
 private class Votes(val key: String, val name: String, val votes: Int)
 

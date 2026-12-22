@@ -12,6 +12,7 @@ import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.library.SongGenre
 import java.io.IOException
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -146,14 +147,37 @@ class GenreFinderTest {
     fun goesOnAfterTheServerWasBusy() = runBlocking {
         serve(FakeMusicBrainz(List(60) { FakeMusicBrainz.Entry(id(it), mapOf("pop" to 1)) }))
         store(*Array(60) { album("/$it", releaseGroupId = id(it)) })
-        server.onRequest = { server.isBusy = server.requests.size == 2 }
+        server.onRequest = { server.isBusy = server.requests.size >= 2 }
         assertThrows(IOException::class.java) { runBlocking { finder().findMissing() } }
+        assertEquals("once, and then six times", 7, server.requests.size)
         assertEquals(GenreLookupCounts(60, 50, 50), database.genres().counts().first())
 
+        server.onRequest = { server.isBusy = false }
         finder().findMissing()
-        val rest = Regex("[0-9]{12}").findAll(server.requests[2].query).map { it.value }.toSet()
+        val rest = Regex("[0-9]{12}").findAll(server.requests[7].query).map { it.value }.toSet()
         assertEquals("only those", 10, rest.size)
         assertEquals(GenreLookupCounts(60, 60, 60), database.genres().counts().first())
+    }
+
+    @Test
+    fun asksABusyServerAgain() = runBlocking {
+        serve(FakeMusicBrainz(listOf(FakeMusicBrainz.Entry(id(1), mapOf("pop" to 1)))))
+        store(album("/album", releaseGroupId = id(1)))
+        server.onRequest = { server.isBusy = server.requests.size < 3 }
+        finder().findMissing()
+        assertEquals(3, server.requests.size)
+        assertEquals(listOf("Pop"), genres("/album"))
+    }
+
+    @Test
+    fun stopsAskingABusyServerOnceNotAllowed() = runBlocking {
+        serve(FakeMusicBrainz())
+        store(album("/album", releaseGroupId = id(1)))
+        server.isBusy = true
+        server.onRequest = { isAllowed.value = false }
+        finder().findMissing()
+        assertEquals(1, server.requests.size)
+        assertEquals(GenreLookupCounts(1, 0, 0), database.genres().counts().first())
     }
 
     private fun serve(server: FakeMusicBrainz) {
@@ -166,6 +190,7 @@ class GenreFinderTest {
             database.genres(),
             MusicBrainz("1.2").also { it.server = server.url },
             isAllowed,
+            firstWait = 1.milliseconds,
         )
 
     private suspend fun genres(folder: String) =

@@ -35,6 +35,9 @@ private data class Answer(
     val artists: List<Tagged> = emptyList(),
 )
 
+/** The server has too much to do. It often answers a moment later. */
+class ServerBusyException : IOException("MusicBrainz is busy")
+
 /**
  * Asks musicbrainz.org, by its rules: one request per second at most, and a name that says who asks.
  * https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting
@@ -60,7 +63,7 @@ class MusicBrainz(version: String) {
 
     private fun anyOf(field: String, ids: List<String>) = ids.joinToString(" OR ", "$field:(", ")")
 
-    /** Throws an [IOException] if there is no answer, for example because the server is busy. */
+    /** Throws an [IOException] if there is no answer. */
     private suspend fun search(entity: String, query: String): Answer =
         turn.withLock {
             lastAnswer?.let { delay(PAUSE - it.elapsedNow()) }
@@ -80,10 +83,12 @@ class MusicBrainz(version: String) {
             connection.setRequestProperty("User-Agent", userAgent)
             connection.connectTimeout = TIMEOUT
             connection.readTimeout = TIMEOUT
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IOException("MusicBrainz answered ${connection.responseCode}")
+            return when (val code = connection.responseCode) {
+                HttpURLConnection.HTTP_OK ->
+                    connection.inputStream.bufferedReader().use { it.readText() }
+                HttpURLConnection.HTTP_UNAVAILABLE -> throw ServerBusyException()
+                else -> throw IOException("MusicBrainz answered $code")
             }
-            return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
         }

@@ -1,6 +1,7 @@
 package io.github.ladysharkyshark.obelus.musicbrainz
 
 import android.content.Context
+import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -19,10 +20,12 @@ class GenreWorker(context: Context, parameters: WorkerParameters) :
         try {
             applicationContext.obelus.genreFinder.findMissing()
             Result.success()
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            Log.w("GenreWorker", "Trying again later: $e")
             // WorkManager waits longer each time, from 30 seconds to 5 hours.
             Result.retry()
-        } catch (_: SerializationException) {
+        } catch (e: SerializationException) {
+            Log.w("GenreWorker", "Giving up: $e")
             // Not what MusicBrainz used to answer. Asking again at once won't change that.
             Result.failure()
         }
