@@ -84,6 +84,11 @@ Play counts, favorites and playlists can be brought along from a Musicolet backu
 Related genres are grouped into families, and missing ones are looked up on MusicBrainz, unless you
 switch that off. [docs/genres.md](docs/genres.md) explains both, and what is sent.
 
+## Wrapped
+
+The page with the statistics can look back at any month or year.
+[docs/wrapped.md](docs/wrapped.md) explains what counts, and how imported plays are treated.
+
 ## Backing up
 
 Uninstalling the app or changing phones loses the listening history, unless you save it to a file in

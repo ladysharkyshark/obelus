@@ -165,18 +165,40 @@ interface LibraryDao {
 
 data class PlayedSong(@Embedded val song: Song, val plays: Int)
 
-/** What was listened to, and for how long. [key] and [artwork] identify and picture it. */
+/** What was listened to, and for how long. */
 data class ListeningTime(
-    val key: String,
+    /** Identifies its page. Null if the library no longer has it. */
+    val key: String?,
     val name: String,
+    /** Only for albums. */
+    val artist: String?,
     val artwork: String?,
     val listenedMs: Long,
 )
 
-data class AlbumTotal(val folder: String, val listenedMs: Long)
+/** A song that was heard, which has no [song] if the library no longer has it. */
+data class HeardSong(
+    @Embedded val song: Song?,
+    val heardKey: String,
+    val heardTitle: String,
+    val heardArtist: String,
+    val heardAlbum: String,
+    val heardAlbumArtist: String,
+    val listenedMs: Long,
+    val plays: Int,
+) {
+    val title
+        get() = song?.title ?: heardTitle
+
+    val artist
+        get() = song?.artist ?: heardArtist
+}
 
 /** The day is written "2026-12-21", in the phone's time zone. */
 data class DayTotal(val day: String, val listenedMs: Long)
+
+/** The hour is from 0 to 23, in the phone's time zone. */
+data class HourTotal(val hour: Int, val listenedMs: Long)
 
 /** Everything that listening left behind. */
 data class History(val plays: List<Play>, val favorites: List<Favorite>)
@@ -192,20 +214,6 @@ data class Merged(
 /** The condition of a [io.github.ladysharkyshark.obelus.PlayRule], for its two values. */
 private const val COUNTS =
     "(Play.listenedMs >= :ms OR (:percent > 0 AND Play.listenedMs * 100 >= Play.durationMs * :percent))"
-
-/**
- * What was heard since a time: each of our own plays, and the imported ones by month, for which
- * the time is an estimate.
- */
-private const val HEARD =
-    """
-    (
-        SELECT songKey, listenedMs FROM Play WHERE startedAt >= :since
-        UNION ALL
-        SELECT songKey, plays * durationMs FROM ImportedSong JOIN ImportedPlays ON songId = id
-        WHERE year * 100 + month >= :importedSince
-    )
-    """
 
 /** All plays that count, and when the last of them was. */
 private const val PLAYS =
@@ -300,35 +308,79 @@ interface ListeningDao {
         """
         SELECT date(startedAt / 1000, 'unixepoch', 'localtime') AS day,
             SUM(listenedMs) AS listenedMs
-        FROM Play WHERE startedAt >= :since GROUP BY day ORDER BY day
+        FROM Play WHERE startedAt >= :since AND startedAt < :until GROUP BY day ORDER BY day
         """
     )
-    fun timePerDay(since: Long): Flow<List<DayTotal>>
+    fun timePerDay(since: Long, until: Long): Flow<List<DayTotal>>
+
+    /** Counts a song in full for the hour in which it began. */
+    @Query(
+        """
+        SELECT CAST(strftime('%H', startedAt / 1000, 'unixepoch', 'localtime') AS INTEGER) AS hour,
+            SUM(listenedMs) AS listenedMs
+        FROM Play WHERE startedAt >= :since AND startedAt < :until GROUP BY hour ORDER BY hour
+        """
+    )
+    fun timePerHour(since: Long, until: Long): Flow<List<HourTotal>>
 
     @Query("SELECT COUNT(*) FROM Play WHERE startedAt >= :since AND $COUNTS")
     fun playCount(since: Long, ms: Long, percent: Int): Flow<Int>
 
+    /**
+     * Every song heard in a [Span]: our own plays and the imported ones, for which the time is an
+     * estimate.
+     */
     @Query(
         """
-        SELECT song.albumFolder AS folder, SUM(heard.listenedMs) AS listenedMs
-        FROM $HEARD AS heard JOIN $SONG_BY_KEY AS song ON song.key = heard.songKey
-        GROUP BY song.albumFolder
+        SELECT song.*, heard.songKey AS heardKey, heard.title AS heardTitle,
+            heard.artist AS heardArtist, heard.album AS heardAlbum,
+            heard.albumArtist AS heardAlbumArtist, SUM(heard.listenedMs) AS listenedMs,
+            SUM(heard.plays) AS plays
+        FROM (
+            SELECT songKey, title, artist, album, albumArtist, listenedMs, $COUNTS AS plays
+            FROM Play WHERE startedAt >= :since AND startedAt < :until
+            UNION ALL
+            SELECT songKey, title, artist, album, albumArtist, plays * durationMs, plays
+            FROM ImportedSong JOIN ImportedPlays ON songId = id
+            WHERE year * 100 + month >= :importedSince AND year * 100 + month < :importedUntil
+        ) AS heard
+        LEFT JOIN $SONG_BY_KEY AS song ON song.key = heard.songKey
+        GROUP BY heard.songKey HAVING SUM(heard.listenedMs) > 0
         """
     )
-    fun timePerAlbum(since: Long, importedSince: Int): Flow<List<AlbumTotal>>
+    fun heard(
+        since: Long,
+        until: Long,
+        importedSince: Int,
+        importedUntil: Int,
+        ms: Long,
+        percent: Int,
+    ): Flow<List<HeardSong>>
 
     /** A song with several genres counts in full for each of them. */
     @Query(
         """
-        SELECT genre.key, genre.name, NULL AS artwork, SUM(heard.listenedMs) AS listenedMs
-        FROM $HEARD AS heard
+        SELECT genre.key, genre.name, NULL AS artist, NULL AS artwork,
+            SUM(heard.listenedMs) AS listenedMs
+        FROM (
+            SELECT songKey, listenedMs FROM Play WHERE startedAt >= :since AND startedAt < :until
+            UNION ALL
+            SELECT songKey, plays * durationMs FROM ImportedSong JOIN ImportedPlays ON songId = id
+            WHERE year * 100 + month >= :importedSince AND year * 100 + month < :importedUntil
+        ) AS heard
         JOIN $SONG_BY_KEY AS song ON song.key = heard.songKey
         JOIN $GENRES_OF_SONGS AS genre ON genre.songPath = song.path
         GROUP BY genre.key HAVING SUM(heard.listenedMs) > 0
         ORDER BY SUM(heard.listenedMs) DESC LIMIT :limit
         """
     )
-    fun topGenres(since: Long, importedSince: Int, limit: Int): Flow<List<ListeningTime>>
+    fun topGenres(
+        since: Long,
+        until: Long,
+        importedSince: Int,
+        importedUntil: Int,
+        limit: Int,
+    ): Flow<List<ListeningTime>>
 }
 
 @Dao

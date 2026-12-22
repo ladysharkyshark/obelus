@@ -50,15 +50,4 @@ class ArtistsTest {
         val artists = artists(listOf(joint, alone), named, emptyList(), separately = false)
         assertEquals(mapOf("A & B" to listOf("2005"), "The A" to listOf("2001")), artists.dates())
     }
-
-    @Test
-    fun countsJointAlbumsForEachArtist() {
-        val artists =
-            artists(listOf(joint, alone), unnamed, listOf(ArtistName("2", "B")), separately = true)
-        val times = listOf(AlbumTotal(joint.folder, 10), AlbumTotal(alone.folder, 5))
-        assertEquals(
-            listOf("The A" to 15L, "B" to 10L),
-            topArtists(artists, times, limit = 5).map { it.name to it.listenedMs },
-        )
-    }
 }
