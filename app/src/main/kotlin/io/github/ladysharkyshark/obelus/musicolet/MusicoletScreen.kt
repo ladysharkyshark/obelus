@@ -32,7 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.ui.BackHeader
-import io.github.ladysharkyshark.obelus.ui.SettingsRow
+import io.github.ladysharkyshark.obelus.ui.SettingsButton
 import io.github.ladysharkyshark.obelus.ui.pagePadding
 import io.github.ladysharkyshark.obelus.ui.songCount
 import java.time.Instant
@@ -43,9 +43,9 @@ import kotlinx.coroutines.launch
 
 /** The row of the settings screen that leads to the import. */
 @Composable
-fun MusicoletRow(open: () -> Unit) {
+fun MusicoletButton(open: () -> Unit) {
     val app = LocalContext.current.obelus
-    SettingsRow(
+    SettingsButton(
         stringResource(R.string.musicolet_import),
         stringResource(R.string.musicolet_summary),
     ) {

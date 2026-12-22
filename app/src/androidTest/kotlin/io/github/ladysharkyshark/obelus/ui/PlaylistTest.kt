@@ -75,6 +75,11 @@ class PlaylistTest : MovableListTest() {
         createPlaylist("Source", "Alpha")
         // Android's own Back could still go to the keyboard.
         tap(R.string.back)
+        // Without a time, which would be "under 1 min".
+        val noSongs = app.resources.getQuantityString(R.plurals.songs, 0, 0)
+        eventually("the empty playlist only shows its count") {
+            compose.onAllNodes(hasText("Mine") and hasText(noSongs)).fetchSemanticsNodes().size == 1
+        }
         tapText("Source")
         waitForRow("Alpha")
         repeat(2) {
