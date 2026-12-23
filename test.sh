@@ -10,17 +10,27 @@ if [[ -z ${OBELUS_SYSTEM_IMAGE:-} ]]; then
     exec nix develop .#emulator --command ./test.sh "$@"
 fi
 
-# One run at a time, also from other worktrees, because they share the emulator. What keeps running
-# in the background gets no hold of the lock (9>&-).
+# One run at a time in this worktree, because they would overwrite each other's results. Two in
+# different worktrees: one for each emulator, which it locks. A third waits for either. What keeps
+# running in the background gets no hold of the locks (8>&- 9>&-).
+exec 8<.
+flock 8
 data=${XDG_DATA_HOME:-$HOME/.local/share}/obelus-emulator
 mkdir -p "$data"
-exec 9>"$data/build.lock"
-flock 9
+while true; do
+    name=obelus port=5580 second=()
+    exec 9>"$data/build.lock"
+    flock --nonblock 9 && break
+    name=obelus-2 port=5582 second=(--second)
+    exec 9>"$data/second.lock"
+    flock --nonblock 9 && break
+    sleep 1
+done
 
 # Shows what a command says only if it fails.
 quietly() {
     local output
-    output=$("$@" 2>&1 9>&-) || {
+    output=$("$@" 2>&1 8>&- 9>&-) || {
         echo "$output" >&2
         exit 1
     }
@@ -28,20 +38,25 @@ quietly() {
 
 quietly cargo test --quiet --locked --workspace
 quietly ./licenses.sh --check
-export ANDROID_SERIAL=emulator-5580
+export ANDROID_SERIAL=emulator-$port
 # Stop the emulator at the end, unless it was already running. The next run has to wait until it has
-# saved its state, which it does after adb has lost it.
+# saved its state, which it does after adb has lost it. The second one saves none, so shut Android
+# down there, or it would lose the files that were written last.
 stop_emulator() {
-    adb emu kill >/dev/null 2>&1 || true
+    if [[ $name == obelus ]]; then
+        adb emu kill >/dev/null 2>&1 || true
+    else
+        adb shell reboot -p >/dev/null 2>&1 || true
+    fi
     for _ in {1..120}; do
-        pgrep -f -- '-avd obelus ' >/dev/null || return 0
+        pgrep -f -- "-avd $name " >/dev/null || return 0
         sleep 0.5
     done
     echo "The emulator is still running." >&2
 }
 adb get-state >/dev/null 2>&1 || trap stop_emulator EXIT
 # Not quietly, because the emulator would keep the output open for as long as it runs.
-./emulator.sh --headless --only-start 9>&-
+./emulator.sh --headless "${second[@]}" --only-start 8>&- 9>&-
 results=app/build/outputs/androidTest-results
 rm -rf "$results"
 quietly gradle --quiet -Dorg.gradle.daemon.idletimeout=120000 :app:testDebugUnitTest \
@@ -49,7 +64,7 @@ quietly gradle --quiet -Dorg.gradle.daemon.idletimeout=120000 :app:testDebugUnit
 # Gradle only links to its report of these, so say here what failed, without the lines about the
 # libraries that called the test.
 if ! gradle --quiet -Dorg.gradle.daemon.idletimeout=120000 \
-    :app:connectedDebugAndroidTest -Pabi=x86_64 "$@" >"$results.log" 2>&1 9>&-; then
+    :app:connectedDebugAndroidTest -Pabi=x86_64 "$@" >"$results.log" 2>&1 8>&- 9>&-; then
     failures=$(find "$results" -name 'TEST-*.xml' -exec awk '
         /<testcase/ { test = $0 }
         /<failure/ { print "\n" test; inside = 1 }
