@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import android.content.Intent
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.view.accessibility.AccessibilityNodeInfo
@@ -50,6 +51,14 @@ class AutoBackupTest : AppTest() {
     fun startWithAnEmptyFolder() {
         cleanUp()
         assertTrue(folder.mkdirs())
+        // The settings are empty again, so the work of the test before this one ends.
+        eventually("nothing is scheduled") { work() == null }
+        for (permission in app.contentResolver.persistedUriPermissions) {
+            app.contentResolver.releasePersistableUriPermission(
+                permission.uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
         runBlocking { app.autoBackup.state.updateData { AutoBackupState() } }
     }
 
@@ -71,6 +80,10 @@ class AutoBackupTest : AppTest() {
         changes++
         app.database.listening().addFavorite(Favorite("auto backup $changes", changes))
     }
+
+    private fun work(): WorkInfo? =
+        WorkManager.getInstance(app).getWorkInfosForUniqueWork(BackupWorker.NAME).get()
+            .singleOrNull { !it.state.isFinished }
 
     private fun backUp() = runBlocking { app.autoBackup.run() }
 
@@ -105,6 +118,8 @@ class AutoBackupTest : AppTest() {
             settings.autoBackupFolder.set(start.toString())
             settings.autoBackup.set(AutoBackupPeriod.Weekly)
         }
+        // Android starts one right away. After it, only the test itself does.
+        eventually("a backup without permission fails") { state.failedAt != null }
         tap(R.string.settings)
         tapRow(R.string.auto_backup_folder)
         tapOutside("Use this folder")
@@ -213,10 +228,6 @@ class AutoBackupTest : AppTest() {
 
     @Test
     fun androidIsAskedToStartThem() {
-        val work = {
-            WorkManager.getInstance(app).getWorkInfosForUniqueWork(BackupWorker.NAME).get()
-                .singleOrNull { !it.state.isFinished }
-        }
         chooseFolder()
         eventually("it is scheduled") { work()?.state == WorkInfo.State.ENQUEUED }
         assertFalse(work()!!.constraints.requiresCharging())
