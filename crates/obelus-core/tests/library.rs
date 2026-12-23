@@ -696,3 +696,53 @@ fn reads_text_files_in_any_encoding() {
         assert_eq!(read_text(&file, 1000).unwrap(), expected);
     }
 }
+
+/// Reissues have a newer date than the album.
+#[test]
+fn reads_the_original_date_of_reissues() {
+    let files = Files::new();
+    for (name, tags) in [
+        ("01 - Date", &[("ORIGINALDATE", "1980-07-25")][..]),
+        ("02 - Year", &[("ORIGINALYEAR", "1980")]),
+        // Picard writes both, in any order.
+        (
+            "03 - Both",
+            &[("ORIGINALYEAR", "1980"), ("ORIGINALDATE", "1980-07-25")],
+        ),
+    ] {
+        let tags = [&[("DATE", "2003-02-18")], tags].concat();
+        files.add_vorbis(&format!("AC_DC/Back in Black/{name}.ogg"), OPUS, &tags);
+        files.add_vorbis(&format!("AC_DC/Back in Black/{name}.flac"), FLAC, &tags);
+    }
+    for (name, is_old_version) in [("04 - ID3v2.4", false), ("05 - ID3v2.3", true)] {
+        let path = files.add(&format!("AC_DC/Back in Black/{name}.mp3"), MP3);
+        let mut tag = Tag::new(TagType::Id3v2);
+        tag.insert_text(ItemKey::RecordingDate, "2003-02-18".to_owned());
+        tag.insert_text(ItemKey::OriginalReleaseDate, "1980-07-25".to_owned());
+        let options = WriteOptions::default().use_id3v23(is_old_version);
+        tag.save_to_path(&path, options).unwrap();
+    }
+
+    let library = files.scan();
+    let dates: Vec<_> = library
+        .tracks
+        .iter()
+        .map(|track| (track.track, track.original_date.as_deref().unwrap_or("")))
+        .collect();
+    let day = "1980-07-25";
+    assert_eq!(
+        dates,
+        [
+            (1, day),
+            (1, day),
+            (2, "1980"),
+            (2, "1980"),
+            (3, day),
+            (3, day),
+            (4, day),
+            // It only has a field for the year.
+            (5, "1980"),
+        ]
+    );
+    assert!(library.tracks.iter().all(|t| t.date == "2003-02-18"));
+}

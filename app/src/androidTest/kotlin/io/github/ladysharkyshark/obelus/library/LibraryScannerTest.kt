@@ -55,6 +55,33 @@ class LibraryScannerTest {
         }
     }
 
+    /** Not every song of a reissue has to have the original date. */
+    @Test
+    fun datesReissuesByTheirOriginalRelease() = withScanner { dao, scan ->
+        val album = File(folder, "AC_DC/Back in Black").apply { mkdirs() }
+        File(album, "01 - Hells Bells.mp3").writeBytes(mp3("TDRC" to "2003-02-18"))
+        File(album, "02 - Shoot to Thrill.mp3")
+            .writeBytes(mp3("TDRC" to "2003-02-18", "TDOR" to "1980-07-25"))
+        scan()
+        assertEquals("1980-07-25", dao.albums().first().single().date)
+    }
+
+    /** Silence with an ID3v2.4 tag. */
+    private fun mp3(vararg texts: Pair<String, String>): ByteArray {
+        // Sizes have 7 bits per byte, and these all fit into the last one.
+        fun size(bytes: Int) = byteArrayOf(0, 0, 0, bytes.toByte())
+        val frames =
+            texts.fold(byteArrayOf()) { frames, (id, text) ->
+                // Two bytes of flags, and 3 for UTF-8.
+                val start = id.toByteArray() + size(text.length + 1) + byteArrayOf(0, 0, 3)
+                frames + start + text.toByteArray()
+            }
+        val tag = "ID3".toByteArray() + byteArrayOf(4, 0, 0) + size(frames.size) + frames
+        // MPEG-1 layer III, 128 kbit/s at 44.1 kHz, which makes 417 bytes.
+        val header = byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x90.toByte(), 0)
+        return tag + (1..10).fold(byteArrayOf()) { sound, _ -> sound + header.copyOf(417) }
+    }
+
     private fun withScanner(test: suspend (LibraryDao, scan: suspend () -> Unit) -> Unit) = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val allow = "appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE allow"

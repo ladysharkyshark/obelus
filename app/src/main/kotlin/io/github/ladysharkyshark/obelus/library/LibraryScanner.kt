@@ -168,7 +168,9 @@ private fun scanned(folder: AlbumFolder, album: ReadAlbum, addedAt: Long?): Scan
                 artist = first?.albumArtist?.displayName().orEmpty(),
                 artistKey = first?.albumArtist?.key().orEmpty(),
                 artistSort = first?.albumArtist?.sortName().orEmpty(),
-                date = first?.run { originalDate ?: date }.orEmpty(),
+                // Any song that knows it is better than the date of a reissue.
+                date =
+                    album.tracks.firstNotNullOfOrNull { it.originalDate } ?: first?.date.orEmpty(),
                 artwork = songs.firstNotNullOfOrNull { it.artwork },
                 songCount = songs.size,
                 durationMs = songs.sumOf { it.durationMs },
