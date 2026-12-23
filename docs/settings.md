@@ -108,6 +108,7 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 | `musicbrainz_genres` | Advanced | `true` | **Look up missing genres.** Asks musicbrainz.org about albums with songs that have no genre in their tags. [genres.md](genres.md) explains what is sent, and what happens with the answers. |
 | `popular_songs` | Advanced | `true` | **Show popular songs of artists.** On the page of an artist, up to five of your songs by them that people on listenbrainz.org listen to the most. While the internet is off, it shows what was already looked up. [popular-songs.md](popular-songs.md) explains what is sent. |
 | `discord_presence` | Simple | `false` | **Show what you play on Discord.** In your status there, for as long as the music plays, with the cover from coverartarchive.org. [discord.md](discord.md) explains what it needs, and what is sent. |
+| `discord_app` | Advanced | not set | **Discord app.** Which app on this phone shows it. Without a choice, it is Discord's own, or else Revenge. The menu lists every app that offers what Obelus needs, so an app that isn't there can't show the status. Stored as the package name. |
 
 ## Backup and Reset
 
@@ -185,3 +186,4 @@ Where they take effect:
 | `internet`, `musicbrainz_genres` | `musicbrainz/GenreFinder.kt`, through `Settings.findGenresOnline`. Every feature that goes online needs a switch of its own, combined with `internet` in the same way. |
 | `popular_songs` | `ui/ArtistScreen.kt`, and with `internet` as `Settings.findPopularityOnline` in `listenbrainz/PopularityFinder.kt` |
 | `discord_presence` | `discord/DiscordPresence.kt`, with `internet` as `Settings.showOnDiscord` |
+| `discord_app` | `playback/PlaybackService.kt`, for `DiscordConnection` |
