@@ -32,10 +32,12 @@ import io.github.ladysharkyshark.obelus.musicbrainz.MusicBrainz
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletImporter
 import io.github.ladysharkyshark.obelus.visualizer.MusicFrames
 import java.io.File
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -69,6 +71,8 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
         AutoBackup(contentResolver, backups, settings, File(noBackupFilesDir, "auto backup.json"))
     }
     val musicFrames = MusicFrames()
+    /** After how long without anyone using the phone the music stops. Null means never. */
+    val sleepTimer = MutableStateFlow<Duration?>(null)
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
     private val version by lazy {
         packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()

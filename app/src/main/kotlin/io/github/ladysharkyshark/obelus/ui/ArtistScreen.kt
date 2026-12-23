@@ -46,11 +46,15 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
     val artist = remember(artists, keys) { artists?.find { it.key == keys?.first() } }
     val albums = remember(artist) { artist?.albums.orEmpty().asReversed() }
     val playRule by app.settings.playRule.collectAsStateWithLifecycle(null)
+    val countAsleep by app.settings.countAsleep.collectAsStateWithLifecycle(null)
     val mostPlayed by
-        remember(albums, playRule) {
+        remember(albums, playRule, countAsleep) {
                 val rule = playRule ?: return@remember emptyFlow()
+                val asleep = countAsleep ?: return@remember emptyFlow()
                 val folders = albums.map { it.folder }
-                app.database.listening().mostPlayed(folders, limit = 5, rule.ms, rule.percent)
+                app.database
+                    .listening()
+                    .mostPlayed(folders, limit = 5, rule.ms, rule.percent, asleep)
             }
             .collectAsStateWithLifecycle(null)
     val showPopular by app.settings.popularSongs.collectAsStateWithLifecycle(null)

@@ -202,11 +202,13 @@ fun rememberForgottenFavorites(): State<List<Song>?> {
     val months by
         settings.forgottenMonths.collectAsStateWithLifecycle(settings.forgottenMonths.default)
     val rule by settings.playRule.collectAsStateWithLifecycle(settings.playRule.default)
-    return remember(months, rule) {
+    val asleep by
+        settings.countAsleep.collectAsStateWithLifecycle(settings.countAsleep.default)
+    return remember(months, rule, asleep) {
             val before = ZonedDateTime.now().minusMonths(months.toLong()).toInstant()
             app.database
                 .listening()
-                .forgottenFavorites(before.toEpochMilli(), rule.ms, rule.percent)
+                .forgottenFavorites(before.toEpochMilli(), rule.ms, rule.percent, asleep)
         }
         .collectAsStateWithLifecycle(null)
 }

@@ -231,11 +231,14 @@ data class Merged(
 private const val COUNTS =
     "(Play.listenedMs >= :ms OR (:percent > 0 AND Play.listenedMs * 100 >= Play.durationMs * :percent))"
 
+/** Leaves out what played while the phone's owner was asleep, unless the settings want it. */
+private const val HEARD = "(:asleep OR NOT Play.asleep)"
+
 /** All plays that count, and when the last of them was. */
 private const val PLAYS =
     """
     (
-        SELECT songKey, 1 AS plays, startedAt AS lastPlayedAt FROM Play WHERE $COUNTS
+        SELECT songKey, 1 AS plays, startedAt AS lastPlayedAt FROM Play WHERE $COUNTS AND $HEARD
         UNION ALL
         SELECT songKey, plays, lastPlayedAt FROM ImportedSong JOIN ImportedPlays ON songId = id
     )
@@ -261,7 +264,12 @@ interface ListeningDao {
         ORDER BY MAX(IFNULL(MAX(played.lastPlayedAt), 0), Favorite.addedAt)
         """
     )
-    fun forgottenFavorites(before: Long, ms: Long, percent: Int): Flow<List<Song>>
+    fun forgottenFavorites(
+        before: Long,
+        ms: Long,
+        percent: Int,
+        asleep: Boolean,
+    ): Flow<List<Song>>
 
     @Query("SELECT EXISTS (SELECT * FROM Favorite WHERE songKey = :songKey)")
     fun isFavorite(songKey: String): Flow<Boolean>
@@ -297,7 +305,7 @@ interface ListeningDao {
 
     /**
      * Adds those [plays] and [favorites] that aren't there yet. A play that was backed up while it
-     * went on gets the longer of both times.
+     * went on gets the longer of both times, and one that played to a sleeper in either stays that.
      */
     @Transaction
     suspend fun merge(plays: List<Play>, favorites: List<Favorite>): Merged {
@@ -312,11 +320,18 @@ interface ListeningDao {
         insertPlays(new.map { (play) -> play })
         val longer = old.filter { (play, known) -> play.listenedMs > known!!.listenedMs }
         for ((play, known) in longer) updatePlay(known!!.id, play.listenedMs)
+        for ((play, known) in old) {
+            if (play.asleep && !known!!.asleep) markAsleep(play.startedAt, play.startedAt)
+        }
         return Merged(new.size + longer.size, addFavorites(favorites).count { it >= 0 })
     }
 
     @Query("UPDATE Play SET listenedMs = MAX(listenedMs, :listenedMs) WHERE id = :id")
     suspend fun updatePlay(id: Long, listenedMs: Long)
+
+    /** For every song that began in this time, both ends included. */
+    @Query("UPDATE Play SET asleep = 1 WHERE startedAt BETWEEN :since AND :until")
+    suspend fun markAsleep(since: Long, until: Long)
 
     @Query(
         """
@@ -326,29 +341,37 @@ interface ListeningDao {
         GROUP BY song.key ORDER BY SUM(played.plays) DESC, MAX(played.lastPlayedAt) DESC LIMIT :limit
         """
     )
-    fun mostPlayed(folders: List<String>, limit: Int, ms: Long, percent: Int): Flow<List<PlayedSong>>
+    fun mostPlayed(
+        folders: List<String>,
+        limit: Int,
+        ms: Long,
+        percent: Int,
+        asleep: Boolean,
+    ): Flow<List<PlayedSong>>
 
     @Query(
         """
         SELECT date(startedAt / 1000, 'unixepoch', 'localtime') AS day,
             SUM(listenedMs) AS listenedMs
-        FROM Play WHERE startedAt >= :since AND startedAt < :until GROUP BY day ORDER BY day
+        FROM Play WHERE startedAt >= :since AND startedAt < :until AND $HEARD
+        GROUP BY day ORDER BY day
         """
     )
-    fun timePerDay(since: Long, until: Long): Flow<List<DayTotal>>
+    fun timePerDay(since: Long, until: Long, asleep: Boolean): Flow<List<DayTotal>>
 
     /** Counts a song in full for the hour in which it began. */
     @Query(
         """
         SELECT CAST(strftime('%H', startedAt / 1000, 'unixepoch', 'localtime') AS INTEGER) AS hour,
             SUM(listenedMs) AS listenedMs
-        FROM Play WHERE startedAt >= :since AND startedAt < :until GROUP BY hour ORDER BY hour
+        FROM Play WHERE startedAt >= :since AND startedAt < :until AND $HEARD
+        GROUP BY hour ORDER BY hour
         """
     )
-    fun timePerHour(since: Long, until: Long): Flow<List<HourTotal>>
+    fun timePerHour(since: Long, until: Long, asleep: Boolean): Flow<List<HourTotal>>
 
-    @Query("SELECT COUNT(*) FROM Play WHERE startedAt >= :since AND $COUNTS")
-    fun playCount(since: Long, ms: Long, percent: Int): Flow<Int>
+    @Query("SELECT COUNT(*) FROM Play WHERE startedAt >= :since AND $COUNTS AND $HEARD")
+    fun playCount(since: Long, ms: Long, percent: Int, asleep: Boolean): Flow<Int>
 
     /**
      * Every song heard in a [Span]: our own plays and the imported ones, for which the time is an
@@ -362,7 +385,7 @@ interface ListeningDao {
             SUM(heard.plays) AS plays
         FROM (
             SELECT songKey, title, artist, album, albumArtist, listenedMs, $COUNTS AS plays
-            FROM Play WHERE startedAt >= :since AND startedAt < :until
+            FROM Play WHERE startedAt >= :since AND startedAt < :until AND $HEARD
             UNION ALL
             SELECT songKey, title, artist, album, albumArtist, plays * durationMs, plays
             FROM ImportedSong JOIN ImportedPlays ON songId = id
@@ -379,6 +402,7 @@ interface ListeningDao {
         importedUntil: Int,
         ms: Long,
         percent: Int,
+        asleep: Boolean,
     ): Flow<List<HeardSong>>
 
     /** A song with several genres counts in full for each of them. */
@@ -387,7 +411,8 @@ interface ListeningDao {
         SELECT genre.key, genre.name, NULL AS artist, NULL AS artwork,
             SUM(heard.listenedMs) AS listenedMs
         FROM (
-            SELECT songKey, listenedMs FROM Play WHERE startedAt >= :since AND startedAt < :until
+            SELECT songKey, listenedMs FROM Play
+            WHERE startedAt >= :since AND startedAt < :until AND $HEARD
             UNION ALL
             SELECT songKey, plays * durationMs FROM ImportedSong JOIN ImportedPlays ON songId = id
             WHERE year * 100 + month >= :importedSince AND year * 100 + month < :importedUntil
@@ -404,6 +429,7 @@ interface ListeningDao {
         importedSince: Int,
         importedUntil: Int,
         limit: Int,
+        asleep: Boolean,
     ): Flow<List<ListeningTime>>
 }
 

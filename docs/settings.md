@@ -54,7 +54,7 @@ by their descriptions and options. "–" marks what is changed elsewhere in the 
 | `pure_black` | Simple | `false` | **Pure black background.** Applies while the phone is in dark mode. |
 | `springy_motion` | Advanced | `true` | **Springy motion.** Things bounce a little, buttons change shape, and the album art steps back while paused. |
 | `lyrics_colored` | Advanced | `false` | **Lyrics background.** None, so that lyrics are on the page itself, or a card in the color of the album art. |
-| `lyrics_keep_screen_on` | Simple | `false` | **Keep the screen on for lyrics.** For as long as the player shows them, also while paused. |
+| `lyrics_keep_screen_on` | Simple | `false` | **Keep the screen on for lyrics.** For as long as the player shows them, also while paused. Has no effect while the sleep timer is on. |
 | `show_lyrics` | – | `false` | Whether the player shows lyrics or the album art. Changed with the lyrics button of the player. |
 
 ## Visualizer
@@ -67,7 +67,7 @@ are switched on, songs with lyrics show those, and other songs show the visualiz
 | `visualizer` | Simple | `LivingCover` | **What moves to the music.** Living cover, ribbons, scope (the sound wave), ink or halftone. Holding the visualizer button of the player changes it too. |
 | `visualizer_frame_rate` | Simple | `60` | **Frame rate.** 30, 60 or 120 pictures per second. More look smoother and use more battery. Displays can't show more than they are set to in Android's settings. |
 | `visualizer_delay` | Expert | `0` | **Delay.** From -500 to 500 ms. Android knows how long the sound takes to reach most headphones. If it is wrong about yours, this corrects it: raise it if the picture is ahead of the sound. |
-| `visualizer_keep_screen_on` | Advanced | `false` | **Keep the screen on for the visualizer.** For as long as the player shows it, also while paused. |
+| `visualizer_keep_screen_on` | Advanced | `false` | **Keep the screen on for the visualizer.** For as long as the player shows it, also while paused. Has no effect while the sleep timer is on. |
 | `show_visualizer` | – | `false` | Whether the player shows the visualizer or the album art. Changed with the visualizer button of the player. |
 
 ## Listening History
@@ -78,6 +78,7 @@ them applies to the past as well, and can be undone.
 | Name | Level | Default | What it does |
 | --- | --- | --- | --- |
 | `play_rule` | Advanced | `HalfOrThirtySeconds` | **What counts as a play.** Any start, 30 seconds or half of a shorter song, half the song or 4 minutes (like Last.fm), half the song, or nearly all of it. Listening time counts every second regardless. |
+| `count_asleep` | Advanced | `false` | **Count songs you slept through.** When the [sleep timer](sleep-timer.md) stops the music, these are the songs that began after you last used the phone. Applies to plays, listening time and forgotten favorites. |
 | `forgotten_months` | Advanced | `3` | **A favorite is forgotten after.** The number of months without a play before a favorite is listed under "Forgotten". |
 
 **Import from Musicolet** is there too. [musicolet.md](musicolet.md) explains it.
@@ -177,7 +178,7 @@ Where they take effect:
 | `pure_black` | `ui/Theme.kt` |
 | `settings_level` | `ui/SettingsScreen.kt` |
 | `springy_motion` | `ui/Theme.kt` and `ui/PlayerScreen.kt` |
-| `play_rule`, `forgotten_months` | the queries of `ListeningDao`, through the screens that show them |
+| `play_rule`, `count_asleep`, `forgotten_months` | the queries of `ListeningDao`, through the screens that show them |
 | `play_alongside`, `other_app_minutes`, `short_sounds`, `resume_after_calls`, `pause_when_unplugged`, `unplugged_minutes`, `pause_when_silent`, `silence_minutes` | `playback/Interruptions.kt` |
 | `auto_backup`, `auto_backup_*` | `backup/AutoBackup.kt`, and `ObelusApp.onCreate`, which schedules `BackupWorker` |
 | `internet`, `musicbrainz_genres` | `musicbrainz/GenreFinder.kt`, through `Settings.findGenresOnline`. Every feature that goes online needs a switch of its own, combined with `internet` in the same way. |

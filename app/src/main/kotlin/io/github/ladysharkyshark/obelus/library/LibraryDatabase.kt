@@ -72,7 +72,7 @@ class ToVersion7 : AutoMigrationSpec {
  * behind, which cannot. So every change to the schema needs a migration.
  */
 @Database(
-    version = 8,
+    version = 9,
     entities =
         [
             Album::class,
@@ -104,6 +104,7 @@ class ToVersion7 : AutoMigrationSpec {
             AutoMigration(from = 5, to = 6),
             AutoMigration(from = 6, to = 7, spec = ToVersion7::class),
             AutoMigration(from = 7, to = 8),
+            AutoMigration(from = 8, to = 9),
         ],
 )
 abstract class LibraryDatabase : RoomDatabase() {

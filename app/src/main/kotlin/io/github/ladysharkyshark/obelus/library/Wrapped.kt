@@ -112,6 +112,7 @@ suspend fun LibraryDatabase.wrapped(
     albums: List<Album>,
     artists: List<Artist>,
     rule: PlayRule,
+    asleep: Boolean,
 ): Wrapped {
     suspend fun heardIn(span: Span) =
         listening()
@@ -122,15 +123,18 @@ suspend fun LibraryDatabase.wrapped(
                 span.importedUntil,
                 rule.ms,
                 rule.percent,
+                asleep,
             )
             .first()
 
     val span = period.span
     val heard = heardIn(span)
     val days =
-        listening().timePerDay(span.since, span.until).first().filter { it.listenedMs > 0 }
+        listening().timePerDay(span.since, span.until, asleep).first().filter { it.listenedMs > 0 }
     val hours =
-        listening().timePerHour(span.since, span.until).first().associate { it.hour to it.listenedMs }
+        listening().timePerHour(span.since, span.until, asleep).first().associate {
+            it.hour to it.listenedMs
+        }
     val imported = imports().months(span.importedSince, span.importedUntil).first()
     val topArtists = topArtists(artists, heard)
     val knownArtists = topArtists(artists, heardIn(span.before())).map { it.key to it.name }.toSet()
@@ -156,7 +160,14 @@ suspend fun LibraryDatabase.wrapped(
             ),
         genres =
             listening()
-                .topGenres(span.since, span.until, span.importedSince, span.importedUntil, limit = 5)
+                .topGenres(
+                    span.since,
+                    span.until,
+                    span.importedSince,
+                    span.importedUntil,
+                    limit = 5,
+                    asleep,
+                )
                 .first(),
         newArtists =
             if (knownArtists.isEmpty()) emptyList()

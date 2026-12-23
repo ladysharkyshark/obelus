@@ -187,6 +187,8 @@ data class Play(
     val artist: String,
     val album: String,
     val albumArtist: String,
+    /** Whether the sleep timer found out that nobody was awake to hear it. */
+    @ColumnInfo(defaultValue = "0") val asleep: Boolean = false,
 )
 
 /** The queue as it was when the player last ran. */

@@ -63,6 +63,7 @@ data class SavedPlay(
     val artist: String,
     val album: String,
     val albumArtist: String,
+    val asleep: Boolean = false,
 )
 
 /** See [Favorite]. */
@@ -147,6 +148,7 @@ class Backups(
                                         artist = it.artist,
                                         album = it.album,
                                         albumArtist = it.albumArtist,
+                                        asleep = it.asleep,
                                     )
                                 },
                             favorites =
@@ -220,6 +222,7 @@ class Backups(
                         artist = it.artist,
                         album = it.album,
                         albumArtist = it.albumArtist,
+                        asleep = it.asleep,
                     )
                 }
             val favorites = backup.favorites.map { Favorite(songKey(it.songKey), it.addedAt) }

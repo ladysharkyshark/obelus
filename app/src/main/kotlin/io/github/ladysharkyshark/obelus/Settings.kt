@@ -317,6 +317,9 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     /** Applies to everything heard so far as well, because the history has the exact times. */
     val playRule = choice("play_rule", PlayRule.HalfOrThirtySeconds, Level.Advanced)
 
+    /** Whether songs count that the sleep timer found to have played to a sleeper. */
+    val countAsleep = switch("count_asleep", false, Level.Advanced)
+
     /** After how many months without a play a favorite is a forgotten one. */
     val forgottenMonths = number("forgotten_months", 3, Level.Advanced, 1..1200)
 

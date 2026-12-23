@@ -66,17 +66,22 @@ fun StatsScreen(open: (Screen) -> Unit) {
     var period by rememberSaveable { mutableStateOf(Period.Month) }
     val today = LocalDate.now()
     val span = remember(period, today) { period.span(today) }
+    val asleep by
+        app.settings.countAsleep.collectAsStateWithLifecycle(app.settings.countAsleep.default)
     val days by
-        remember(span) { dao.timePerDay(span.since, span.until) }.collectAsStateWithLifecycle(null)
+        remember(span, asleep) { dao.timePerDay(span.since, span.until, asleep) }
+            .collectAsStateWithLifecycle(null)
     val imported by
         remember(span) { app.database.imports().months(span.importedSince, span.importedUntil) }
             .collectAsStateWithLifecycle(null)
     val playRule by app.settings.playRule.collectAsStateWithLifecycle(app.settings.playRule.default)
     val plays by
-        remember(span, playRule) { dao.playCount(span.since, playRule.ms, playRule.percent) }
+        remember(span, playRule, asleep) {
+                dao.playCount(span.since, playRule.ms, playRule.percent, asleep)
+            }
             .collectAsStateWithLifecycle(0)
     val top by
-        remember(span, playRule) {
+        remember(span, playRule, asleep) {
                 combine(
                         app.artists.filterNotNull(),
                         app.albums.filterNotNull(),
@@ -87,6 +92,7 @@ fun StatsScreen(open: (Screen) -> Unit) {
                             span.importedUntil,
                             playRule.ms,
                             playRule.percent,
+                            asleep,
                         ),
                     ) { artists, albums, heard ->
                         topArtists(artists, heard).take(5) to topAlbums(albums, heard).take(5)
@@ -96,13 +102,14 @@ fun StatsScreen(open: (Screen) -> Unit) {
             .collectAsStateWithLifecycle(emptyList<ListeningTime>() to emptyList())
     val (artists, albums) = top
     val topGenres by
-        remember(span) {
+        remember(span, asleep) {
                 dao.topGenres(
                     span.since,
                     span.until,
                     span.importedSince,
                     span.importedUntil,
                     limit = 5,
+                    asleep,
                 )
             }
             .collectAsStateWithLifecycle(emptyList())
