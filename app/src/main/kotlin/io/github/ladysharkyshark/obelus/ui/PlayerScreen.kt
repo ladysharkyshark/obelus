@@ -82,6 +82,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.ui.compose.material3.text.ErrorText
@@ -134,43 +136,52 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     CoverTheme(artwork) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxSize()) {
             Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 ) {
-                    IconButton(onClick = back) {
+                    IconButton(onClick = back, modifier = Modifier.align(Alignment.CenterStart)) {
                         Icon(
                             painterResource(R.drawable.ic_keyboard_arrow_down),
                             stringResource(R.string.close_player),
                         )
                     }
-                    PageDots(
-                        pager.currentPage,
-                        // Turned, the second dot is below the first.
-                        Modifier.weight(1f).rotate(if (queuePosition == QueuePosition.Below) 90f else 0f),
-                    )
-                    CurrentSongMenu(song, player, open, back)
+                    when (queuePosition) {
+                        QueuePosition.Below ->
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                PageBars(pager)
+                            }
+                        QueuePosition.Right ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                PageBars(pager)
+                            }
+                        // Not read yet.
+                        null -> {}
+                    }
                 }
                 val page: @Composable PagerScope.(Int) -> Unit = { page ->
                     if (page == QUEUE_PAGE) {
                         QueuePage(player, onDragging = { isDraggingSong = it }) {
-                            // In the same corner as the button that leads here.
-                            IconButton(
-                                onClick = { show(PLAYER_PAGE) },
-                                modifier = Modifier.padding(end = 20.dp, bottom = 8.dp),
-                            ) {
-                                Icon(
-                                    painterResource(R.drawable.ic_keyboard_arrow_down),
-                                    stringResource(R.string.back_to_player),
-                                    // Points to where the player is.
-                                    Modifier.rotate(
-                                        if (queuePosition == QueuePosition.Below) 180f else 90f
-                                    ),
-                                )
+                            // In the same places as on the player's page.
+                            Row(Modifier.padding(end = 20.dp, bottom = 8.dp)) {
+                                CurrentSongMenu(song, player, open, back)
+                                IconButton(onClick = { show(PLAYER_PAGE) }) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_keyboard_arrow_down),
+                                        stringResource(R.string.back_to_player),
+                                        // Points to where the player is.
+                                        Modifier.rotate(
+                                            if (queuePosition == QueuePosition.Below) 180f else 90f
+                                        ),
+                                    )
+                                }
                             }
                         }
                     } else {
-                        NowPlaying(song, artwork, player, open, showQueue = { show(QUEUE_PAGE) })
+                        NowPlaying(song, artwork, player, open, back, showQueue = { show(QUEUE_PAGE) })
                     }
                 }
                 val modifier = Modifier.weight(1f)
@@ -210,19 +221,19 @@ private fun quickSwipes(pager: PagerState): NestedScrollConnection {
     }
 }
 
+/**
+ * A bar for the open page and a dot for the other, to be laid out the way the pages are. They turn
+ * into each other as the page moves.
+ */
 @Composable
-private fun PageDots(current: Int, modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        modifier = modifier,
-    ) {
-        repeat(2) { page ->
-            val color = MaterialTheme.colorScheme.onSurface
-            Spacer(
-                Modifier.size(width = if (page == current) 22.dp else 8.dp, height = 8.dp)
-                    .background(if (page == current) color else color.copy(alpha = 0.4f), CircleShape)
-            )
-        }
+private fun PageBars(pager: PagerState) {
+    repeat(pager.pageCount) { page ->
+        val distance = abs(pager.getOffsetDistanceInPages(page)).coerceAtMost(1f)
+        val color = MaterialTheme.colorScheme.onSurface.copy(alpha = lerp(1f, 0.4f, distance))
+        Spacer(
+            Modifier.size(width = lerp(22.dp, 8.dp, distance), height = 8.dp)
+                .background(color, CircleShape)
+        )
     }
 }
 
@@ -242,7 +253,7 @@ private fun CurrentSongMenu(
     }
     Box {
         IconButton(onClick = { isOpen = true }, enabled = song != null) {
-            Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
+            Icon(painterResource(R.drawable.ic_pending), stringResource(R.string.more))
         }
         if (song != null) {
             val close = { isOpen = false }
@@ -287,6 +298,7 @@ private fun NowPlaying(
     artwork: String?,
     player: Player?,
     open: (Screen) -> Unit,
+    closePlayer: () -> Unit,
     showQueue: () -> Unit,
 ) {
     val app = LocalContext.current.obelus
@@ -390,8 +402,11 @@ private fun NowPlaying(
                 }
                 VisualizerButton(view == PlayerView.Visualizer, ::showVisualizer)
             }
-            IconButton(onClick = showQueue) {
-                Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))
+            Row {
+                CurrentSongMenu(song, player, open, closePlayer)
+                IconButton(onClick = showQueue) {
+                    Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))
+                }
             }
         }
     }
