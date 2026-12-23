@@ -1,16 +1,22 @@
 package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
+import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -159,10 +165,84 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
         assertEquals(longAlbum.songs.drop(1).toSet(), upcoming().toSet())
     }
 
-    private fun openQueue(album: TestAlbum) {
+    @Test
+    fun earlierSongsStayAndCanBePlayedAgain() {
+        // The test songs would end too soon.
+        onMain { player.repeatMode = Player.REPEAT_MODE_ONE }
+        openQueue(longAlbum, at = 20)
+        assertTrue("opens at the current song", isAtTop("Number 21"))
+        assertFalse(isOnScreen(hasText("Number 20")))
+        scrollToEarlierSongs()
+        compose.onNode(hasText("Number 20")).performClick()
+        eventuallyEquals("the current song", "Number 20") { currentSong() }
+        eventuallyEquals("the songs after it", longAlbum.songs.drop(20)) { upcoming() }
+        eventually("the list goes to it") { isAtTop("Number 20") }
+
+        scrollToEarlierSongs()
+        tap(R.string.back_to_player)
+        waitForPlayerPage()
+        openQueuePage()
+        eventually("opens at the current song again") { isAtTop(currentSong()) }
+    }
+
+    @Test
+    fun listFollowsTheCurrentSong() {
+        openQueue(longAlbum, at = 20)
+        for (next in listOf("Number 22", "Number 23")) {
+            onMain { player.seekToNextMediaItem() }
+            eventually("“$next” is at the top") { isAtTop(next) }
+        }
+        scrollToEarlierSongs()
+        assertTrue("the song that was just played", isOnScreen(hasText("Number 22")))
+    }
+
+    @Test
+    fun draggingToTheTopStopsAtTheCurrentSong() {
+        openQueue(longAlbum, at = 20)
+        compose.onRoot().performTouchInput {
+            swipe(Offset(centerX, height * 0.7f), Offset(centerX, height * 0.3f), 1_000)
+        }
+        eventually("scrolled down") { !isOnScreen(rowOf("Number 22")) }
+        assertTrue("the current song is still shown", isAtTop("Number 21"))
+        val song = "Number 29"
+        val finger = Finger(centerOf(handleOf(song)))
+        val place = boundsOf(hasText("Number 21") and isInQueue)
+        while (finger.position.y > place.bottom) finger.moveBy(Offset(0f, -rowHeight / 4))
+        eventually("scrolled to the top") {
+            finger.moveBy(Offset.Zero)
+            isOnScreen(rowOf("Number 22"))
+        }
+        repeat(20) { finger.moveBy(Offset.Zero) }
+        // The list can't be told apart by its scrolling now, because dragging switches that off.
+        val places = compose.onAllNodes(hasText("Number 21")).fetchSemanticsNodes()
+        assertTrue("the current song stays in place", places.any { it.boundsInRoot == place })
+        finger.lift()
+        eventuallyEquals("the next song", song) { upcoming().first() }
+    }
+
+    /** With the song at [at] as the current one. */
+    private fun openQueue(album: TestAlbum, at: Int = 0) {
         queue(album.title)
+        onMain { player.seekToDefaultPosition(at) }
         openPlayer()
         openQueuePage()
+    }
+
+    /** Slowly, and not far enough to lose sight of the current song's neighbors. */
+    private fun scrollToEarlierSongs() {
+        compose.onRoot().performTouchInput {
+            swipe(Offset(centerX, height * 0.4f), Offset(centerX, height * 0.6f), 1_000)
+        }
+        compose.waitForIdle()
+    }
+
+    /** Whether [song] is the current one, right below the title of the page. */
+    private fun isAtTop(song: String): Boolean {
+        // All others can be tapped.
+        val isCurrent = hasText(song) and isInQueue and !hasClickAction()
+        val found = compose.onAllNodes(isCurrent).fetchSemanticsNodes().singleOrNull()
+        return found != null &&
+            found.boundsInRoot.top - boundsOf(hasText(string(R.string.queue))).bottom < rowHeight
     }
 
     /** Towards the player: short but fast, and across the songs. */
@@ -196,6 +276,11 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
     }
 
     private val isBackButton = hasContentDescription(string(R.string.back_to_player))
+
+    /** The player's page can also show the current song. */
+    private val isInQueue = hasAnyAncestor(hasScrollToIndexAction())
+
+    private fun currentSong() = onMain { player.currentMediaItem!!.mediaMetadata.title.toString() }
 
     private fun upcoming(): List<String> = onMain {
         (player.currentMediaItemIndex + 1 until player.mediaItemCount).map {
