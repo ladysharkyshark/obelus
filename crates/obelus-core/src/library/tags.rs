@@ -135,7 +135,11 @@ pub(super) fn read(
         fields.missing("album");
         place.album.to_owned()
     });
-    let original_date = fields.text("original date", ItemKey::OriginalReleaseDate);
+    // Picard writes the year by itself as well, so the longest one says the most.
+    let original_date = fields
+        .texts("original date", ItemKey::OriginalReleaseDate)
+        .into_iter()
+        .max_by_key(String::len);
     let date = [ItemKey::RecordingDate, ItemKey::Year, ItemKey::ReleaseDate]
         .into_iter()
         .find_map(|key| fields.text("date", key));

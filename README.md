@@ -98,6 +98,9 @@ Music/
 Tags always win, and the names of files and folders fill in what they leave out. The year, the track
 numbers, the cover and the lyrics are optional, and an album can have a folder for each disc.
 
+Reissues and remasters are listed under the year the album first came out, if their tags have an
+original date (`ORIGINALDATE`, `ORIGINALYEAR`, or `TDOR` and `TORY` in MP3 files). Picard writes it.
+
 Artists are told apart by their MusicBrainz IDs if the tags have them, and by name otherwise.
 
 ## Privacy

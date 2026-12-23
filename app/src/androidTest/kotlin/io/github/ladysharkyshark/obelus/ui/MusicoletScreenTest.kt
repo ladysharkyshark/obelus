@@ -100,6 +100,8 @@ class MusicoletScreenTest : AppTest() {
         pressBack()
         waitForText(string(R.string.rescan))
         pressBack()
+        // Before that, Back would close the page that the tap opens.
+        waitForDescription(string(R.string.settings))
         tapText(string(R.string.stats))
         waitForText(app.resources.getQuantityString(R.plurals.imported_in_month, 8, 8))
         tapText(string(R.string.playlists))
