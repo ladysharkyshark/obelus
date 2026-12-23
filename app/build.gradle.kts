@@ -143,6 +143,7 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }
 
 /** Builds the Rust core with cargo-ndk, laid out as Android expects: `<abi>/lib*.so`. */

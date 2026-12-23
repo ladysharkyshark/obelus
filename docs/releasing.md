@@ -7,7 +7,9 @@ them there and keeps the app up to date.
 
 1. In a pull request, raise `versionCode` and `versionName` in `app/build.gradle.kts`, and describe
    what is new in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, in at most 500
-   characters. Merge it.
+   characters. Run `just test-update`, which checks that updating keeps everyone's data. If the
+   library, the player, the queue or the wrapped look different now, run `just screenshots`, and look
+   at the pictures before committing them. Merge it.
 2. Run `just release`, after signing in with `gh auth login` the first time. Or on GitHub, open
    **Actions**, **Release**, **Run workflow**. This runs all tests and builds the app.
 3. Approve the signing when GitHub asks for it.
@@ -60,8 +62,8 @@ that updates from there and from GitHub fit together, if its build is identical 
 
 - The build leaves out what differs between computers: folder names, the number of cores, and the
   list of dependencies that Google encrypts.
-- `fastlane/metadata/android` has the texts for the app's page. Screenshots go into
-  `en-US/images/phoneScreenshots`, only with generated albums.
+- `fastlane/metadata/android` has the texts for the app's page. `just screenshots`
+  puts the pictures into `en-US/images/phoneScreenshots`, only with invented albums.
 - Their build needs the versions of Rust, the NDK and Gradle that `flake.lock` leads to.
 
 Its [inclusion policy](https://f-droid.org/docs/Inclusion_Policy/) asks for about six months of
