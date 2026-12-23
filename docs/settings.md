@@ -106,6 +106,15 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 | `internet` | Simple | `true` | **Use the internet.** While this is off, Obelus never goes online, whatever the settings below say. |
 | `musicbrainz_genres` | Advanced | `true` | **Look up missing genres.** Asks musicbrainz.org about albums with songs that have no genre in their tags. [genres.md](genres.md) explains what is sent, and what happens with the answers. |
 
+## Backup and reset
+
+| Name | Level | Default | What it does |
+| --- | --- | --- | --- |
+| `auto_backup` | Simple | `Never` | **Automatic backups.** Off, every day, every week or every month. [backup.md](backup.md#automatic-backups) explains them. |
+| `auto_backup_folder` | Simple | not set | **Folder for automatic backups.** Chosen with Android's folder picker. Nothing is backed up automatically without one. |
+| `auto_backup_keep` | Advanced | `5` | **Automatic backups to keep.** Older ones are deleted after a new one was saved. 0 means that all are kept. Backups you made yourself are never deleted. |
+| `auto_backup_charging` | Advanced | `false` | **Only back up while charging.** Automatic backups wait until the phone charges. |
+
 ## The page itself
 
 | Name | Level | Default | What it does |
@@ -115,7 +124,7 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 **Reset settings** lists every setting that isn't at its default, with what it would go back to, and
 resets the ones that stay ticked. **Back up** saves the settings together with the listening history,
 the favorites, your playlists and the families you chose for genres, and **Restore a backup** brings them back. It shows how the settings in
-the file differ, and changes only the ones that stay ticked. The music folder and everything with a "–" is left out of all this. [backup.md](backup.md)
+the file differ, and changes only the ones that stay ticked. The two folders and everything with a "–" are left out of all this. [backup.md](backup.md)
 describes the file.
 
 ## For developers
@@ -169,4 +178,5 @@ Where they take effect:
 | `springy_motion` | `ui/Theme.kt` and `ui/PlayerScreen.kt` |
 | `play_rule`, `forgotten_months` | the queries of `ListeningDao`, through the screens that show them |
 | `play_alongside`, `other_app_minutes`, `short_sounds`, `resume_after_calls`, `pause_when_unplugged`, `unplugged_minutes`, `pause_when_silent`, `silence_minutes` | `playback/Interruptions.kt` |
+| `auto_backup`, `auto_backup_*` | `backup/AutoBackup.kt`, and `ObelusApp.onCreate`, which schedules `BackupWorker` |
 | `internet`, `musicbrainz_genres` | `musicbrainz/GenreFinder.kt`, through `Settings.findGenresOnline`. Every feature that goes online needs a switch of its own, combined with `internet` in the same way. |
