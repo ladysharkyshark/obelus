@@ -169,7 +169,10 @@ fun StatsScreen(open: (Screen) -> Unit) {
             }
         }
         // The button moves up while there is a message.
-        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.End) {
+        Column(
+            horizontalAlignment = Alignment.End,
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        ) {
             if (total != null && total > 0) {
                 val title = pictureTitle(period, today)
                 FloatingActionButton(
