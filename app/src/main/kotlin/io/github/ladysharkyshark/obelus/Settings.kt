@@ -328,6 +328,14 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         combine(internet, musicBrainzGenres) { internet, genres -> internet && genres }
             .distinctUntilChanged()
 
+    /** Also decides whether artists show what was already found, so it matters while offline. */
+    val popularSongs = switch("popular_songs", true, Level.Advanced)
+
+    /** Whether to look up how popular songs are right now. */
+    val findPopularityOnline: Flow<Boolean> =
+        combine(internet, popularSongs) { internet, popular -> internet && popular }
+            .distinctUntilChanged()
+
     // The settings page
 
     val level = choice("settings_level", Level.Simple, level = null)

@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
  * file. Comparing them tells whether a mistake is in the file or in Obelus.
  */
 @Composable
-fun MetadataScreen(songPath: String, back: () -> Unit) {
+fun MetadataScreen(songPath: String, open: (Screen) -> Unit, back: () -> Unit) {
     val app = LocalContext.current.obelus
     val song by
         remember(songPath) { app.database.library().song(songPath) }
@@ -51,12 +51,12 @@ fun MetadataScreen(songPath: String, back: () -> Unit) {
         BackHeader(back, stringResource(R.string.metadata))
         val currentSong = song ?: return@Column
         val album = albums?.find { it.folder == currentSong.albumFolder } ?: return@Column
-        Metadata(currentSong, album)
+        Metadata(currentSong, album, open)
     }
 }
 
 @Composable
-private fun Metadata(song: Song, album: Album) {
+private fun Metadata(song: Song, album: Album, open: (Screen) -> Unit) {
     val dao = LocalContext.current.obelus.database.library()
     // Together, so that nothing moves once the page is there.
     val fromDatabase by
@@ -109,7 +109,14 @@ private fun Metadata(song: Song, album: Album) {
                 if (song.track == 0) stringResource(R.string.disc, song.disc)
                 else stringResource(R.string.metadata_disc_track, song.disc, song.track)
             Field(stringResource(R.string.metadata_number), number)
-            Field(stringResource(R.string.metadata_genres), genres.joinToString())
+            if (genres.isEmpty()) {
+                Field(stringResource(R.string.metadata_genres), "")
+            } else {
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                    FieldName(stringResource(R.string.metadata_genres))
+                    GenreLinks(genres, open)
+                }
+            }
             val size = Formatter.formatFileSize(LocalContext.current, song.size)
             Field(
                 stringResource(R.string.metadata_file),
@@ -162,11 +169,7 @@ private fun Field(name: String, value: String, note: String? = null) {
     var isWhole by rememberSaveable { mutableStateOf(false) }
     var isCut by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(
-            name,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        FieldName(name)
         if (value.isEmpty()) {
             Note(stringResource(R.string.metadata_empty))
         } else {
@@ -185,6 +188,15 @@ private fun Field(name: String, value: String, note: String? = null) {
             TextButton(onClick = { isWhole = true }) { Text(stringResource(R.string.show_all)) }
         }
     }
+}
+
+@Composable
+private fun FieldName(name: String) {
+    Text(
+        name,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 @Composable

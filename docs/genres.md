@@ -24,8 +24,7 @@ Songs without any genre in their tags get the genres that
 the MusicBrainz ID of the release group or release in the tags, as Picard writes it. Music files are
 never changed, and genre tags always win: a song with tags doesn't get any from elsewhere.
 
-This is the only thing Obelus uses the internet for. The settings have a switch for it, and one that
-keeps the whole app offline. MusicBrainz gets to see the IDs of the albums and artists that are looked
+The settings have a switch for this, and one that keeps the whole app offline. MusicBrainz gets to see the IDs of the albums and artists that are looked
 up, your IP address, and the name and version of the app. Switching it off keeps the genres that were
 already found.
 

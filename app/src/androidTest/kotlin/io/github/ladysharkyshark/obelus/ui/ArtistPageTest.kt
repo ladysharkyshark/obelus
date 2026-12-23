@@ -4,9 +4,11 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.library.Popularity
 import io.github.ladysharkyshark.obelus.library.ScannedAlbum
 import io.github.ladysharkyshark.obelus.library.SongArtist
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -42,6 +44,49 @@ class ArtistPageTest : AppTest() {
         } finally {
             // The next scan reads them again.
             onMain { library.deleteAlbums(listOf(other, guest, guestWithoutId).map { it.folder }) }
+        }
+    }
+
+    @Test
+    fun showsPopularSongsUnlessSwitchedOff() {
+        val folder = app.albums.value!!.single { it.title == shortAlbum.title }.folder
+        val title = string(R.string.popular_on_listenbrainz)
+        val library = app.database.library()
+        try {
+            onMain {
+                val before = library.songsOfAlbum(folder).first()
+                val songs = before.map { it.copy(recordingId = "recording ${it.title}") }
+                val album = app.albums.value!!.single { it.folder == folder }
+                val artists = songs.map { SongArtist(it.path, album.artistKey, album.artist) }
+                val none = emptyList<Nothing>()
+                library.store(listOf(ScannedAlbum(album, songs, none, artists, none, none)))
+                app.database
+                    .popularity()
+                    .store(
+                        listOf(
+                            Popularity("recording Bravo", 1_400_000, checkedAt = 0),
+                            Popularity("recording Alpha", 1, checkedAt = 0),
+                        )
+                    )
+            }
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(album(shortAlbum.title))
+            tapText(shortAlbum.artist)
+            waitForText(title)
+            waitForText("1.4M listens")
+            waitForText("1 listen")
+            tapText("Bravo")
+            eventuallyEquals("the popular songs play in their order", listOf("Bravo", "Alpha")) {
+                onMain {
+                    List(player.mediaItemCount) {
+                        player.getMediaItemAt(it).mediaMetadata.title.toString()
+                    }
+                }
+            }
+
+            runBlocking { app.settings.popularSongs.set(false) }
+            eventually("no popular songs") { !isShown(title) }
+        } finally {
+            onMain { library.deleteAlbums(listOf(folder)) }
         }
     }
 }

@@ -342,6 +342,7 @@ private fun internetGroup(settings: Settings) =
         ) {
             LookUpGenresAgainButton()
         },
+        switchRow(R.string.popular_songs, R.string.popular_songs_summary, settings.popularSongs),
     )
 
 @Composable

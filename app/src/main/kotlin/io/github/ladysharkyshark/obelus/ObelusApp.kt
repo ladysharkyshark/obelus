@@ -21,6 +21,9 @@ import io.github.ladysharkyshark.obelus.library.artists
 import io.github.ladysharkyshark.obelus.library.artworkLoader
 import io.github.ladysharkyshark.obelus.library.genres
 import io.github.ladysharkyshark.obelus.library.groups
+import io.github.ladysharkyshark.obelus.listenbrainz.ListenBrainz
+import io.github.ladysharkyshark.obelus.listenbrainz.PopularityFinder
+import io.github.ladysharkyshark.obelus.listenbrainz.PopularityWorker
 import io.github.ladysharkyshark.obelus.musicbrainz.GenreFinder
 import io.github.ladysharkyshark.obelus.musicbrainz.GenreWorker
 import io.github.ladysharkyshark.obelus.musicbrainz.MusicBrainz
@@ -59,11 +62,16 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val backups by lazy { Backups(database, settings.libraryFolder, settings.saved) }
     val musicFrames = MusicFrames()
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
-    val musicBrainz by lazy {
-        MusicBrainz(packageManager.getPackageInfo(packageName, 0).versionName.orEmpty())
+    private val version by lazy {
+        packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
     }
+    val musicBrainz by lazy { MusicBrainz(version) }
     val genreFinder by lazy {
         GenreFinder(database.genres(), musicBrainz, settings.findGenresOnline)
+    }
+    val listenBrainz by lazy { ListenBrainz(version) }
+    val popularityFinder by lazy {
+        PopularityFinder(database.popularity(), listenBrainz, settings.findPopularityOnline)
     }
 
     /**
@@ -139,11 +147,17 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
                 GenreWorker.schedule(this@ObelusApp)
             }
         }
+        scope.launch {
+            settings.findPopularityOnline.drop(1).filter { it }.collect {
+                PopularityWorker.schedule(this@ObelusApp)
+            }
+        }
     }
 
     private suspend fun continueAfterScanning() {
         LoudnessWorker.schedule(this)
         if (settings.findGenresOnline.first()) GenreWorker.schedule(this)
+        if (settings.findPopularityOnline.first()) PopularityWorker.schedule(this)
     }
 
     override fun newImageLoader(context: Context): ImageLoader = artworkLoader(context)

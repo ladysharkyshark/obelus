@@ -42,6 +42,8 @@ Material 3 on the outside, Rust on the inside.
 - Covers come from the tags or from a `cover` image in the album's folder: AVIF, JPEG, PNG or WebP.
 - Folders with a `.nomedia` file are scanned too, so covers can stay out of the photo gallery.
 - Related [genres](docs/genres.md) are grouped into families, and missing ones are looked up on MusicBrainz.
+- Artists show their genres, and which of your songs by them are the most [popular](docs/popular-songs.md)
+  on ListenBrainz.
 - Names work in any script, and "View metadata" shows a song's tags exactly as they are in the file.
 
 **Listening**
@@ -97,9 +99,15 @@ Artists are told apart by their MusicBrainz IDs if the tags have them, and by na
 
 ## Privacy
 
-Obelus never changes your music files. It goes online only to look up missing genres on MusicBrainz,
-which sees the IDs of those albums and artists, your IP address, and the app's name and version. You can
-switch off the lookup, or the internet altogether, in the settings.
+Obelus never changes your music files. It goes online only for two things, which you can switch off one by one,
+or together, in the settings:
+
+- [Missing genres](docs/genres.md) are looked up on MusicBrainz, which sees the IDs of those albums and
+  artists.
+- [Popular songs](docs/popular-songs.md) are looked up on ListenBrainz, which sees the IDs of all your
+  songs, but not what you listen to.
+
+Both see your IP address, and the app's name and version.
 
 ## Building it
 
