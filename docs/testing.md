@@ -48,6 +48,9 @@ generated music, because this repository is public.
 
 They reset the settings and queue of the debug app, and leave the release app alone.
 
+Two runs can go at the same time, from two worktrees: the second one starts another emulator, named
+`obelus-2`. A third waits until one of them is done, and so does a second run in the same worktree.
+
 `test.sh` stops the emulator when it's done, unless it was already running. To keep it for several
 runs, start it first with `just emulator --headless --only-start`, and stop it afterwards with
 `just stop-emulator`.
