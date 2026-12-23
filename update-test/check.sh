@@ -28,8 +28,9 @@ fail() {
 # Runs a command as root. It is parsed twice, so it can't contain anything to quote.
 as_root() { adb shell su 0 "$@" </dev/null; }
 
-# Runs SQL in the app's database, or in another one.
-sql() { adb shell su 0 sqlite3 -batch -bail "${2:-$app_data/databases/library}" <<<"$1"; }
+# Runs SQL in the app's database, or in another one. Doesn't create it if the app hasn't yet, because
+# the app couldn't open a file of root.
+sql() { adb shell su 0 sqlite3 -batch -bail "file:${2:-$app_data/databases/library}?mode=rw" <<<"$1"; }
 
 # Waits up to a minute for a command to succeed.
 eventually() {
@@ -115,7 +116,7 @@ put_files() {
     as_root tar -C "$app_data" -xf /data/local/tmp/obelus-files.tar
     as_root chown -R "$owner:$owner" "$app_data/files"
     ! as_root test -e "$app_data/databases" || as_root chown -R "$owner:$owner" "$app_data/databases"
-    as_root restorecon -RDF "$app_data"
+    quietly as_root restorecon -RDF "$app_data"
 }
 
 open_app() { quietly adb shell am start -W -n "$app_id/.MainActivity"; }
@@ -148,7 +149,7 @@ differences() {
         SELECT 'before', * FROM (SELECT $columns FROM old.\"$1\" EXCEPT SELECT $columns FROM main.\"$1\");
         SELECT 'after', * FROM (SELECT $columns FROM main.\"$1\" EXCEPT SELECT $columns FROM old.\"$1\");
         SELECT 'before', COUNT(*) || ' rows' FROM old.\"$1\"
-            WHERE (SELECT COUNT(*) FROM old.\"$1\") <> (SELECT COUNT(*) FROM main.\"$1\");"
+            HAVING COUNT(*) <> (SELECT COUNT(*) FROM main.\"$1\");"
 }
 
 is_scanned_table() { [[ " ${scanned_tables[*]} " == *" $1 "* ]]; }
