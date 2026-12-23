@@ -42,6 +42,9 @@ interface LibraryDao {
 
     @Query("SELECT * FROM Song") suspend fun allSongs(): List<Song>
 
+    @Query("SELECT * FROM Album WHERE folder = :folder")
+    suspend fun findAlbum(folder: String): Album?
+
     @Query("SELECT * FROM Song WHERE path = :path") suspend fun findSong(path: String): Song?
 
     @Query("SELECT * FROM Song WHERE path IN (:paths)")

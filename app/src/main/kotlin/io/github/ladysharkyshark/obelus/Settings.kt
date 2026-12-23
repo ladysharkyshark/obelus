@@ -358,6 +358,12 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     val findPopularityOnline: Flow<Boolean> =
         combine(internet, popularSongs) { internet, popular -> internet && popular }
             .distinctUntilChanged()
+    val discordPresence = switch("discord_presence", false, Level.Simple)
+
+    /** Whether Discord may show what is playing right now. */
+    val showOnDiscord: Flow<Boolean> =
+        combine(internet, discordPresence) { internet, discord -> internet && discord }
+            .distinctUntilChanged()
 
     // Automatic backups
 

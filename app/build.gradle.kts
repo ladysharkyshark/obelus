@@ -64,7 +64,10 @@ android {
     // And they upgrade databases from older versions of the app.
     sourceSets["androidTest"].assets.directories += "schemas"
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        aidl = true // For Discord's app.
+    }
 
     // A list of the dependencies that only Google can read. F-Droid refuses apps that have it.
     dependenciesInfo {
