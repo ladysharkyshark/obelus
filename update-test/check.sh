@@ -134,6 +134,15 @@ is_scanned() {
 
 has_version() { [[ $(sql "PRAGMA user_version") == "$1" ]]; }
 
+# Not with a media key, which Android can still give to the debug app after its tests.
+tap_play() {
+    local left top right bottom window=/data/local/tmp/obelus-window.xml
+    adb shell uiautomator dump "$window" >/dev/null
+    read -r left top right bottom < <(adb shell cat "$window" |
+        grep -oP 'content-desc="Play"[^>]* bounds="\K[^"]+' | tr -cs 0-9 ' ')
+    [[ -n $bottom ]] && adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+}
+
 has_plays() { (($(sql "SELECT COUNT(*) FROM Play") >= $1)); }
 
 # Prints every row that was lost, changed or added, of a table.
@@ -251,10 +260,9 @@ check_update() {
     # The queue goes on where it was, and is written to the history.
     plays=$(sql "SELECT COUNT(*) FROM Play")
     open_app
-    sleep 2
-    adb shell cmd media_session dispatch play
+    eventually "there was a button to play" tap_play
     eventually "two songs were played" has_plays $((plays + 2))
-    adb shell cmd media_session dispatch pause
+    as_root am force-stop "$app_id"
     found=$(sql "ATTACH '$before' AS old;
         SELECT songPath FROM old.QueueItem JOIN old.QueueState ON position = \"index\" AND NOT original;
         SELECT songKey FROM Play ORDER BY id LIMIT 1 OFFSET $plays;")
