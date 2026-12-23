@@ -19,8 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -152,23 +152,14 @@ fun StatsScreen(open: (Screen) -> Unit) {
 
     Box {
         Column {
-            PageHeader(stringResource(R.string.stats)) {
-                if (total != null && total > 0) {
-                    val title = pictureTitle(period, today)
-                    IconButton(onClick = { saver.save(listOf(Picture(title, cards))) }) {
-                        Icon(
-                            painterResource(R.drawable.ic_image),
-                            stringResource(R.string.save_picture),
-                        )
-                    }
-                }
-            }
+            PageHeader(stringResource(R.string.stats))
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier =
                     Modifier.verticalScroll(rememberScrollState())
                         .padding(horizontal = pagePadding)
-                        .padding(bottom = pagePadding),
+                        // The button is never in the way of the last line.
+                        .padding(bottom = 88.dp),
             ) {
                 PeriodButtons(period) { period = it }
                 if (total == null) return@Column
@@ -177,7 +168,22 @@ fun StatsScreen(open: (Screen) -> Unit) {
                 WrappedLinks(today, open)
             }
         }
-        PictureHost(saver, Modifier.align(Alignment.BottomCenter))
+        // The button moves up while there is a message.
+        Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.End) {
+            if (total != null && total > 0) {
+                val title = pictureTitle(period, today)
+                FloatingActionButton(
+                    onClick = { saver.save(listOf(Picture(title, cards))) },
+                    modifier = Modifier.padding(pagePadding),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_image),
+                        stringResource(R.string.save_picture),
+                    )
+                }
+            }
+            PictureHost(saver)
+        }
     }
 }
 

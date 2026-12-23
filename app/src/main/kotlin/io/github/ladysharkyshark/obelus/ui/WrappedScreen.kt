@@ -92,66 +92,59 @@ fun WrappedScreen(
                 }
         }
 
-    val title = wrappedTitle(period, today)
-    val wrapped = loaded
-    if (wrapped == null || wrapped.listenedMs == 0L) {
-        Column {
-            BackHeader(back, title)
-            if (wrapped != null) EmptyPage(stringResource(R.string.wrapped_empty))
+    Column {
+        BackHeader(back, wrappedTitle(period, today))
+        val wrapped = loaded ?: return@Column
+        if (wrapped.listenedMs == 0L) {
+            EmptyPage(stringResource(R.string.wrapped_empty))
+            return@Column
         }
-        return
-    }
-    val saver = rememberPictureSaver()
-    Box {
-        Column {
-            val cards =
-                remember(wrapped) {
-                    buildList<@Composable () -> Unit> {
-                        add { TimeCard(period, wrapped) }
-                        if (wrapped.artists.isNotEmpty()) {
-                            add {
-                                WinnerCard(R.string.wrapped_artist, wrapped.artists) {
-                                    open(Screen.Artist(it))
-                                }
+        val cards =
+            remember(wrapped) {
+                buildList<@Composable () -> Unit> {
+                    add { TimeCard(period, wrapped) }
+                    if (wrapped.artists.isNotEmpty()) {
+                        add {
+                            WinnerCard(R.string.wrapped_artist, wrapped.artists) {
+                                open(Screen.Artist(it))
                             }
                         }
-                        if (wrapped.albums.isNotEmpty()) {
-                            add {
-                                WinnerCard(R.string.wrapped_album, wrapped.albums) {
-                                    open(Screen.Album(it))
-                                }
-                            }
-                        }
-                        add { SongsCard(wrapped, player) }
-                        if (wrapped.genres.isNotEmpty()) {
-                            add {
-                                WinnerCard(R.string.wrapped_genre, wrapped.genres) {
-                                    open(Screen.Genre(it))
-                                }
-                            }
-                        }
-                        if (wrapped.newArtists.isNotEmpty()) add { NewArtistsCard(wrapped, open) }
-                        if (wrapped.days.isNotEmpty()) add { HoursCard(wrapped) }
                     }
+                    if (wrapped.albums.isNotEmpty()) {
+                        add {
+                            WinnerCard(R.string.wrapped_album, wrapped.albums) {
+                                open(Screen.Album(it))
+                            }
+                        }
+                    }
+                    add { SongsCard(wrapped, player) }
+                    if (wrapped.genres.isNotEmpty()) {
+                        add {
+                            WinnerCard(R.string.wrapped_genre, wrapped.genres) {
+                                open(Screen.Genre(it))
+                            }
+                        }
+                    }
+                    if (wrapped.newArtists.isNotEmpty()) add { NewArtistsCard(wrapped, open) }
+                    if (wrapped.days.isNotEmpty()) add { HoursCard(wrapped) }
                 }
-            val pager = rememberPagerState { cards.size }
-            BackHeader(back, title) {
-                SaveButton(
-                    onSaveCard = { saver.save(listOf(Picture(title, cards[pager.currentPage]))) },
-                    onSaveAll = { saver.save(cards.map { Picture(title, it) }) },
-                )
             }
+        val pager = rememberPagerState { cards.size }
+        val saver = rememberPictureSaver()
+        Box(Modifier.weight(1f)) {
             HorizontalPager(
                 pager,
                 contentPadding = PaddingValues(horizontal = pagePadding),
                 pageSpacing = 8.dp,
-                modifier = Modifier.weight(1f),
             ) {
                 cards[it]()
             }
+            PictureHost(saver, Modifier.align(Alignment.BottomCenter))
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.align(Alignment.Center),
             ) {
                 repeat(cards.size) {
                     val colors = MaterialTheme.colorScheme
@@ -165,15 +158,24 @@ fun WrappedScreen(
                     )
                 }
             }
+            val title = wrappedTitle(period, today)
+            SaveButton(
+                onSaveCard = { saver.save(listOf(Picture(title, cards[pager.currentPage]))) },
+                onSaveAll = { saver.save(cards.map { Picture(title, it) }) },
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
-        PictureHost(saver, Modifier.align(Alignment.BottomCenter))
     }
 }
 
 @Composable
-private fun SaveButton(onSaveCard: () -> Unit, onSaveAll: () -> Unit) {
+private fun SaveButton(
+    onSaveCard: () -> Unit,
+    onSaveAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var isOpen by remember { mutableStateOf(false) }
-    Box {
+    Box(modifier) {
         IconButton(onClick = { isOpen = true }) {
             Icon(painterResource(R.drawable.ic_image), stringResource(R.string.save_picture))
         }

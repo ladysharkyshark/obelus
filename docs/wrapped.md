@@ -33,8 +33,8 @@ or even just a year, so:
 
 ## Pictures for the gallery
 
-The picture button at the top of Stats saves the chosen week, month, year or everything as one picture.
-In a wrapped, it saves the card that you see, or all of them as one picture each. They go to
+The picture button at the bottom of Stats saves the chosen week, month, year or everything as one picture.
+In a wrapped, the one below the cards saves the card that you see, or all of them as one picture each. They go to
 `Pictures/Obelus`, where every gallery app finds them, and "Share" sends them on right away. Obelus
 never puts any there by itself.
 
