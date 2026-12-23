@@ -184,6 +184,17 @@ class PlaybackTest {
     }
 
     @Test
+    fun staysStoppedAfterCalls() = runBlocking {
+        play("tagged.ogg")
+        takeFocus(callFocus)
+        eventually("paused by the call") { !player.isPlaying }
+        onMain { player.stop() }
+        audioManager.abandonAudioFocusRequest(callFocus)
+        delay(2.seconds)
+        assertFalse(onMain { player.playWhenReady })
+    }
+
+    @Test
     fun staysPausedAfterCallsIfToldTo() = runBlocking {
         settings.resumeAfterCalls.set(false)
         play("tagged.ogg")

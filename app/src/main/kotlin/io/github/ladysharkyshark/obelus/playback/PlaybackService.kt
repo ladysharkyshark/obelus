@@ -53,6 +53,7 @@ class PlaybackService : MediaLibraryService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        setShowNotificationForIdlePlayer(SHOW_NOTIFICATION_FOR_IDLE_PLAYER_NEVER)
         val settings = obelus.settings
         val gain = GainController(runBlocking { settings.gain.first() })
         exoPlayer =
@@ -136,6 +137,14 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_READY) failures = 0
         }
+
+        /** Stopping takes the notification away, but after an error it stays, for trying again. */
+        @OptIn(UnstableApi::class)
+        override fun onPlayerErrorChanged(error: PlaybackException?) =
+            setShowNotificationForIdlePlayer(
+                if (error == null) SHOW_NOTIFICATION_FOR_IDLE_PLAYER_NEVER
+                else SHOW_NOTIFICATION_FOR_IDLE_PLAYER_AFTER_STOP_OR_ERROR
+            )
 
         /** Skips a song that cannot be played, unless it looks like none of them can. */
         override fun onPlayerError(error: PlaybackException) {

@@ -200,6 +200,8 @@ class Interruptions(
 
     private fun updateFocus() {
         if (player.playbackState == Player.STATE_IDLE) {
+            // Stopped, so the end of a call must not bring the music back.
+            stopWaiting()
             giveUpFocus()
         } else if (
             player.playWhenReady &&

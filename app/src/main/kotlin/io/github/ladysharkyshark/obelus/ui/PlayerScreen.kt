@@ -147,7 +147,7 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
                         // Turned, the second dot is below the first.
                         Modifier.weight(1f).rotate(if (queuePosition == QueuePosition.Below) 90f else 0f),
                     )
-                    CurrentSongMenu(song, player, open)
+                    CurrentSongMenu(song, player, open, back)
                 }
                 val page: @Composable PagerScope.(Int) -> Unit = { page ->
                     if (page == QUEUE_PAGE) {
@@ -225,13 +225,31 @@ private fun PageDots(current: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CurrentSongMenu(song: Song?, player: Player?, open: (Screen) -> Unit) {
+private fun CurrentSongMenu(
+    song: Song?,
+    player: Player?,
+    open: (Screen) -> Unit,
+    closePlayer: () -> Unit,
+) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isOpen = true }, enabled = song != null) {
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
         }
-        if (song != null) SongMenu(song, player, isOpen, { isOpen = false }, open)
+        if (song != null) {
+            val close = { isOpen = false }
+            SongMenu(song, player, isOpen, close, open) {
+                MenuItem(R.string.stop, close) {
+                    player?.stop()
+                    closePlayer()
+                }
+                MenuItem(R.string.clear_queue, close) {
+                    player?.stop()
+                    player?.clearMediaItems()
+                    closePlayer()
+                }
+            }
+        }
     }
 }
 

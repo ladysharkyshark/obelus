@@ -100,6 +100,10 @@ private fun OutsideButton.toCommandButton(
                     .setDisplayName(context.getString(R.string.repeat))
                     .setPlayerCommand(Player.COMMAND_SET_REPEAT_MODE, next)
             }
+            OutsideButton.Stop ->
+                CommandButton.Builder(CommandButton.ICON_STOP)
+                    .setDisplayName(context.getString(R.string.stop))
+                    .setPlayerCommand(Player.COMMAND_STOP)
             OutsideButton.None -> return null
         }
     // Beside previous and next, instead of replacing them.
