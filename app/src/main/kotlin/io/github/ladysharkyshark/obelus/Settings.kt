@@ -351,6 +351,14 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         combine(internet, musicBrainzGenres) { internet, genres -> internet && genres }
             .distinctUntilChanged()
 
+    /** Also decides whether artists show what was already found, so it matters while offline. */
+    val popularSongs = switch("popular_songs", true, Level.Advanced)
+
+    /** Whether to look up how popular songs are right now. */
+    val findPopularityOnline: Flow<Boolean> =
+        combine(internet, popularSongs) { internet, popular -> internet && popular }
+            .distinctUntilChanged()
+
     // Automatic backups
 
     val autoBackup = choice("auto_backup", AutoBackupPeriod.Never, Level.Simple)

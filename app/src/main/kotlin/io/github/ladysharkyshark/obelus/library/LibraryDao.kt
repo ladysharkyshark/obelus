@@ -23,6 +23,8 @@ data class KnownAlbum(val folder: String, val fingerprint: Long, val addedAt: Lo
 
 data class ArtistName(val key: String, val name: String)
 
+data class GenreName(val key: String, val name: String)
+
 data class GenreAlbum(val key: String, val name: String, val albumFolder: String, val songs: Int)
 
 @Dao
@@ -94,17 +96,29 @@ interface LibraryDao {
     )
     suspend fun songsOfGenres(genreKeys: List<String>): List<Song>
 
+    /** Those of the most songs first. */
     @Query(
         """
-        SELECT genre.name FROM $GENRES_OF_SONGS AS genre JOIN Song ON Song.path = genre.songPath
-        WHERE Song.albumFolder = :folder
+        SELECT genre.key, genre.name FROM $GENRES_OF_SONGS AS genre
+        JOIN Song ON Song.path = genre.songPath
+        WHERE Song.albumFolder IN (:folders)
         GROUP BY genre.key ORDER BY COUNT(*) DESC, MIN(genre.position)
         """
     )
-    fun genresOfAlbum(folder: String): Flow<List<String>>
+    fun genresOfAlbums(folders: List<String>): Flow<List<GenreName>>
 
-    @Query("SELECT name FROM $GENRES_OF_SONGS WHERE songPath = :path ORDER BY position")
-    fun genresOfSong(path: String): Flow<List<String>>
+    /** The genres of all songs that the artist with these [keys] performs on. */
+    @Query(
+        """
+        SELECT genre.key, genre.name FROM $GENRES_OF_SONGS AS genre
+        WHERE genre.songPath IN (SELECT songPath FROM SongArtist WHERE `key` IN (:keys))
+        GROUP BY genre.key ORDER BY COUNT(*) DESC, MIN(genre.position)
+        """
+    )
+    fun genresOfPerformer(keys: List<String>): Flow<List<GenreName>>
+
+    @Query("SELECT `key`, name FROM $GENRES_OF_SONGS WHERE songPath = :path ORDER BY position")
+    fun genresOfSong(path: String): Flow<List<GenreName>>
 
     @Query(
         """

@@ -72,7 +72,7 @@ class ToVersion7 : AutoMigrationSpec {
  * behind, which cannot. So every change to the schema needs a migration.
  */
 @Database(
-    version = 7,
+    version = 8,
     entities =
         [
             Album::class,
@@ -93,6 +93,7 @@ class ToVersion7 : AutoMigrationSpec {
             GenreLookup::class,
             FoundGenre::class,
             GenreChoice::class,
+            Popularity::class,
         ],
     autoMigrations =
         [
@@ -102,6 +103,7 @@ class ToVersion7 : AutoMigrationSpec {
             AutoMigration(from = 4, to = 5),
             AutoMigration(from = 5, to = 6),
             AutoMigration(from = 6, to = 7, spec = ToVersion7::class),
+            AutoMigration(from = 7, to = 8),
         ],
 )
 abstract class LibraryDatabase : RoomDatabase() {
@@ -116,6 +118,8 @@ abstract class LibraryDatabase : RoomDatabase() {
     abstract fun imports(): ImportDao
 
     abstract fun genres(): GenreDao
+
+    abstract fun popularity(): PopularityDao
 
     abstract fun loudness(): LoudnessDao
 

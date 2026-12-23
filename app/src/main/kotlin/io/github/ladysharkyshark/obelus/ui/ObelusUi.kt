@@ -187,7 +187,7 @@ private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
                     entry<Screen.Wrapped> { WrappedScreen(it.period, player, open, back) }
                     entry<Screen.AllWrapped> { AllWrappedScreen(open, back) }
                     entry<Screen.Album> { AlbumScreen(it.folder, player, open, back) }
-                    entry<Screen.Metadata> { MetadataScreen(it.songPath, back) }
+                    entry<Screen.Metadata> { MetadataScreen(it.songPath, open, back) }
                     entry<Screen.Artist> { ArtistScreen(it.key, player, open, back) }
                     entry<Screen.Genre> { GenreScreen(it.key, player, open, back) }
                     entry<Screen.GenreFamily> { GenreFamilyScreen(it.key, player, open, back) }

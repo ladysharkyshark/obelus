@@ -74,6 +74,11 @@
     <string name="songs">Songs</string>
     <string name="albums">Albums</string>
     <string name="most_played">Most played</string>
+    <string name="popular_on_listenbrainz">Popular on ListenBrainz</string>
+    <plurals name="listens">
+        <item quantity="one">%1$s listen</item>
+        <item quantity="other">%1$s listens</item>
+    </plurals>
     <string name="appears_on">Appears on</string>
     <string name="with_artist">with %1$s \u00b7 %2$s</string>
     <string name="no_genres">Your songs have no genre tags.</string>
@@ -445,6 +450,8 @@
     <string name="musicbrainz_genres_summary">Asks musicbrainz.org about albums without genre tags, by their MusicBrainz IDs. Your files stay as they are.</string>
     <string name="look_up_genres_again">Look up again</string>
     <string name="genre_lookup_counts">Albums with songs without genres: %1$d. Looked up: %2$d. Found: %3$d.</string>
+    <string name="popular_songs">Show popular songs of artists</string>
+    <string name="popular_songs_summary">On the page of each artist, by what people on listenbrainz.org listen to. Sends it the MusicBrainz IDs of all your songs.</string>
 
     <string name="about">About</string>
     <string name="licenses">Licenses</string>
