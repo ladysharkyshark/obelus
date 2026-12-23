@@ -21,6 +21,8 @@
     <string name="more">More</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
+    <string name="stop">Stop</string>
+    <string name="clear_queue">Clear queue</string>
     <string name="shuffle">Shuffle</string>
     <string name="repeat">Repeat</string>
     <string name="previous">Previous</string>

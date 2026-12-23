@@ -189,6 +189,7 @@ private fun Resources.label(button: OutsideButton) =
             OutsideButton.Shuffle -> R.string.shuffle
             OutsideButton.Favorite -> R.string.favorite
             OutsideButton.Repeat -> R.string.repeat
+            OutsideButton.Stop -> R.string.stop
             OutsideButton.None -> R.string.nothing
         }
     )

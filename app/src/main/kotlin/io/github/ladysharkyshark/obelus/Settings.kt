@@ -89,6 +89,7 @@ enum class OutsideButton {
     Shuffle,
     Favorite,
     Repeat,
+    Stop,
     None,
 }
 

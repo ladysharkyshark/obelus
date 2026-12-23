@@ -33,7 +33,7 @@ by their descriptions and options. "–" marks what is changed elsewhere in the 
 | --- | --- | --- | --- |
 | `search_tap` | Simple | `PlaySong` | **When you tap a song in search.** Play only that song, play its album from there, or add it to the queue. |
 | `shuffle_upcoming_only` | Advanced | `false` | **Shuffle.** The whole queue, or only the songs after the current one. The shuffle buttons of albums, artists and genres always shuffle everything. Switching shuffle off restores the order. |
-| `outside_buttons` | Advanced | `Shuffle,Favorite,Repeat` | **First, second and third outside button.** The extra buttons of the notification, the lock screen, watches and cars. Each can be shuffle, favorite, repeat or nothing. Phones usually show only the first two. |
+| `outside_buttons` | Advanced | `Shuffle,Favorite,Repeat` | **First, second and third outside button.** The extra buttons of the notification, the lock screen, watches and cars. Each can be shuffle, favorite, repeat, stop or nothing. Stop ends playback and takes the notification away, but keeps the queue. Phones usually show only the first two. |
 
 ## Volume leveling (ReplayGain)
 

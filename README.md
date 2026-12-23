@@ -50,7 +50,8 @@ Material 3 on the outside, Rust on the inside.
   are measured on the phone.
 - Synced lyrics come from the tags or from `.lrc` files.
 - Five visualizers move to the music: living cover, ribbons, scope, ink and halftone.
-- The queue can be rearranged, several songs at a time.
+- The queue can be rearranged, several songs at a time, and cleared.
+- Stop ends playback and takes the notification away. The queue and your place in it stay.
 - You decide what interrupts the music and when it resumes. It can also keep playing alongside videos.
 
 **Looking back**
