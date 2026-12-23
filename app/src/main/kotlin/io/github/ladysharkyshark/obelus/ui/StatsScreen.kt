@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -45,11 +47,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.ListeningTime
 import io.github.ladysharkyshark.obelus.library.Period
+import io.github.ladysharkyshark.obelus.library.WrappedPeriod
 import io.github.ladysharkyshark.obelus.library.bars
 import io.github.ladysharkyshark.obelus.library.topAlbums
 import io.github.ladysharkyshark.obelus.library.topArtists
 import io.github.ladysharkyshark.obelus.obelus
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
@@ -91,7 +95,7 @@ fun StatsScreen(open: (Screen) -> Unit) {
             }
             .collectAsStateWithLifecycle(emptyList<ListeningTime>() to emptyList())
     val (artists, albums) = top
-    val genres by
+    val topGenres by
         remember(span) {
                 dao.topGenres(
                     span.since,
@@ -102,62 +106,100 @@ fun StatsScreen(open: (Screen) -> Unit) {
                 )
             }
             .collectAsStateWithLifecycle(emptyList())
+    val genres = topGenres
 
-    Column {
-        PageHeader(stringResource(R.string.stats))
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier =
-                Modifier.verticalScroll(rememberScrollState())
-                    .padding(horizontal = pagePadding)
-                    .padding(bottom = pagePadding),
-        ) {
-            PeriodButtons(period) { period = it }
-            val currentDays = days ?: return@Column
-            val currentImported = imported ?: return@Column
-            val importedPlays = currentImported.sumOf { it.plays }
-            val allPlays = plays + importedPlays
-            val total =
-                currentDays.sumOf { it.listenedMs } + currentImported.sumOf { it.listenedMs }
-            if (total == 0L) {
-                Text(stringResource(R.string.no_stats), Modifier.padding(vertical = 16.dp))
-                WrappedLinks(today, open)
-                return@Column
+    val saver = rememberPictureSaver()
+    val currentDays = days
+    val currentImported = imported
+    // Null until it is known.
+    val total =
+        if (currentDays == null || currentImported == null) null
+        else currentDays.sumOf { it.listenedMs } + currentImported.sumOf { it.listenedMs }
+    val importedPlays = currentImported.orEmpty().sumOf { it.plays }
+    val allPlays = plays + importedPlays
+    val chart = bars(period, currentDays.orEmpty(), currentImported.orEmpty(), today)
+    val importedNote =
+        if (period == Period.Month) R.plurals.imported_in_month else R.plurals.imported_in_stats
+    // Also for the picture, which stays as it was when it was asked for: nothing in here may read
+    // the state above, only what was taken from it.
+    val cards: @Composable () -> Unit = {
+        StatsCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    longTime(total ?: 0),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    pluralStringResource(R.plurals.plays, allPlays, allPlays),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            StatsCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        longTime(total),
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        pluralStringResource(R.plurals.plays, allPlays, allPlays),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Chart(bars(period, currentDays, currentImported, today))
-                if (importedPlays > 0) {
-                    Text(
-                        pluralStringResource(
-                            if (period == Period.Month) R.plurals.imported_in_month
-                            else R.plurals.imported_in_stats,
-                            importedPlays,
-                            importedPlays,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            Chart(chart)
+            if (importedPlays > 0) {
+                Text(
+                    pluralStringResource(importedNote, importedPlays, importedPlays),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            TopCard(R.string.top_artists, artists) { open(Screen.Artist(it)) }
-            TopCard(R.string.top_albums, albums) { open(Screen.Album(it)) }
-            TopCard(R.string.top_genres, genres) { open(Screen.Genre(it)) }
-            WrappedLinks(today, open)
         }
+        TopCard(R.string.top_artists, artists) { open(Screen.Artist(it)) }
+        TopCard(R.string.top_albums, albums) { open(Screen.Album(it)) }
+        TopCard(R.string.top_genres, genres) { open(Screen.Genre(it)) }
+    }
+
+    Box {
+        Column {
+            PageHeader(stringResource(R.string.stats)) {
+                if (total != null && total > 0) {
+                    val title = pictureTitle(period, today)
+                    IconButton(onClick = { saver.save(listOf(Picture(title, cards))) }) {
+                        Icon(
+                            painterResource(R.drawable.ic_image),
+                            stringResource(R.string.save_picture),
+                        )
+                    }
+                }
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier =
+                    Modifier.verticalScroll(rememberScrollState())
+                        .padding(horizontal = pagePadding)
+                        .padding(bottom = pagePadding),
+            ) {
+                PeriodButtons(period) { period = it }
+                if (total == null) return@Column
+                if (total > 0) cards()
+                else Text(stringResource(R.string.no_stats), Modifier.padding(vertical = 16.dp))
+                WrappedLinks(today, open)
+            }
+        }
+        PictureHost(saver, Modifier.align(Alignment.BottomCenter))
     }
 }
+
+/** Unlike "Week" or "Month", it still says which one it was in a year. */
+@Composable
+private fun pictureTitle(period: Period, today: LocalDate): String =
+    when (period) {
+        Period.Week -> {
+            val start = period.start(today)
+            val zone = ZoneId.systemDefault()
+            DateUtils.formatDateRange(
+                LocalContext.current,
+                start.atStartOfDay(zone).toInstant().toEpochMilli(),
+                // The end isn't part of it.
+                start.plusWeeks(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR,
+            )
+        }
+        Period.Month -> name(WrappedPeriod(today.year, today.monthValue))
+        Period.Year -> name(WrappedPeriod(today.year, 0))
+        Period.All -> stringResource(R.string.picture_all_time)
+    }
 
 @Composable
 private fun TopCard(title: Int, entries: List<ListeningTime>, open: (key: String) -> Unit) {
