@@ -33,7 +33,7 @@ fun ScanReportScreen(back: () -> Unit) {
     val findings by remember { app.database.library().findings() }.collectAsStateWithLifecycle(null)
 
     Column {
-        BackHeader(back, stringResource(R.string.scan_report))
+        BackHeader(back, stringResource(R.string.scan_report_title))
         val headings = remember(findings) { findings?.groupBy { it.heading } } ?: return@Column
         // Closed at first, because the harmless kinds can have thousands of entries.
         val openHeadings = remember { mutableStateSetOf<String>() }

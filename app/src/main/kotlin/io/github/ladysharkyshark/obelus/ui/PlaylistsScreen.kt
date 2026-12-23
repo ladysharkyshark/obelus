@@ -221,7 +221,7 @@ fun PlaylistsScreen(player: Player?, open: (Screen) -> Unit) {
         }
     }
     if (isNaming) {
-        PlaylistNameDialog(R.string.new_playlist, R.string.create, "", { isNaming = false }) {
+        PlaylistNameDialog(R.string.new_playlist_title, R.string.create, "", { isNaming = false }) {
             scope.launch {
                 open(Screen.Playlist(dao.create(it, emptyList(), System.currentTimeMillis())))
             }

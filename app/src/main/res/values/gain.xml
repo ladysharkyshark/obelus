@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="gain_title">Volume leveling (ReplayGain)</string>
+    <string name="gain_title">Volume Leveling (ReplayGain)</string>
     <string name="gain_mode">Even out volume</string>
     <string name="gain_mode_off">Off</string>
     <string name="gain_mode_track">By track: every song is equally loud</string>
