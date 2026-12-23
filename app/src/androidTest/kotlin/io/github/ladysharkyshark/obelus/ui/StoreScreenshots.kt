@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Test
@@ -147,11 +148,13 @@ class StoreScreenshots {
             take(4, atMs = 29_300)
             set { showVisualizer.set(false) }
 
-            val next = listOf("Black Lacquer", "Game Over", "Bramble", "The Long Way Down", "First Frost", "Iceworks", "Oasis", "Gulls")
-            queue("Polar Day", *next.toTypedArray(), *(songs.keys - next.toSet() - "Polar Day").toTypedArray())
+            queue("Polar Day", "Black Lacquer", "Game Over", "Bramble", "The Long Way Down", "First Frost", "Iceworks", "Oasis", "Gulls")
             find(By.desc(string(R.string.queue))).click()
             find(By.desc(string(R.string.back_to_player)))
             take(5, atMs = 5_000)
+            // To the player, and then out of it.
+            device.pressBack()
+            find(By.desc(string(R.string.position)))
             device.pressBack()
 
             val month = LocalDate.now().withDayOfMonth(1).minusMonths(1)
@@ -177,6 +180,11 @@ class StoreScreenshots {
                 player.release()
             }
         }
+    }
+
+    /** Also after a failure, because the emulator keeps its state for the tests that come next. */
+    @After
+    fun restoreAndroid() {
         device.executeShellCommand("cmd uimode night no")
         statusBar("exit")
     }
@@ -237,10 +245,10 @@ class StoreScreenshots {
 
     private fun song(title: String) = songs.getValue(title)
 
-    /** Puts songs in the queue, paused at the first one. */
+    /** Puts songs in the queue, and all others after them. Paused at the first one. */
     private fun queue(vararg titles: String) = onMain {
         player.pause()
-        player.setMediaItems(titles.map { song(it).toMediaItem() })
+        player.setMediaItems((titles.toSet() + songs.keys).map { song(it).toMediaItem() })
         player.prepare()
     }
 
