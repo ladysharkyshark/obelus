@@ -1,0 +1,8 @@
+- Backups can be made automatically, into a folder you choose
+- Artist pages show genres, and your songs that are popular on ListenBrainz. It gets the MusicBrainz IDs of all your songs; a setting turns this off
+- Genres lead to their pages everywhere
+- Stop playback or clear the queue from the player's menu
+- Player controls are within reach of your thumb
+- Stats and Wrapped can be saved as pictures
+
+After this update, 0.6.2 can't open the app's data. Save a backup first.
