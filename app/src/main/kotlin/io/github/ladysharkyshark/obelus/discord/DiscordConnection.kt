@@ -22,6 +22,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -40,7 +41,9 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 private const val TAG = "DiscordConnection"
-private const val DISCORD = "com.discord"
+
+/** Discord's own app, and Revenge, which is a changed copy of it. */
+val DISCORD_APPS = listOf("com.discord", "app.revenge")
 
 /**
  * Talks to the Discord app on this phone, through the service that Discord's own Social SDK uses.
@@ -49,6 +52,8 @@ private const val DISCORD = "com.discord"
 class DiscordConnection(
     private val context: Context,
     private val applicationId: Long,
+    /** The package names of the apps to try, in this order. */
+    private val apps: Flow<List<String>>,
     private val firstPause: Duration = 15.seconds,
 ) {
     /**
@@ -57,27 +62,33 @@ class DiscordConnection(
      */
     suspend fun show(activities: Flow<JsonObject?>) = coroutineScope {
         val latest = activities.stateIn(this)
-        latest
-            .map { it != null }
+        combine(latest.map { it != null }, apps) { isShowing, apps -> apps.takeIf { isShowing } }
             .distinctUntilChanged()
-            .collectLatest { if (it) keepConnected(latest.filterNotNull()) }
+            .collectLatest { if (it != null) keepConnected(it, latest.filterNotNull()) }
     }
 
-    private suspend fun keepConnected(activities: Flow<JsonObject>) {
+    private suspend fun keepConnected(apps: List<String>, activities: Flow<JsonObject>) {
         var pause = firstPause
         while (true) {
-            try {
-                connect(activities, onReady = { pause = firstPause })
-            } catch (e: IOException) {
-                Log.w(TAG, "Trying again in $pause: $e")
+            for (app in apps) {
+                try {
+                    connect(app, activities, onReady = { pause = firstPause })
+                } catch (e: IOException) {
+                    Log.w(TAG, "$app: $e")
+                }
             }
+            Log.w(TAG, "Trying again in $pause")
             delay(pause)
             pause = minOf(pause * 2, LONGEST_PAUSE)
         }
     }
 
     /** Only ends by failing with an [IOException], or by being canceled. */
-    private suspend fun connect(activities: Flow<JsonObject>, onReady: () -> Unit) = coroutineScope {
+    private suspend fun connect(
+        app: String,
+        activities: Flow<JsonObject>,
+        onReady: () -> Unit,
+    ) = coroutineScope {
         val service = CompletableDeferred<IDiscordRpcService>()
         val ready = CompletableDeferred<Unit>()
         val end = CompletableDeferred<String>()
@@ -124,14 +135,14 @@ class DiscordConnection(
 
         var connection: IDiscordRpcConnection? = null
         try {
-            val intent = Intent(IDiscordRpcService.DESCRIPTOR).setPackage(DISCORD)
+            val intent = Intent(IDiscordRpcService.DESCRIPTOR).setPackage(app)
             val isFound =
                 try {
                     context.bindService(intent, binding, Context.BIND_AUTO_CREATE)
                 } catch (e: SecurityException) {
                     throw IOException(e)
                 }
-            if (!isFound) throw IOException("Discord isn't installed, or too old")
+            if (!isFound) throw IOException("Not installed, or too old")
             withTimeoutOrNull(TIMEOUT) {
                 val discord = service.await()
                 call { connection = discord.connect(applicationId, RPC_VERSION, callback) }

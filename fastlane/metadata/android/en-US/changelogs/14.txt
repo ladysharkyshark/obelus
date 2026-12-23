@@ -1,0 +1,6 @@
+- A sleep timer that waits until you stop using the phone. What plays while you sleep stays out of your statistics
+- Your Discord status can show what you play, with Discord, Revenge or a similar app. Off until you switch it on
+- Songs that were already played stay in the queue. Tap one to go back to it
+- Reissues are listed under their original date more reliably. For this, all songs are read again once
+
+After this update, 0.7.0 can't open the app's data. Save a backup first.

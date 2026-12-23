@@ -363,6 +363,16 @@ class Settings(private val dataStore: DataStore<Preferences>) {
             .distinctUntilChanged()
     val discordPresence = switch("discord_presence", false, Level.Simple)
 
+    /** The package name of the app that shows it. Null for one that Obelus knows. */
+    val discordApp =
+        setting<String?, _>(
+            stringPreferencesKey("discord_app"),
+            null,
+            Level.Advanced,
+            { it },
+            { it!! },
+        )
+
     /** Whether Discord may show what is playing right now. */
     val showOnDiscord: Flow<Boolean> =
         combine(internet, discordPresence) { internet, discord -> internet && discord }

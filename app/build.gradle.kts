@@ -30,8 +30,8 @@ android {
         applicationId = "io.github.ladysharkyshark.obelus"
         minSdk = 37
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.8.0"
+        versionCode = 14
+        versionName = "0.8.1"
         // JNA ships libraries for many ABIs. We only build Rust for this one.
         ndk { abiFilters += targetAbi }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

@@ -7,7 +7,9 @@ the music pauses.
 It is off by default, because it tells others what you listen to. It needs:
 
 - **Show what you play on Discord** and **Use the internet**, both in the settings of Obelus
-- the Discord app on the same phone, signed in
+- the Discord app on the same phone, signed in, or [Revenge](https://github.com/revenge-mod/revenge-manager).
+  For other changed copies of it, or a Revenge whose package name isn't `app.revenge`, choose the app under
+  **Discord app** in the settings, on the level Advanced.
 - activity sharing in Discord's own settings. Without it, Discord accepts everything and shows nothing.
 
 ## What is sent
@@ -24,10 +26,13 @@ without MusicBrainz IDs in their tags, or without a cover in the archive, are sh
 ## In the code
 
 - `discord/DiscordPresence.kt` follows the player and decides what to show.
+- `discord/DiscordAppRow.kt` finds the apps for the setting.
 - `discord/CoverArtArchive.kt` checks whether there is a cover, because Discord would show a broken
   picture otherwise. It doesn't download any.
 - `discord/DiscordConnection.kt` talks to the Discord app. While something is shown, it stays connected
-  to it, and tries again after 15 seconds, and then less and less often, if that fails. The reasons are in
+  to it. `DISCORD_APPS` are the ones it tries by itself. It never uses others that offer the same
+  service without being told, because any app could, to see what you play. If none of them
+  answers, it tries again after 15 seconds, and then less and less often. The reasons are in
   `adb logcat -s DiscordConnection`.
 
 Discord's own way to do this is its

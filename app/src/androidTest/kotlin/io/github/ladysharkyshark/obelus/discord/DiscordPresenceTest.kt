@@ -44,6 +44,7 @@ class DiscordPresenceTest {
     private val songs = listOf(song("First"), song("Second"))
     private val discord = FakeDiscord(context)
     private val isAllowed = MutableStateFlow(true)
+    private val apps = MutableStateFlow(DISCORD_APPS)
     private val scope = MainScope()
     private var archive = FakeCoverArtArchive("/release/release/front-500")
     private lateinit var player: ExoPlayer
@@ -147,6 +148,27 @@ class DiscordPresenceTest {
     }
 
     @Test
+    fun findsRevenge() {
+        discord.installed = "app.revenge"
+        play()
+        eventually("the song is shown") { shownTitle() == "First" }
+    }
+
+    @Test
+    fun usesTheChosenApp() {
+        discord.installed = "com.example.discord"
+        play()
+        // As long as it would take to be shown.
+        runBlocking { delay(2.seconds) }
+        assertEquals("connections", 0, discord.connections)
+
+        apps.value = listOf("com.example.discord")
+        eventually("the song is shown") { shownTitle() == "First" }
+        apps.value = DISCORD_APPS
+        eventually("nothing is shown") { discord.shown.last() == null && !discord.isBound }
+    }
+
+    @Test
     fun connectsAgain() {
         discord.refuses = true
         play()
@@ -165,7 +187,7 @@ class DiscordPresenceTest {
         player.volume = 0f
         player.repeatMode = Player.REPEAT_MODE_ONE
         val covers = CoverArtArchive("test").also { it.server = archive.url }
-        val connection = DiscordConnection(discord, 1, firstPause = 100.milliseconds)
+        val connection = DiscordConnection(discord, 1, apps, firstPause = 100.milliseconds)
         val presence = DiscordPresence(database.library(), covers, connection, isAllowed)
         player.addListener(presence)
         scope.launch { presence.run() }

@@ -18,6 +18,9 @@ class FakeDiscord(context: Context) : ContextWrapper(context) {
     @Volatile var connections = 0
     @Volatile var isBound = false
 
+    /** The only one there is. */
+    @Volatile var installed = "com.discord"
+
     /** The next connections are refused. */
     @Volatile var refuses = false
     @Volatile private var callback: IDiscordRpcCallback? = null
@@ -25,10 +28,10 @@ class FakeDiscord(context: Context) : ContextWrapper(context) {
     fun closeConnection() = callback!!.onClose(1000, "Closed by the test")
 
     override fun bindService(service: Intent, connection: ServiceConnection, flags: Int): Boolean {
-        check(service.`package` == "com.discord")
+        if (service.`package` != installed) return false
         isBound = true
         mainExecutor.execute {
-            connection.onServiceConnected(ComponentName("com.discord", "Service"), Service())
+            connection.onServiceConnected(ComponentName(installed, "Service"), Service())
         }
         return true
     }
