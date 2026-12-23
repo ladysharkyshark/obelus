@@ -345,43 +345,46 @@ private fun NowPlaying(
                 }
         }
 
-    Column(
-        verticalArrangement = Arrangement.SpaceEvenly,
-        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-    ) {
-        Crossfade(view, Modifier.weight(1f, fill = false).aspectRatio(1f)) { shown ->
-            when (shown) {
-                PlayerView.Lyrics -> if (song != null) LyricsCard(song, player)
-                PlayerView.Visualizer ->
-                    VisualizerCard(
-                        artwork,
-                        isPlaying,
-                        Modifier.clip(RoundedCornerShape(28.dp)).then(coverModifier),
-                    )
-                PlayerView.Cover ->
-                    Cover(
-                        artwork,
-                        Modifier.fillMaxSize()
-                            .scale(coverScale)
-                            .clip(RoundedCornerShape(28.dp))
-                            .then(coverModifier),
-                        corner = 28.dp,
-                    )
-            }
-        }
-        Column(Modifier.padding(horizontal = 8.dp)) {
-            TitleRow(song, player, open) {
-                if (view != PlayerView.Cover) {
-                    Cover(
-                        artwork,
-                        Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).then(coverModifier),
-                    )
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Column(
+            verticalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.weight(1f),
+        ) {
+            Crossfade(view, Modifier.weight(1f, fill = false).aspectRatio(1f)) { shown ->
+                when (shown) {
+                    PlayerView.Lyrics -> if (song != null) LyricsCard(song, player)
+                    PlayerView.Visualizer ->
+                        VisualizerCard(
+                            artwork,
+                            isPlaying,
+                            Modifier.clip(RoundedCornerShape(28.dp)).then(coverModifier),
+                        )
+                    PlayerView.Cover ->
+                        Cover(
+                            artwork,
+                            Modifier.fillMaxSize()
+                                .scale(coverScale)
+                                .clip(RoundedCornerShape(28.dp))
+                                .then(coverModifier),
+                            corner = 28.dp,
+                        )
                 }
             }
-            ErrorText(player, color = MaterialTheme.colorScheme.error)
+            Column(Modifier.padding(horizontal = 8.dp)) {
+                TitleRow(song, player, open) {
+                    if (view != PlayerView.Cover) {
+                        Cover(
+                            artwork,
+                            Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).then(coverModifier),
+                        )
+                    }
+                }
+                ErrorText(player, color = MaterialTheme.colorScheme.error)
+            }
+            SeekBar(player, Modifier.padding(horizontal = 8.dp))
+            MainButtons(player, springyMotion)
         }
-        SeekBar(player, Modifier.padding(horizontal = 8.dp))
-        MainButtons(player, springyMotion)
+        // At the very bottom, like the buttons of the queue's page.
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp),
