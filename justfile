@@ -48,6 +48,11 @@ test-app class:
     [[ $1 != *#* ]] || class+="#${1#*#}"
     ./test.sh -Pandroid.testInstrumentationRunnerArguments.class="${class////.}"
 
+# Check that updating from the latest release keeps all data. From an older one: v0.6.2
+[group('test')]
+test-update *version:
+    ./update-test.sh "$@"
+
 # Run the Rust tests
 [group('test')]
 test-rust *args:
@@ -79,6 +84,11 @@ stop-emulator:
 [no-cd]
 scan folder *args:
     cargo run --release --quiet --locked -p obelus-scan -- "$@"
+
+# Take the pictures for stores and the README anew
+[group('release')]
+screenshots:
+    ./screenshots.sh
 
 # Update the app's list of licenses, after changing Rust dependencies
 [group('release')]

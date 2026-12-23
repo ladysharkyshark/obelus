@@ -20,12 +20,16 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A change to the database takes longer, because both versions are built.
+    timeout-minutes: 60
     env:
       # These machines have no graphics card.
       OBELUS_GPU: swiftshader
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Also the tags, and what master looked like, to test updating from the latest release.
+          fetch-depth: 0
       # Also makes KVM usable for the emulator.
       - uses: cachix/install-nix-action@v32
       # Saved by hand below, because the usual way saves nothing when a test fails.

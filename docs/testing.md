@@ -65,6 +65,32 @@ Append `#` and the name of a test to run only that one, in quotes. `just test-ru
 `just test-kotlin` run the tests that need no emulator. When a run fails on GitHub, its page has the
 full reports as a download named `test-reports`.
 
+## Updating from the last release
+
+```sh
+just test-update
+```
+
+`MigrationTest` checks the database by itself. This checks the whole app: it installs the latest
+release in the emulator, gives it music, 300 plays, favorites, playlists, imported counts, a queue and
+settings, and updates it to what is in this worktree. Then it opens the app a few times, and compares.
+It fails if
+
+- a row of any table was lost, added or changed, apart from what the scanner finds again
+- a setting is gone, or was renamed
+- the app crashes, or the queue doesn't go on where it was
+
+`just test` does this as well on every branch that changes the database, so problems show up long
+before a release. Before a release, run it in any case.
+
+It replaces the release app in the emulator. The debug app stays as it is. The APK of the release and
+its data are kept in `~/.local/share/obelus-emulator/releases`, where anything unused for 60 days is
+deleted. So is the APK of every commit that was checked, and the one that becomes the next release
+doesn't have to be built again.
+
+The data comes from `update-test/seed.sql`. After a release with a new table, the check asks for
+something to put into it.
+
 ## What they can't tell
 
 How smooth it feels, how it sounds, Bluetooth, battery use, and what Samsung does differently. That
