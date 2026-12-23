@@ -46,6 +46,9 @@ class SleepTimer(
 
     private var isPhoneInUse = false
 
+    /** During a screen saver, which Android counts as being awake. */
+    private var isDreaming = false
+
     /** When someone was last awake for certain. Null while they still are, or no music plays. */
     private var lastUse: Moment? = null
     private var countdown: Job? = null
@@ -53,12 +56,16 @@ class SleepTimer(
     private val receiver =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == Intent.ACTION_DREAMING_STARTED) isDreaming = true
+                if (intent.action == Intent.ACTION_DREAMING_STOPPED) isDreaming = false
                 val isInUse =
                     when (intent.action) {
                         Intent.ACTION_USER_PRESENT -> true
-                        // Android calls the phone awake during a screen saver.
+                        Intent.ACTION_SCREEN_OFF,
                         Intent.ACTION_DREAMING_STARTED -> false
-                        else -> isAwakeAndUnlocked()
+                        // The news that the screen is on can arrive after the unlocking, when the
+                        // lock screen is still on its way out.
+                        else -> isPhoneInUse || isAwakeAndUnlocked()
                     }
                 if (isInUse == isPhoneInUse) return
                 isPhoneInUse = isInUse
@@ -74,6 +81,7 @@ class SleepTimer(
                     stopCounting()
                     return@collectLatest
                 }
+                isDreaming = false
                 isPhoneInUse = isAwakeAndUnlocked()
                 context.registerReceiver(receiver, PHONE_USE, Context.RECEIVER_NOT_EXPORTED)
                 try {
@@ -126,6 +134,12 @@ class SleepTimer(
         countdown =
             scope.launch {
                 delay(duration)
+                // Better to miss a sleeper than to stop the music for someone who is awake.
+                if (isAwakeAndUnlocked()) {
+                    isPhoneInUse = true
+                    lastUse = null
+                    return@launch
+                }
                 stopMusic()
                 reportSleep(start, duration)
                 this@SleepTimer.duration.value = null
@@ -144,7 +158,7 @@ class SleepTimer(
         (SystemClock.elapsedRealtime() - realtime).milliseconds >= duration
 
     private fun isAwakeAndUnlocked() =
-        powerManager.isInteractive && !keyguardManager.isKeyguardLocked
+        !isDreaming && powerManager.isInteractive && !keyguardManager.isKeyguardLocked
 
     private companion object {
         val PHONE_USE =

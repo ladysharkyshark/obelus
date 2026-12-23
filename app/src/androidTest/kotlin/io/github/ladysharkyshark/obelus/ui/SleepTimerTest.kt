@@ -119,6 +119,19 @@ class SleepTimerTest : AppTest() {
     }
 
     @Test
+    fun unlockingForAMomentStartsOver() {
+        playForever()
+        app.sleepTimer.value = 6.seconds
+        lock()
+        Thread.sleep(3_000)
+        unlock()
+        lock()
+        Thread.sleep(3_500)
+        assertPlaying()
+        waitUntil("the music stops") { !isPlaying() }
+    }
+
+    @Test
     fun withoutALockScreenTheScreenDecides() {
         shell("locksettings set-disabled true")
         playForever()
