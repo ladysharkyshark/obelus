@@ -206,14 +206,15 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
         assertTrue("the current song is still shown", isAtTop("Number 21"))
         val song = "Number 29"
         val finger = Finger(centerOf(handleOf(song)))
-        val top = boundsOf(hasText("Number 21") and isInQueue).bottom
-        while (finger.position.y > top) finger.moveBy(Offset(0f, -rowHeight / 4))
+        val current = hasText("Number 21") and isInQueue
+        val place = boundsOf(current)
+        while (finger.position.y > place.bottom) finger.moveBy(Offset(0f, -rowHeight / 4))
         eventually("scrolled to the top") {
             finger.moveBy(Offset.Zero)
             isOnScreen(rowOf("Number 22"))
         }
         repeat(20) { finger.moveBy(Offset.Zero) }
-        assertFalse("no further", isOnScreen(hasText("Number 20")))
+        assertEquals("the current song stays where it was", place, boundsOf(current))
         finger.lift()
         eventuallyEquals("the next song", song) { upcoming().first() }
     }

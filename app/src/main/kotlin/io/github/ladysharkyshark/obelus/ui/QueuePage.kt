@@ -125,7 +125,7 @@ fun QueuePage(
         rememberReorderState(
             list,
             listState,
-            // The current song stays at the top, in front of the others.
+            // The current song stays at the top, and the others scroll behind it.
             scrollThresholdPadding = PaddingValues(top = CURRENT_SONG_HEIGHT),
             scrollableState = upcomingScroll,
         )
