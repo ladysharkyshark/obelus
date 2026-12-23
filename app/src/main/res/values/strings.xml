@@ -38,7 +38,6 @@
     <string name="go_to">Go to %1$s</string>
     <string name="view_metadata">View metadata</string>
     <string name="back_to_player">Back to the player</string>
-    <string name="close_player">Close player</string>
     <string name="open_player">Open player</string>
     <string name="lyrics">Lyrics</string>
     <string name="position">Position in the song</string>

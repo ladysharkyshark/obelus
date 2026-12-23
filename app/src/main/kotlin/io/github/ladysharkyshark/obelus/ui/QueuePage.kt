@@ -48,11 +48,15 @@ private fun List<MediaItem>.withKeys(): List<Upcoming> {
 }
 
 /**
- * [onDragging] hears when a song starts and stops being dragged. [backButton] is in the bottom
- * corner, except while songs are selected.
+ * [onDragging] hears when a song starts and stops being dragged. [cornerButtons] are in the
+ * bottom corner, except while songs are selected.
  */
 @Composable
-fun QueuePage(player: Player?, onDragging: (Boolean) -> Unit, backButton: @Composable () -> Unit) {
+fun QueuePage(
+    player: Player?,
+    onDragging: (Boolean) -> Unit,
+    cornerButtons: @Composable () -> Unit,
+) {
     val app = LocalContext.current.obelus
     val playlist = rememberPlaylistState(player)
     val current = playlist.currentMediaItemIndex
@@ -157,7 +161,7 @@ fun QueuePage(player: Player?, onDragging: (Boolean) -> Unit, backButton: @Compo
                 }
             }
         } else {
-            Box(Modifier.align(Alignment.End)) { backButton() }
+            Box(Modifier.align(Alignment.End)) { cornerButtons() }
         }
     }
     addingToPlaylist?.let { entries ->

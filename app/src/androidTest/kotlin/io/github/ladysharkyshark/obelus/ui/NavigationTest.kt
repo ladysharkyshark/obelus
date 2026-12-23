@@ -56,7 +56,7 @@ class NavigationTest : AppTest() {
         waitForPlayerPage()
         pressBack()
         waitForDescription(shortAlbum.title)
-        assertFalse(isOnScreen(hasContentDescription(string(R.string.close_player))))
+        assertFalse(isOnScreen(hasContentDescription(string(R.string.position))))
     }
 
     @Test
