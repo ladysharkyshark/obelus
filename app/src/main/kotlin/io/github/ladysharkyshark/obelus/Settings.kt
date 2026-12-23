@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.ladysharkyshark.obelus.core.GainMode
 import io.github.ladysharkyshark.obelus.core.GainSettings
 import io.github.ladysharkyshark.obelus.gain.Measure
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -99,6 +100,27 @@ enum class PlayRule(val ms: Long, val percent: Int) {
     HalfOrFourMinutes(240_000, 50),
     Half(Long.MAX_VALUE, 50),
     NearlyAll(Long.MAX_VALUE, 90),
+}
+
+/** How often a backup is made by itself. */
+enum class AutoBackupPeriod {
+    Never,
+    Daily,
+    Weekly,
+    Monthly;
+
+    /** Whether one is due [today], if the [last] one was made or found up to date on that day. */
+    fun isDue(last: LocalDate?, today: LocalDate): Boolean {
+        val next =
+            when (this) {
+                Never -> return false
+                Daily -> last?.plusDays(1)
+                Weekly -> last?.plusWeeks(1)
+                Monthly -> last?.plusMonths(1)
+            }
+        // The clock may have been wrong.
+        return last == null || last > today || next!! <= today
+    }
 }
 
 // Values outside of these ranges, such as from an edited backup, count as not set.
@@ -328,12 +350,31 @@ class Settings(private val dataStore: DataStore<Preferences>) {
         combine(internet, musicBrainzGenres) { internet, genres -> internet && genres }
             .distinctUntilChanged()
 
+    // Automatic backups
+
+    val autoBackup = choice("auto_backup", AutoBackupPeriod.Never, Level.Simple)
+
+    /** From Android's folder picker. It only works on the phone where it was chosen. */
+    val autoBackupFolder =
+        setting<String?, _>(
+            stringPreferencesKey("auto_backup_folder"),
+            null,
+            Level.Simple,
+            { it },
+            { it!! },
+        )
+
+    /** How many automatic backups are kept. 0 means all of them. */
+    val autoBackupKeep = number("auto_backup_keep", 5, Level.Advanced, 0..1000)
+    val autoBackupCharging = switch("auto_backup_charging", false, Level.Advanced)
+
     // The settings page
 
     val level = choice("settings_level", Level.Simple, level = null)
 
-    /** What can be reset and backed up. The music folder is only right for this phone. */
-    private val movable = all.filter { it.level != null && it != libraryFolder }
+    /** What can be reset and backed up. The folders are only right for this phone. */
+    private val movable =
+        all.filter { it.level != null && it != libraryFolder && it != autoBackupFolder }
 
     /** The values of everything on the settings page by name, for a backup. */
     val saved: Flow<Map<String, JsonPrimitive>> =
