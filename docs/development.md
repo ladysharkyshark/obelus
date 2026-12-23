@@ -52,6 +52,8 @@ GB as well.
 
 Use a phone to judge Bluetooth, battery use and how smooth animations are.
 
+The release app there is a playground: `just test-update` replaces it and its data.
+
 ### Tests
 
 `just test` runs all tests, using the emulator for those that need Android. GitHub runs the same for
