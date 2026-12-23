@@ -147,6 +147,13 @@ class DiscordPresenceTest {
     }
 
     @Test
+    fun findsRevenge() {
+        discord.installed = "app.revenge"
+        play()
+        eventually("the song is shown") { shownTitle() == "First" }
+    }
+
+    @Test
     fun connectsAgain() {
         discord.refuses = true
         play()

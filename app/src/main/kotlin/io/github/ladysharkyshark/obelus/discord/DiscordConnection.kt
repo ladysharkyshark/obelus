@@ -40,7 +40,9 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 private const val TAG = "DiscordConnection"
-private const val DISCORD = "com.discord"
+
+/** Discord's own app, and Revenge, which is a changed copy of it. AndroidManifest.xml lists them too. */
+private val CLIENTS = listOf("com.discord", "app.revenge")
 
 /**
  * Talks to the Discord app on this phone, through the service that Discord's own Social SDK uses.
@@ -66,18 +68,25 @@ class DiscordConnection(
     private suspend fun keepConnected(activities: Flow<JsonObject>) {
         var pause = firstPause
         while (true) {
-            try {
-                connect(activities, onReady = { pause = firstPause })
-            } catch (e: IOException) {
-                Log.w(TAG, "Trying again in $pause: $e")
+            for (client in CLIENTS) {
+                try {
+                    connect(client, activities, onReady = { pause = firstPause })
+                } catch (e: IOException) {
+                    Log.w(TAG, "$client: $e")
+                }
             }
+            Log.w(TAG, "Trying again in $pause")
             delay(pause)
             pause = minOf(pause * 2, LONGEST_PAUSE)
         }
     }
 
     /** Only ends by failing with an [IOException], or by being canceled. */
-    private suspend fun connect(activities: Flow<JsonObject>, onReady: () -> Unit) = coroutineScope {
+    private suspend fun connect(
+        client: String,
+        activities: Flow<JsonObject>,
+        onReady: () -> Unit,
+    ) = coroutineScope {
         val service = CompletableDeferred<IDiscordRpcService>()
         val ready = CompletableDeferred<Unit>()
         val end = CompletableDeferred<String>()
@@ -124,14 +133,14 @@ class DiscordConnection(
 
         var connection: IDiscordRpcConnection? = null
         try {
-            val intent = Intent(IDiscordRpcService.DESCRIPTOR).setPackage(DISCORD)
+            val intent = Intent(IDiscordRpcService.DESCRIPTOR).setPackage(client)
             val isFound =
                 try {
                     context.bindService(intent, binding, Context.BIND_AUTO_CREATE)
                 } catch (e: SecurityException) {
                     throw IOException(e)
                 }
-            if (!isFound) throw IOException("Discord isn't installed, or too old")
+            if (!isFound) throw IOException("Not installed, or too old")
             withTimeoutOrNull(TIMEOUT) {
                 val discord = service.await()
                 call { connection = discord.connect(applicationId, RPC_VERSION, callback) }
