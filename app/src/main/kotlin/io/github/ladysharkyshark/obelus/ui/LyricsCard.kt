@@ -66,7 +66,9 @@ fun LyricsCard(song: Song, player: Player?) {
                     withContext(Dispatchers.IO) { readLyrics(song.path, song.lyricsFile) }
                 )
         }
-    val settings = LocalContext.current.obelus.settings
+    val app = LocalContext.current.obelus
+    val settings = app.settings
+    val sleepTimer by app.sleepTimer.collectAsStateWithLifecycle()
     val keepScreenOn by settings.lyricsKeepScreenOn.collectAsStateWithLifecycle(false)
     val isColored by settings.lyricsColored.collectAsStateWithLifecycle(false)
     val colors = MaterialTheme.colorScheme
@@ -78,7 +80,7 @@ fun LyricsCard(song: Song, player: Player?) {
             Modifier.fillMaxSize()
                 // Scrolling past the last line shouldn't lead to the queue below.
                 .nestedScroll(KeepsScrolling)
-                .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier)
+                .then(if (keepScreenOn && sleepTimer == null) Modifier.keepScreenOn() else Modifier)
                 // A card has an edge that explains why the text ends there.
                 .then(if (isColored) Modifier else Modifier.fadingEdges()),
     ) {

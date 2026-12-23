@@ -317,6 +317,8 @@
     <string name="visualizer_scope">Scope</string>
     <string name="visualizer_ink">Ink</string>
     <string name="visualizer_halftone">Halftone</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_explanation">Stops the music after this time without unlocking the phone or controlling the music.</string>
     <string name="change_visualizer">Change visualizer</string>
     <string name="visualizer_frame_rate">Frame rate</string>
     <string name="visualizer_frame_rate_value">%1$d per second</string>
@@ -332,6 +334,8 @@
     <string name="play_rule_four_minutes">Half the song, or 4 minutes (like Last.fm)</string>
     <string name="play_rule_half">Half the song</string>
     <string name="play_rule_nearly_all">Nearly all of it (90%)</string>
+    <string name="count_asleep">Count songs you slept through</string>
+    <string name="count_asleep_summary">When the sleep timer stops the music, this is what played after you last used the phone.</string>
     <string name="forgotten_after">A favorite is forgotten after</string>
     <plurals name="months_without_play">
         <item quantity="one">%1$d month without a play</item>
@@ -466,6 +470,8 @@
     <string name="genre_lookup_counts">Albums with songs without genres: %1$d. Looked up: %2$d. Found: %3$d.</string>
     <string name="popular_songs">Show popular songs of artists</string>
     <string name="popular_songs_summary">On the page of each artist, by what people on listenbrainz.org listen to. Sends it the MusicBrainz IDs of all your songs.</string>
+    <string name="discord_presence">Show what you play on Discord</string>
+    <string name="discord_presence_summary">Others see the song in your Discord status while it plays. Needs the Discord app on this phone, signed in and with activity sharing on. Covers are from coverartarchive.org.</string>
 
     <string name="about">About</string>
     <string name="licenses">Licenses</string>

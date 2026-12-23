@@ -283,7 +283,8 @@ class Interruptions(
         if (elapsed <= resumeWithin && (cause == Cause.CallOrSound || isQuiet())) player.play()
     }
 
-    private fun stopWaiting() {
+    /** Leaves the music paused, whatever happens. */
+    fun stopWaiting() {
         if (waitingFor == null) return
         waitingFor = null
         waiting?.cancel()

@@ -51,6 +51,8 @@ class SessionCallback(
     private val restoring: Job,
     private val artwork: BitmapLoader,
     private val scope: CoroutineScope,
+    /** Called after someone has controlled the player, from wherever that is possible. */
+    private val onUse: () -> Unit,
 ) : MediaLibrarySession.Callback {
     /**
      * Only Android itself, Obelus and apps that the user gave access to notifications: the media
@@ -168,12 +170,19 @@ class SessionCallback(
             .build()
     }
 
+    override fun onPlayerInteractionFinished(
+        session: MediaSession,
+        controllerInfo: MediaSession.ControllerInfo,
+        playerCommands: Player.Commands,
+    ) = onUse()
+
     override fun onCustomCommand(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
+        onUse()
         val path = session.player.currentMediaItem?.mediaId
         if (customCommand != TOGGLE_FAVORITE || path == null) {
             return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))

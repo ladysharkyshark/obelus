@@ -29,7 +29,7 @@ class WrappedDatabaseTest {
 
     @After fun close() = database.close()
 
-    private suspend fun play(at: LocalDateTime, artist: String, listenedMs: Long = 60_000) {
+    private suspend fun play(at: LocalDateTime, artist: String, listenedMs: Long = 60_000, asleep: Boolean = false) {
         database
             .listening()
             .startPlay(
@@ -42,6 +42,7 @@ class WrappedDatabaseTest {
                     artist = artist,
                     album = "Album",
                     albumArtist = artist,
+                    asleep = asleep,
                 )
             )
     }
@@ -61,13 +62,14 @@ class WrappedDatabaseTest {
             counts.map { (year, month, plays) -> ImportedPlays(0, year, month, plays) },
         )
 
-    private suspend fun wrapped(year: Int, month: Int = 0) =
+    private suspend fun wrapped(year: Int, month: Int = 0, asleep: Boolean = false) =
         database.wrapped(
             WrappedPeriod(year, month),
             today,
             emptyList(),
             emptyList(),
             PlayRule.HalfOrThirtySeconds,
+            asleep,
         )
 
     @Test
@@ -116,7 +118,7 @@ class WrappedDatabaseTest {
             118,
             database
                 .listening()
-                .heard(all.since, all.until, all.importedSince, all.importedUntil, 30_000, 50)
+                .heard(all.since, all.until, all.importedSince, all.importedUntil, 30_000, 50, false)
                 .first()
                 .sumOf { it.plays },
         )
@@ -150,5 +152,20 @@ class WrappedDatabaseTest {
         val november = wrapped(2026, 11)
         assertEquals(0, november.plays)
         assertEquals(5_000L, november.listenedMs)
+    }
+
+    @Test
+    fun whatPlayedToASleeperOnlyCountsIfWanted() = runBlocking {
+        play(LocalDateTime.of(2026, 11, 5, 23, 0), "Awake")
+        play(LocalDateTime.of(2026, 11, 6, 2, 0), "Asleep", asleep = true)
+        val heard = wrapped(2026, 11)
+        assertEquals(listOf("Awake"), heard.artists.map { it.name })
+        assertEquals(1, heard.plays)
+        assertEquals(listOf("2026-11-05"), heard.days.map { it.day })
+        assertEquals(60_000L, heard.hours.sum())
+        val everything = wrapped(2026, 11, asleep = true)
+        assertEquals(2, everything.plays)
+        assertEquals(2, everything.days.size)
+        assertEquals(120_000L, everything.hours.sum())
     }
 }

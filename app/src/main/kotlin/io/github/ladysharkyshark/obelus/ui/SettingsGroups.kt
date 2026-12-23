@@ -255,6 +255,7 @@ private fun historyGroup(settings: Settings, open: (Screen) -> Unit) =
                 PlayRule.NearlyAll -> getString(R.string.play_rule_nearly_all)
             }
         },
+        switchRow(R.string.count_asleep, R.string.count_asleep_summary, settings.countAsleep),
         choiceRow(
             R.string.forgotten_after,
             settings.forgottenMonths,
@@ -346,6 +347,14 @@ private fun internetGroup(settings: Settings) =
             LookUpGenresAgainButton()
         },
         switchRow(R.string.popular_songs, R.string.popular_songs_summary, settings.popularSongs),
+        switchRow(
+            R.string.discord_presence,
+            R.string.discord_presence_summary,
+            settings.discordPresence,
+            Condition(settings.internet) {
+                getString(R.string.no_effect_while_off, getString(R.string.use_internet))
+            },
+        ),
     )
 
 @Composable

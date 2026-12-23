@@ -65,7 +65,7 @@ every pull request. [testing.md](testing.md) explains the kinds of tests, and wh
 - `app`: the Android app. `app/build.gradle.kts` runs Cargo, so Gradle builds everything. Its code
   is split into `library` (scanning, the database, playlists, artwork), `playback` (the service, the
   queue, listening history), `backup`, `musicolet` (importing), `musicbrainz` (looking up genres),
-  `listenbrainz` (looking up popular songs), `gain`, `visualizer` and `ui`.
+  `listenbrainz` (looking up popular songs), `discord` (the status there), `gain`, `visualizer` and `ui`.
 - `app/schemas`: the database as of each version. Every change to the tables needs a new version and
   a migration, because listening history can't be scanned again.
 
@@ -124,8 +124,10 @@ with a license that isn't in `app/build.gradle.kts` yet. After changing the Rust
 - [settings.md](settings.md): every setting, and how to add one
 - [genres.md](genres.md): genre families, and the lookup on MusicBrainz
 - [popular-songs.md](popular-songs.md): popular songs of artists, and the lookup on ListenBrainz
+- [discord.md](discord.md): the status on Discord, and how the app talks to Discord
 - [backup.md](backup.md): the backup file, and how to add to it
 - [musicolet.md](musicolet.md): Musicolet's backup format, and the import
 - [wrapped.md](wrapped.md): how the statistics count
+- [sleep-timer.md](sleep-timer.md): what the sleep timer takes for using the phone, and what it marks
 - [testing.md](testing.md): the kinds of tests, and when to add one
 - [releasing.md](releasing.md): how a new version gets to phones, and how it is signed

@@ -191,9 +191,9 @@ class MusicoletImportTest {
         import()
         val dao = database.listening()
         dao.startPlay(Play(0, crosses.key, lastPlayed + 5, 40_000, 60_000, "", "", "", ""))
-        val played = dao.mostPlayed(listOf(crosses.albumFolder), 5, 30_000, 50).first()
+        val played = dao.mostPlayed(listOf(crosses.albumFolder), 5, 30_000, 50, false).first()
         assertEquals(listOf(crosses to 10, untagged to 1), played.map { it.song to it.plays })
-        val heard = dao.heard(0, Long.MAX_VALUE, 0, Int.MAX_VALUE, 30_000, 50).first()
+        val heard = dao.heard(0, Long.MAX_VALUE, 0, Int.MAX_VALUE, 30_000, 50, false).first()
         assertEquals(
             // The time of what is in the library, whose length is more exact, and of what is gone.
             mapOf(
@@ -206,10 +206,10 @@ class MusicoletImportTest {
         assertEquals(listOf("Gone"), heard.filter { it.song == null }.map { it.title })
         assertEquals(
             100_000,
-            dao.topGenres(0, Long.MAX_VALUE, 202612, 202613, 5).first().single().listenedMs,
+            dao.topGenres(0, Long.MAX_VALUE, 202612, 202613, 5, false).first().single().listenedMs,
         )
         // Its own play isn't an imported one.
-        assertEquals(1, dao.playCount(0, 30_000, 50).first())
+        assertEquals(1, dao.playCount(0, 30_000, 50, false).first())
     }
 
     @Test
@@ -217,8 +217,8 @@ class MusicoletImportTest {
         val dao = database.listening()
         import()
         assertEquals(listOf(crosses), dao.favorites().first())
-        assertEquals(emptyList<Song>(), dao.forgottenFavorites(lastPlayed, 1, 0).first())
-        assertEquals(listOf(crosses), dao.forgottenFavorites(lastPlayed + 1, 1, 0).first())
+        assertEquals(emptyList<Song>(), dao.forgottenFavorites(lastPlayed, 1, 0, false).first())
+        assertEquals(listOf(crosses), dao.forgottenFavorites(lastPlayed + 1, 1, 0, false).first())
     }
 
     @Test

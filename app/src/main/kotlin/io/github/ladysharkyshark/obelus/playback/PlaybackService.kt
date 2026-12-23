@@ -14,6 +14,9 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaLibraryService
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.ladysharkyshark.obelus.MainActivity
+import io.github.ladysharkyshark.obelus.discord.DISCORD_APPLICATION_ID
+import io.github.ladysharkyshark.obelus.discord.DiscordConnection
+import io.github.ladysharkyshark.obelus.discord.DiscordPresence
 import io.github.ladysharkyshark.obelus.gain.GainController
 import io.github.ladysharkyshark.obelus.library.ArtworkBitmapLoader
 import io.github.ladysharkyshark.obelus.obelus
@@ -47,6 +50,7 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var player: QueuePlayer
     private lateinit var session: MediaLibrarySession
     private lateinit var interruptions: Interruptions
+    private lateinit var sleepTimer: SleepTimer
 
     private var failures = 0
 
@@ -76,6 +80,15 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(PlayerListener())
         player.addListener(ListeningRecorder(obelus.database, obelus.scope))
         player.addListener(TileUpdater(this))
+        val discord =
+            DiscordPresence(
+                obelus.database.library(),
+                obelus.coverArtArchive,
+                DiscordConnection(obelus, DISCORD_APPLICATION_ID),
+                settings.showOnDiscord,
+            )
+        player.addListener(discord)
+        scope.launch { discord.run() }
         val restoring = scope.launch { restoreQueue(player, obelus.database) }
         scope.launch {
             restoring.join()
@@ -84,6 +97,20 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { settings.shuffleUpcomingOnly.collect { player.shuffleUpcomingOnly = it } }
 
         interruptions = Interruptions(this, exoPlayer, settings, scope, ::triggerNotificationUpdate)
+        sleepTimer =
+            SleepTimer(
+                this,
+                player,
+                obelus.sleepTimer,
+                scope,
+                stopMusic = {
+                    interruptions.stopWaiting()
+                    player.pause()
+                },
+                onSlept = { since, until ->
+                    obelus.scope.launch { obelus.database.listening().markAsleep(since, until) }
+                },
+            )
 
         val openApp =
             PendingIntent.getActivity(
@@ -97,7 +124,7 @@ class PlaybackService : MediaLibraryService() {
             MediaLibrarySession.Builder(
                     this,
                     player,
-                    SessionCallback(obelus, player, restoring, artwork, scope),
+                    SessionCallback(obelus, player, restoring, artwork, scope, sleepTimer::onUse),
                 )
                 .setSessionActivity(openApp)
                 .setBitmapLoader(artwork)
@@ -112,6 +139,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         interruptions.release()
+        sleepTimer.release()
         scope.cancel()
         obelus.musicFrames.heard = { null }
         session.release()

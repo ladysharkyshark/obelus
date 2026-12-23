@@ -60,6 +60,7 @@ Material 3 on the outside, Rust on the inside.
 **Looking back**
 
 - Favorites, your own playlists, and a list of favorites you haven't played in a while.
+- A [sleep timer](docs/sleep-timer.md) that waits until you stop using the phone, and keeps what plays while you sleep out of your statistics.
 - [Statistics](docs/wrapped.md) for the current week, month or year, and a "Wrapped" for any month or year. Both can be saved as pictures to share.
 - [Backups](docs/backup.md) of your history, playlists and settings, in a documented format.
 - An [import from Musicolet](docs/musicolet.md) for play counts, favorites and playlists.
@@ -98,19 +99,24 @@ Music/
 Tags always win, and the names of files and folders fill in what they leave out. The year, the track
 numbers, the cover and the lyrics are optional, and an album can have a folder for each disc.
 
+Reissues and remasters are listed under the year the album first came out, if their tags have an
+original date (`ORIGINALDATE`, `ORIGINALYEAR`, or `TDOR` and `TORY` in MP3 files). Picard writes it.
+
 Artists are told apart by their MusicBrainz IDs if the tags have them, and by name otherwise.
 
 ## Privacy
 
-Obelus never changes your music files. It goes online only for two things, which you can switch off one by one,
+Obelus never changes your music files. It goes online only for three things, which you can switch off one by one,
 or together, in the settings:
 
 - [Missing genres](docs/genres.md) are looked up on MusicBrainz, which sees the IDs of those albums and
   artists.
 - [Popular songs](docs/popular-songs.md) are looked up on ListenBrainz, which sees the IDs of all your
   songs, but not what you listen to.
+- Your [status on Discord](docs/discord.md) can show what you play. This is off until you switch it on. The
+  Discord app gets the title, artist and album, and the Cover Art Archive sees the IDs of the album.
 
-Both see your IP address, and the app's name and version.
+MusicBrainz, ListenBrainz and the Cover Art Archive see your IP address, and the app's name and version.
 
 ## Building it
 

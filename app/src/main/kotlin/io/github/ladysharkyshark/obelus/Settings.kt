@@ -317,6 +317,9 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     /** Applies to everything heard so far as well, because the history has the exact times. */
     val playRule = choice("play_rule", PlayRule.HalfOrThirtySeconds, Level.Advanced)
 
+    /** Whether songs count that the sleep timer found to have played to a sleeper. */
+    val countAsleep = switch("count_asleep", false, Level.Advanced)
+
     /** After how many months without a play a favorite is a forgotten one. */
     val forgottenMonths = number("forgotten_months", 3, Level.Advanced, 1..1200)
 
@@ -357,6 +360,12 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     /** Whether to look up how popular songs are right now. */
     val findPopularityOnline: Flow<Boolean> =
         combine(internet, popularSongs) { internet, popular -> internet && popular }
+            .distinctUntilChanged()
+    val discordPresence = switch("discord_presence", false, Level.Simple)
+
+    /** Whether Discord may show what is playing right now. */
+    val showOnDiscord: Flow<Boolean> =
+        combine(internet, discordPresence) { internet, discord -> internet && discord }
             .distinctUntilChanged()
 
     // Automatic backups

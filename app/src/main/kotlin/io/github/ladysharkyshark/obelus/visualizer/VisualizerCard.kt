@@ -61,6 +61,7 @@ fun VisualizerCard(
     // Waits for the setting, so that no other visualizer shows up first.
     val visualizer = settings.visualizer.collectAsStateWithLifecycle(null).value ?: return
     val description = stringResource(R.string.visualizer)
+    val sleepTimer by context.obelus.sleepTimer.collectAsStateWithLifecycle()
     val keepScreenOn by settings.visualizerKeepScreenOn.collectAsStateWithLifecycle(false)
     val delay by settings.visualizerDelay.collectAsStateWithLifecycle(settings.visualizerDelay.default)
     val currentDelay by rememberUpdatedState(delay)
@@ -110,7 +111,7 @@ fun VisualizerCard(
     Canvas(
         modifier
             .fillMaxSize()
-            .then(if (keepScreenOn) Modifier.keepScreenOn() else Modifier)
+            .then(if (keepScreenOn && sleepTimer == null) Modifier.keepScreenOn() else Modifier)
             .semantics { contentDescription = description }
             .preferredFrameRate(frameRate.toFloat())
             .drawnAt(visualizer.resolution)

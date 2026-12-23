@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import io.github.ladysharkyshark.obelus.backup.AutoBackup
 import io.github.ladysharkyshark.obelus.backup.Backups
 import io.github.ladysharkyshark.obelus.backup.BackupWorker
+import io.github.ladysharkyshark.obelus.discord.CoverArtArchive
 import io.github.ladysharkyshark.obelus.gain.LoudnessMeter
 import io.github.ladysharkyshark.obelus.gain.LoudnessWorker
 import io.github.ladysharkyshark.obelus.library.Album
@@ -32,10 +33,12 @@ import io.github.ladysharkyshark.obelus.musicbrainz.MusicBrainz
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletImporter
 import io.github.ladysharkyshark.obelus.visualizer.MusicFrames
 import java.io.File
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -69,6 +72,8 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
         AutoBackup(contentResolver, backups, settings, File(noBackupFilesDir, "auto backup.json"))
     }
     val musicFrames = MusicFrames()
+    /** After how long without anyone using the phone the music stops. Null means never. */
+    val sleepTimer = MutableStateFlow<Duration?>(null)
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
     private val version by lazy {
         packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
@@ -77,6 +82,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val genreFinder by lazy {
         GenreFinder(database.genres(), musicBrainz, settings.findGenresOnline)
     }
+    val coverArtArchive by lazy { CoverArtArchive(version) }
     val listenBrainz by lazy { ListenBrainz(version) }
     val popularityFinder by lazy {
         PopularityFinder(database.popularity(), listenBrainz, settings.findPopularityOnline)

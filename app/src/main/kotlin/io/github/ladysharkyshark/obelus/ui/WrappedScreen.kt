@@ -88,6 +88,7 @@ fun WrappedScreen(
                         app.albums.filterNotNull().first(),
                         app.artists.filterNotNull().first(),
                         app.settings.playRule.first(),
+                        app.settings.countAsleep.first(),
                     )
                 }
         }
@@ -223,12 +224,15 @@ fun AllWrappedScreen(open: (Screen) -> Unit, back: () -> Unit) {
 /** Newest first, or null until they are loaded. */
 @Composable
 fun rememberWrappedPeriods(): List<WrappedPeriod>? {
-    val database = LocalContext.current.obelus.database
+    val app = LocalContext.current.obelus
+    val database = app.database
+    val asleep by
+        app.settings.countAsleep.collectAsStateWithLifecycle(app.settings.countAsleep.default)
     val periods by
-        remember {
+        remember(asleep) {
                 val all = Span.ALL
                 combine(
-                        database.listening().timePerDay(all.since, all.until),
+                        database.listening().timePerDay(all.since, all.until, asleep),
                         database.imports().months(all.importedSince, all.importedUntil),
                     ) { days, imported ->
                         wrappedPeriods(days, imported).map { (period) -> period }
