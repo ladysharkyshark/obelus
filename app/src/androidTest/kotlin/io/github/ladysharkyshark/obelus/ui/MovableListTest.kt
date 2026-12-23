@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onRoot
@@ -19,10 +20,14 @@ import org.junit.Assert.assertTrue
 abstract class MovableListTest : AppTest() {
     protected fun select(vararg songs: String) {
         for (song in songs) {
-            compose.onNode(rowOf(song)).performTouchInput { longClick() }
+            // Not by its handle, because songs before the current one have none.
+            val isInList = hasAnyAncestor(hasScrollToIndexAction())
+            compose.onNode(hasText(song) and hasClickAction() and isInList).performTouchInput {
+                longClick()
+            }
             compose.waitForIdle()
         }
-        assertTrue(isShown(selected(songs.size)))
+        assertTrue("${songs.size} are selected", isShown(selected(songs.size)))
     }
 
     protected fun selected(count: Int) =

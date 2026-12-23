@@ -139,10 +139,7 @@ private fun PlaylistPage(
                 SelectionAction(R.drawable.ic_playlist_add, R.string.playlist) {
                     addingToPlaylist = selectedSongs
                 }
-                SelectionAction(R.drawable.ic_favorite, R.string.favorite) {
-                    list.stopSelecting()
-                    app.scope.launch { for (song in selectedSongs) app.setFavorite(song, true) }
-                }
+                FavoriteAction(selectedSongs, { selectedSongs }, onDone = list::stopSelecting)
                 SelectionAction(R.drawable.ic_playlist_remove, R.string.remove) {
                     list.change(list.items - selected.toSet())
                 }

@@ -2,19 +2,23 @@ package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.QueuePosition
 import io.github.ladysharkyshark.obelus.R
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,6 +37,13 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
 
     @Before
     fun choosePosition() = runBlocking { app.settings.queuePosition.set(position) }
+
+    @Before
+    @After
+    fun removeFavorites() = runBlocking {
+        val dao = app.database.listening()
+        for (favorite in dao.allFavorites()) dao.removeFavorite(favorite.songKey)
+    }
 
     @Test
     fun songsStayWhereTheyAreDropped() {
@@ -220,12 +231,74 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
         eventuallyEquals("the next song", song) { upcoming().first() }
     }
 
+    @Test
+    fun earlierSongsAreMovedAndRemovedWithTheOthers() {
+        openQueue(shortAlbum, at = 2)
+        scrollToFirstSong()
+        select("Bravo", "Golf")
+        tapText(string(R.string.play_next))
+        eventuallyEquals("the queue", "Alpha Charlie Bravo Golf Delta Echo Foxtrot Hotel India") {
+            queued()
+        }
+        select("Alpha", "Echo")
+        tapText(string(R.string.remove))
+        eventuallyEquals("the queue", "Charlie Bravo Golf Delta Foxtrot Hotel India") { queued() }
+        assertEquals("the current song", "Charlie", currentSong())
+    }
+
+    @Test
+    fun earlierSongsComeAlongWhenTheSelectionIsDragged() {
+        openQueue(shortAlbum, at = 2)
+        scrollToFirstSong()
+        select("Alpha", "Foxtrot")
+        drag("Foxtrot", past = "Delta")
+        assertOrder("Alpha Foxtrot Delta Echo Golf Hotel India")
+        assertEquals("Bravo Charlie Alpha Foxtrot Delta Echo Golf Hotel India", queued())
+        assertEquals("the current song", "Charlie", currentSong())
+    }
+
+    @Test
+    fun selectingAllLeavesOutTheCurrentSong() {
+        openQueue(shortAlbum, at = 2)
+        select("Delta")
+        tap(R.string.select_all)
+        waitForText(selected(shortAlbum.songs.size - 1))
+    }
+
+    @Test
+    fun selectedSongsBecomeFavoritesUnlessOneIsAlready() {
+        val add = string(R.string.add_favorite)
+        val remove = string(R.string.remove_favorite)
+        openQueue(shortAlbum, at = 2)
+        scrollToFirstSong()
+        select("Bravo", "Delta")
+        assertFalse("none is a favorite", isShown(remove))
+        tapText(add)
+        eventuallyEquals("the favorites", setOf("Bravo", "Delta")) { favorites() }
+
+        select("Bravo", "Echo")
+        waitForText(remove)
+        assertFalse("one is a favorite", isShown(add))
+        tapText(remove)
+        eventuallyEquals("the favorites", setOf("Delta")) { favorites() }
+    }
+
     /** With the song at [at] as the current one. */
     private fun openQueue(album: TestAlbum, at: Int = 0) {
         queue(album.title)
         onMain { player.seekToDefaultPosition(at) }
         openPlayer()
         openQueuePage()
+    }
+
+    /** Not with a finger, which could pull too far. The list would then still be moving back. */
+    private fun scrollToFirstSong() {
+        val isList =
+            hasScrollToIndexAction() and
+                !hasAnyDescendant(hasScrollToIndexAction()) and
+                hasAnyDescendant(hasText(string(R.string.playing_next)))
+        compose.onNode(isList).performScrollToIndex(0)
+        compose.waitForIdle()
     }
 
     /** Slowly, and not far enough to lose sight of the current song's neighbors. */
@@ -279,6 +352,16 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
 
     /** The player's page can also show the current song. */
     private val isInQueue = hasAnyAncestor(hasScrollToIndexAction())
+
+    private fun favorites() = runBlocking {
+        app.database.listening().favorites().first().map { it.title }.toSet()
+    }
+
+    private fun queued(): String = onMain {
+        (0 until player.mediaItemCount).joinToString(" ") {
+            "${player.getMediaItemAt(it).mediaMetadata.title}"
+        }
+    }
 
     private fun currentSong() = onMain { player.currentMediaItem!!.mediaMetadata.title.toString() }
 
