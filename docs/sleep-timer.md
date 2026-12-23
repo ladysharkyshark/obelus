@@ -41,7 +41,8 @@ does the work in that service, and listens to these:
   their names, they tell whether the phone is awake, so the always-on display counts as off. A screen
   saver counts as awake, which is why there are `ACTION_DREAMING_STARTED` and `ACTION_DREAMING_STOPPED`.
 - `KeyguardManager.isKeyguardLocked`, which is true for any lock screen, also one without a PIN, and
-  `ACTION_USER_PRESENT`, which Android sends when it is gone.
+  `ACTION_USER_PRESENT`, which is sent when it is gone. That comes from the System UI app instead of Android
+  itself, so only an exported receiver gets it.
 - `onPlayerInteractionFinished` of the media session, for whatever controls the music. Interruptions use
   the player directly, so they don't count.
 

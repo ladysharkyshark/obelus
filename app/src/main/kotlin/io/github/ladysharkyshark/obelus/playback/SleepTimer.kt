@@ -61,11 +61,7 @@ class SleepTimer(
                 val isInUse =
                     when (intent.action) {
                         Intent.ACTION_USER_PRESENT -> true
-                        Intent.ACTION_SCREEN_OFF,
-                        Intent.ACTION_DREAMING_STARTED -> false
-                        // The news that the screen is on can arrive after the unlocking, when the
-                        // lock screen is still on its way out.
-                        else -> isPhoneInUse || isAwakeAndUnlocked()
+                        else -> isAwakeAndUnlocked()
                     }
                 if (isInUse == isPhoneInUse) return
                 isPhoneInUse = isInUse
@@ -83,7 +79,9 @@ class SleepTimer(
                 }
                 isDreaming = false
                 isPhoneInUse = isAwakeAndUnlocked()
-                context.registerReceiver(receiver, PHONE_USE, Context.RECEIVER_NOT_EXPORTED)
+                // Exported, because the lock screen is an app of its own, and it is the one that tells
+                // when the phone is unlocked. Android lets no other app send any of these.
+                context.registerReceiver(receiver, PHONE_USE, Context.RECEIVER_EXPORTED)
                 try {
                     startOver()
                     awaitCancellation()
