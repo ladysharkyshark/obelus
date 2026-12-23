@@ -1,6 +1,7 @@
 package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,11 +43,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.R
@@ -55,6 +60,7 @@ import io.github.ladysharkyshark.obelus.library.Album
 import io.github.ladysharkyshark.obelus.library.Genre
 import io.github.ladysharkyshark.obelus.library.GenreChoice
 import io.github.ladysharkyshark.obelus.library.GenreFamily
+import io.github.ladysharkyshark.obelus.library.GenreName
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.play
 import io.github.ladysharkyshark.obelus.playback.shuffle
@@ -145,6 +151,35 @@ private fun GenreChips(genres: List<Genre>, open: (Screen) -> Unit) {
             onClick = { open(Screen.Genre(genre.key)) },
             label = { Text("${genre.name} ${genre.albums.size}") },
         )
+    }
+}
+
+/**
+ * Leads to the pages of these genres. In one line that can be swiped, as there may be dozens. It goes
+ * through the [margin] that the page has on both sides, up to the edges of the screen.
+ */
+@Composable
+fun GenreLinks(
+    genres: List<GenreName>,
+    open: (Screen) -> Unit,
+    modifier: Modifier = Modifier,
+    margin: Dp = pagePadding,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier =
+            modifier
+                .layout { measurable, constraints ->
+                    val margins = 2 * margin.roundToPx()
+                    val row = measurable.measure(constraints.offset(horizontal = margins))
+                    layout(row.width - margins, row.height) { row.place(-margins / 2, 0) }
+                }
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = margin),
+    ) {
+        for (genre in genres) {
+            SuggestionChip({ open(Screen.Genre(genre.key)) }, { Text(genre.name) })
+        }
     }
 }
 

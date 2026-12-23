@@ -1,8 +1,12 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ladysharkyshark.obelus.Level
 import io.github.ladysharkyshark.obelus.R
@@ -68,6 +72,30 @@ class GenresTest : AppTest() {
             compose.onAllNodes(album(longAlbum.title)).fetchSemanticsNodes().isEmpty()
         }
     }
+
+    @Test
+    fun genresLeadToTheirPagesWhereverTheyAreListed() {
+        val library = compose.onNode(hasScrollToIndexAction())
+        library.performScrollToNode(album(shortAlbum.title))
+        tapText(shortAlbum.artist)
+        tapText("Rock")
+        waitForGenrePage("Rock", other = "Shoegaze")
+
+        compose.onNode(album(shortAlbum.title)).performClick()
+        tapText("Shoegaze")
+        waitForGenrePage("Shoegaze", other = "Rock")
+
+        compose.onNode(album(shortAlbum.title)).performClick()
+        waitForText("Bravo")
+        compose.onNode(hasText("Bravo")).performTouchInput { longClick() }
+        tapText(string(R.string.view_metadata))
+        tapText("Shoegaze")
+        waitForGenrePage("Shoegaze", other = "Rock")
+    }
+
+    /** The pages that lead there list the [other] genre as well. */
+    private fun waitForGenrePage(name: String, other: String) =
+        eventually("the page of $name is open") { isShown(name) && !isShown(other) }
 
     @Test
     fun genresWithoutFamilyCanBeSortedOut() {

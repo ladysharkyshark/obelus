@@ -1,5 +1,7 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import android.icu.text.CompactDecimalFormat
+import android.icu.text.CompactDecimalFormat.CompactStyle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,6 +32,7 @@ import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.play
 import io.github.ladysharkyshark.obelus.playback.shuffle
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 /** An artist: their albums, if they have any, and the songs they perform on elsewhere. */
@@ -49,6 +53,24 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
                 app.database.listening().mostPlayed(folders, limit = 5, rule.ms, rule.percent)
             }
             .collectAsStateWithLifecycle(null)
+    val showPopular by app.settings.popularSongs.collectAsStateWithLifecycle(null)
+    val popular by
+        remember(albums, keys, showPopular) {
+                val show = showPopular
+                if (keys == null || show == null) return@remember emptyFlow()
+                if (!show) return@remember flowOf(emptyList())
+                app.database.popularity().popularSongs(keys, albums.map { it.folder }, limit = 5)
+            }
+            .collectAsStateWithLifecycle(null)
+    val genres by
+        remember(albums, keys) {
+                if (keys == null) return@remember emptyFlow()
+                val dao = app.database.library()
+                // Not those of songs by others, unless there is nothing else.
+                if (albums.isEmpty()) dao.genresOfPerformer(keys)
+                else dao.genresOfAlbums(albums.map { it.folder })
+            }
+            .collectAsStateWithLifecycle(null)
     val appearances by
         remember(albums, keys) {
                 if (keys == null) return@remember emptyFlow()
@@ -66,6 +88,8 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
         // The page only exists once it is complete, or it would forget its scroll position.
         val mostPlayed = mostPlayed ?: return@Column
         val appearances = appearances ?: return@Column
+        val popular = popular ?: return@Column
+        val genres = genres ?: return@Column
         LazyVerticalGrid(
             columns = GridCells.Adaptive(108.dp),
             contentPadding = PaddingValues(start = pagePadding, end = pagePadding, bottom = pagePadding),
@@ -84,12 +108,30 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
                         }
                     }
                 }
+            }
+            if (genres.isNotEmpty()) {
+                fullWidth { GenreLinks(genres, open, Modifier.padding(top = 8.dp)) }
+            }
+            if (albums.isNotEmpty()) {
                 fullWidth { SectionTitle(stringResource(R.string.albums)) }
             }
             items(albums, key = { it.folder }) { album ->
                 val details = listOf(album.year, songCount(album.songCount))
                 AlbumTile(album, details.filter { it.isNotEmpty() }.joinToString(" \u00b7 ")) {
                     open(Screen.Album(album.folder))
+                }
+            }
+            if (popular.isNotEmpty()) {
+                fullWidth { SectionTitle(stringResource(R.string.popular_on_listenbrainz)) }
+                items(popular, key = { "popular ${it.song.path}" }, span = { fullSpan }) {
+                    SongRow(
+                        song = it.song,
+                        subtitle = it.song.album,
+                        trailing = listenCount(it.listens),
+                        player = player,
+                        onClick = { player?.play(popular.map { it.song }, popular.indexOf(it)) },
+                        open = open,
+                    )
                 }
             }
             if (mostPlayed.isNotEmpty()) {
@@ -122,6 +164,16 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
             }
         }
     }
+}
+
+/** "1.4M listens" */
+@Composable
+private fun listenCount(listens: Long): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format =
+        remember(locale) { CompactDecimalFormat.getInstance(locale, CompactStyle.SHORT) }
+    val quantity = listens.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    return pluralStringResource(R.plurals.listens, quantity, format.format(listens))
 }
 
 /** The name of a group of albums, what is in it, and buttons to play all of it. */

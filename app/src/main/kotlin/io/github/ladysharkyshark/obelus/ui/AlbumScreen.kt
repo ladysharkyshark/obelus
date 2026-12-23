@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
+import io.github.ladysharkyshark.obelus.library.GenreName
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.addToQueue
@@ -46,16 +47,20 @@ fun AlbumScreen(folder: String, player: Player?, open: (Screen) -> Unit, back: (
     val songs by
         remember(folder) { app.database.library().songsOfAlbum(folder) }
             .collectAsStateWithLifecycle(null)
+    val genres by
+        remember(folder) { app.database.library().genresOfAlbums(listOf(folder)) }
+            .collectAsStateWithLifecycle(null)
     val album = albums?.find { it.folder == folder }
 
     CoverTheme(album?.artwork) {
         Surface(Modifier.fillMaxSize()) {
             Column {
                 BackHeader(back) { AlbumMenu(songs.orEmpty(), player) }
-                // The list only exists once it has songs, or it would forget its scroll position.
+                // The list only exists once everything is there, or it would forget its scroll position.
                 val currentSongs = songs
-                if (album != null && currentSongs != null) {
-                    SongsOfAlbum(album, currentSongs, player, open)
+                val currentGenres = genres
+                if (album != null && currentSongs != null && currentGenres != null) {
+                    SongsOfAlbum(album, currentSongs, currentGenres, player, open)
                 }
             }
         }
@@ -87,14 +92,11 @@ private fun AlbumMenu(songs: List<Song>, player: Player?) {
 private fun SongsOfAlbum(
     album: Album,
     songs: List<Song>,
+    genres: List<GenreName>,
     player: Player?,
     open: (Screen) -> Unit,
 ) {
-    val app = LocalContext.current.obelus
     val currentPath = rememberCurrentPath(player)
-    val genres by
-        remember(album.folder) { app.database.library().genresOfAlbum(album.folder) }
-            .collectAsStateWithLifecycle(emptyList())
     val hasDiscs = songs.any { it.disc != songs.first().disc }
 
     LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = pagePadding)) {
@@ -126,7 +128,6 @@ private fun SongsOfAlbum(
                 Text(
                     listOfNotNull(
                             album.year.ifEmpty { null },
-                            genres.take(3).joinToString().ifEmpty { null },
                             "${songCount(album.songCount)}, ${longTime(album.durationMs)}",
                         )
                         .joinToString(" \u00b7 "),
@@ -134,6 +135,7 @@ private fun SongsOfAlbum(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+                GenreLinks(genres, open, Modifier.padding(top = 4.dp), margin = 12.dp)
                 PlayButtons(
                     onPlay = { player?.play(songs) },
                     onShuffle = { player?.shuffle(songs) },

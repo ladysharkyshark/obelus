@@ -108,6 +108,20 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
     }
 
     @Test
+    fun menuStaysInTheBottomCorner() {
+        val menu = hasContentDescription(string(R.string.more))
+        queue(shortAlbum.title)
+        openPlayer()
+        val before = boundsOf(menu)
+        assertTrue(
+            "within reach of the thumb",
+            before.top > compose.onRoot().fetchSemanticsNode().boundsInRoot.height * 0.75f,
+        )
+        openQueuePage()
+        assertEquals("the menu on the queue's page", before, boundsOf(menu))
+    }
+
+    @Test
     fun quickSwipeOverSongsLeadsToPlayer() {
         openQueue(shortAlbum)
         quickSwipeBack()
