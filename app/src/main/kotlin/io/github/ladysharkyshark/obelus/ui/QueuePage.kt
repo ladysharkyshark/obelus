@@ -2,7 +2,6 @@ package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -42,20 +41,17 @@ import androidx.media3.ui.compose.state.rememberPlaylistState
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
-import io.github.ladysharkyshark.obelus.playback.replaceUpcoming
+import io.github.ladysharkyshark.obelus.playback.replaceSongs
 import kotlinx.coroutines.launch
 
 private val CURRENT_SONG_HEIGHT = 80.dp
 
 /** A song in the queue. The same song can be in it several times, so [key] counts them. */
-private data class Upcoming(val key: String, val item: MediaItem)
+private data class Queued(val item: MediaItem, val isCurrent: Boolean, val key: String = "")
 
-/** Counts from the end, so that keys stay the same while the queue plays. */
-private fun List<MediaItem>.withKeys(): List<Upcoming> {
+private fun List<Queued>.withKeys(): List<Queued> {
     val seen = HashMap<String, Int>()
-    return asReversed()
-        .map { Upcoming("${seen.merge(it.mediaId, 1, Int::plus)} ${it.mediaId}", it) }
-        .asReversed()
+    return map { it.copy(key = "${seen.merge(it.item.mediaId, 1, Int::plus)} ${it.item.mediaId}") }
 }
 
 /** Keeps songs that are dragged to the top from scrolling to those before the [current] one. */
@@ -89,7 +85,7 @@ private class UpcomingScroll(private val list: LazyListState, private val curren
 
 /**
  * The whole queue, opened at the current song, with the songs before it above. In the list, songs up
- * to the current one have the same index as in the queue.
+ * to the current one have the same index as in the queue, except while a selection is dragged.
  *
  * [onDragging] hears when a song starts and stops being dragged. [cornerButtons] are in the
  * bottom corner, except while songs are selected.
@@ -105,22 +101,34 @@ fun QueuePage(
     val current = playlist.currentMediaItemIndex
     val songs =
         remember(playlist.timeline, current) {
-            (current + 1 until playlist.mediaItemCount).map(playlist::getMediaItemAt).withKeys()
+            List(playlist.mediaItemCount) { Queued(playlist.getMediaItemAt(it), it == current) }
+                .withKeys()
         }
     val list =
         rememberMovableList(
             songs,
-            key = Upcoming::key,
-            withNewKeys = { order -> order.map { it.item }.withKeys() },
+            key = Queued::key,
+            withNewKeys = { it.withKeys() },
+            canSelect = { !it.isCurrent },
         ) { before, after ->
-            player?.replaceUpcoming(before.map { it.item }, after.map { it.item })
+            val from = before.indexOfFirst { it.isCurrent }
+            val to = after.indexOfFirst { it.isCurrent }
+            val (old, new) = before.map { it.item } to after.map { it.item }
+            player?.replaceSongs(from + 1, old.drop(from + 1), new.drop(to + 1))
+            player?.replaceSongs(0, old.take(from), new.take(to))
         }
-    val upcoming = list.items
+    // While a selection is dragged, some of the songs are missing here.
+    val rows = list.rows
+    val currentRow = rows.indexOfFirst { it.isCurrent }
+    val upcoming = list.items.drop(list.items.indexOfFirst { it.isCurrent } + 1)
     val selected = list.selected
     // Not saved, so that the page always opens at the current song. The queue can arrive later.
     val listState =
         remember(player, playlist.mediaItemCount == 0) { LazyListState(current.coerceAtLeast(0)) }
-    val upcomingScroll = remember(listState) { UpcomingScroll(listState) { playlist.currentMediaItemIndex } }
+    val upcomingScroll =
+        remember(listState) {
+            UpcomingScroll(listState) { list.rows.indexOfFirst { it.isCurrent } }
+        }
     val reorderState =
         rememberReorderState(
             list,
@@ -130,16 +138,21 @@ fun QueuePage(
             scrollableState = upcomingScroll,
         )
     val scope = rememberCoroutineScope()
-    var addingToPlaylist by remember { mutableStateOf<List<Upcoming>?>(null) }
+    var addingToPlaylist by remember { mutableStateOf<List<Queued>?>(null) }
 
-    fun play(index: Int) {
+    fun play(entry: Queued) {
+        val index = list.items.indexOf(entry)
         player?.seekToDefaultPosition(index)
         player?.play()
         // From there on, the list follows the current song.
         scope.launch { listState.animateScrollToItem(index) }
     }
 
-    suspend fun songsOf(entries: List<Upcoming>): List<Song> {
+    fun onClick(entry: Queued) {
+        if (selected.isEmpty()) play(entry) else list.toggle(entry)
+    }
+
+    suspend fun songsOf(entries: List<Queued>): List<Song> {
         val paths = entries.map { it.item.mediaId }
         val found = app.database.library().findSongs(paths.distinct()).associateBy { it.path }
         return paths.mapNotNull { found[it] }
@@ -158,13 +171,15 @@ fun QueuePage(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
             modifier = Modifier.weight(1f),
         ) {
-            if (current in 0 until playlist.mediaItemCount) {
-                items(current, key = { "earlier $it" }) { index ->
-                    EarlierSong(playlist.getMediaItemAt(index), enabled = selected.isEmpty()) {
-                        play(index)
+            if (currentRow >= 0) {
+                items(rows.take(currentRow), key = Queued::key) { entry ->
+                    val isSelected = list.isSelected(entry)
+                    // Fainter than what comes next.
+                    Box(Modifier.alpha(if (isSelected) 1f else 0.6f)) {
+                        QueueRow(entry, isSelected, 0, { onClick(entry) }, { list.toggle(entry) }, null)
                     }
                 }
-                stickyHeader(key = "current") { CurrentSong(playlist.getMediaItemAt(current)) }
+                stickyHeader(key = "current") { CurrentSong(rows[currentRow].item) }
             }
             item(key = "next") {
                 SectionTitle(
@@ -174,37 +189,29 @@ fun QueuePage(
                     Modifier.padding(horizontal = 8.dp),
                 )
             }
-            movableItems(list, Upcoming::key, reorderState, onDragging) { entry, dragged, handle ->
-                val song = entry.item.mediaMetadata
-                MovableRow(
-                    title = song.title?.toString().orEmpty(),
-                    subtitle = song.artist?.toString(),
-                    covers = listOfNotNull(song.artworkUri?.toString()),
-                    isSelected = list.isSelected(entry),
-                    dragged = dragged,
-                    onClick = {
-                        if (selected.isNotEmpty()) {
-                            list.toggle(entry)
-                        } else {
-                            play(current + 1 + upcoming.indexOf(entry))
-                        }
-                    },
+            movableItems(
+                list,
+                Queued::key,
+                reorderState,
+                onDragging,
+                rows.drop(currentRow + 1),
+            ) { entry, dragged, handle ->
+                QueueRow(
+                    entry,
+                    list.isSelected(entry),
+                    dragged,
+                    onClick = { onClick(entry) },
                     onLongClick = { list.toggle(entry) },
-                    handle = handle,
-                ) {
-                    Text(
-                        trackLength(song.durationMs ?: 0),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                    handle,
+                )
             }
         }
         if (selected.isNotEmpty()) {
-            val others = upcoming - selected.toSet()
+            val others = list.items - selected.toSet()
             SelectionActions {
                 SelectionAction(R.drawable.ic_playlist_play, R.string.play_next) {
-                    list.change(selected + others)
+                    val next = others.indexOfFirst { it.isCurrent } + 1
+                    list.change(others.take(next) + selected + others.drop(next))
                     list.stopSelecting()
                 }
                 SelectionAction(R.drawable.ic_vertical_align_bottom, R.string.move_to_end) {
@@ -214,12 +221,7 @@ fun QueuePage(
                 SelectionAction(R.drawable.ic_playlist_add, R.string.playlist) {
                     addingToPlaylist = selected
                 }
-                SelectionAction(R.drawable.ic_favorite, R.string.favorite) {
-                    list.stopSelecting()
-                    app.scope.launch {
-                        for (song in songsOf(selected)) app.setFavorite(song, true)
-                    }
-                }
+                FavoriteAction(selected, { songsOf(selected) }, onDone = list::stopSelecting)
                 SelectionAction(R.drawable.ic_playlist_remove, R.string.remove) {
                     list.change(others)
                     list.stopSelecting()
@@ -237,7 +239,7 @@ fun QueuePage(
 }
 
 @Composable
-private fun QueueHeader(upcoming: List<Upcoming>, player: Player?) {
+private fun QueueHeader(upcoming: List<Queued>, player: Player?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(start = 20.dp, end = 12.dp, bottom = 8.dp),
@@ -255,22 +257,33 @@ private fun QueueHeader(upcoming: List<Upcoming>, player: Player?) {
     }
 }
 
-/** A song before the current one. The place for a handle stays empty. */
+/** Without a [handle], its place stays empty. */
 @Composable
-private fun EarlierSong(item: MediaItem, enabled: Boolean, onClick: () -> Unit) {
-    val song = item.mediaMetadata
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier.clip(MaterialTheme.shapes.large)
-                .clickable(enabled = enabled, onClick = onClick)
-                .padding(start = 8.dp, top = 4.dp, end = 60.dp, bottom = 4.dp)
-                .alpha(0.6f),
+private fun QueueRow(
+    entry: Queued,
+    isSelected: Boolean,
+    dragged: Int,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    handle: Modifier?,
+) {
+    val song = entry.item.mediaMetadata
+    MovableRow(
+        title = song.title?.toString().orEmpty(),
+        subtitle = song.artist?.toString(),
+        covers = listOfNotNull(song.artworkUri?.toString()),
+        isSelected = isSelected,
+        dragged = dragged,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        handle = handle,
     ) {
-        Cover(song.artworkUri?.toString(), Modifier.size(48.dp), corner = 10.dp)
-        SongText(song.title?.toString().orEmpty(), song.artist?.toString(), Modifier.weight(1f))
-        Text(trackLength(song.durationMs ?: 0), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            trackLength(song.durationMs ?: 0),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = if (handle == null) 60.dp else 0.dp),
+        )
     }
 }
 

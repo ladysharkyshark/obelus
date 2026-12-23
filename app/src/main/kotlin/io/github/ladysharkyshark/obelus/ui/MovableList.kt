@@ -27,20 +27,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ladysharkyshark.obelus.R
+import io.github.ladysharkyshark.obelus.library.Song
+import io.github.ladysharkyshark.obelus.obelus
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -52,7 +59,10 @@ import sh.calvin.reorderable.rememberScroller
  * has the latest state.
  */
 @Stable
-class MovableList<T>(private val key: (T) -> String) {
+class MovableList<T>(
+    private val key: (T) -> String,
+    private val canSelect: (T) -> Boolean,
+) {
     /** Where the songs come from, to notice when that changes. */
     private var source: List<T>? = null
     internal var save: (before: List<T>, after: List<T>) -> Unit = { _, _ -> }
@@ -71,18 +81,18 @@ class MovableList<T>(private val key: (T) -> String) {
 
     /** Without those that have disappeared since. */
     val selected
-        get() = items.filter { key(it) in selectedKeys }
+        get() = items.filter(::isSelected)
 
     /** While one of the selection is dragged, it stands for all of them. */
     val rows
         get() =
             if (draggedKey in selectedKeys) {
-                shown.filter { key(it) == draggedKey || key(it) !in selectedKeys }
+                shown.filter { key(it) == draggedKey || !isSelected(it) }
             } else {
                 shown
             }
 
-    fun isSelected(entry: T) = key(entry) in selectedKeys
+    fun isSelected(entry: T) = key(entry) in selectedKeys && canSelect(entry)
 
     fun toggle(entry: T) {
         selectedKeys = if (isSelected(entry)) selectedKeys - key(entry) else selectedKeys + key(entry)
@@ -146,6 +156,7 @@ class MovableList<T>(private val key: (T) -> String) {
 
 /**
  * [save] gets every change that is made by hand. [withNewKeys] is for keys that depend on the order.
+ * What is in the list without [canSelect] keeps its place among the others.
  * Android's back button stops selecting.
  */
 @Composable
@@ -153,9 +164,10 @@ fun <T> rememberMovableList(
     songs: List<T>,
     key: (T) -> String,
     withNewKeys: (List<T>) -> List<T> = { it },
+    canSelect: (T) -> Boolean = { true },
     save: (before: List<T>, after: List<T>) -> Unit,
 ): MovableList<T> {
-    val list = remember { MovableList(key) }
+    val list = remember { MovableList(key, canSelect) }
     list.save = save
     list.withNewKeys = withNewKeys
     list.update(songs)
@@ -181,7 +193,7 @@ fun rememberReorderState(
     }
 
 /**
- * The songs of [list]. [row] gets how many songs move with it, or 0 if it isn't being dragged, and
+ * The songs of [list], or only some of its [rows]. [row] gets how many songs move with it, or 0 if it isn't being dragged, and
  * what makes something a handle for dragging it.
  */
 fun <T> LazyListScope.movableItems(
@@ -189,9 +201,10 @@ fun <T> LazyListScope.movableItems(
     key: (T) -> String,
     reorderState: ReorderableLazyListState,
     onDragging: (Boolean) -> Unit = {},
+    rows: List<T> = list.rows,
     row: @Composable (entry: T, dragged: Int, handle: Modifier) -> Unit,
 ) {
-    items(list.rows, key = key) { entry ->
+    items(rows, key = key) { entry ->
         ReorderableItem(reorderState, key = key(entry)) { isDragging ->
             val dragged =
                 if (!isDragging) 0 else if (list.isSelected(entry)) list.selected.size else 1
@@ -269,7 +282,36 @@ fun RowScope.SelectionAction(icon: Int, label: Int, onClick: () -> Unit) {
                 .padding(vertical = 12.dp),
     ) {
         Icon(painterResource(icon), contentDescription = null)
-        Text(stringResource(label), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * Adds the selected [songs] to the favorites, or removes them if any of them is one already. They
+ * are loaded again when [selection] changes.
+ */
+@Composable
+fun RowScope.FavoriteAction(
+    selection: List<*>,
+    songs: suspend () -> List<Song>,
+    onDone: () -> Unit,
+) {
+    val app = LocalContext.current.obelus
+    val keys by produceState(emptyList<String>(), selection) { value = songs().map { it.key } }
+    val favorites by
+        remember { app.database.listening().favoriteKeys() }
+            .collectAsStateWithLifecycle(emptyList())
+    val remove = favorites.toSet().let { all -> keys.any { it in all } }
+    SelectionAction(
+        if (remove) R.drawable.ic_favorite_filled else R.drawable.ic_favorite,
+        if (remove) R.string.remove_favorite else R.string.add_favorite,
+    ) {
+        onDone()
+        app.scope.launch { for (song in songs()) app.setFavorite(song, !remove) }
     }
 }
 

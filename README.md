@@ -53,7 +53,7 @@ Material 3 on the outside, Rust on the inside.
 - Synced lyrics come from the tags or from `.lrc` files.
 - Five visualizers move to the music: living cover, ribbons, scope, ink and halftone.
 - The queue can be rearranged, several songs at a time, and cleared. Songs that were already played stay
-  above the current one and can be played again.
+  above the current one, where they can be selected or played again.
 - Stop ends playback and takes the notification away. The queue and your place in it stay.
 - You decide what interrupts the music and when it resumes. It can also keep playing alongside videos.
 

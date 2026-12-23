@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.playback
 
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.C
@@ -7,7 +8,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import android.net.Uri
 import io.github.ladysharkyshark.obelus.library.Song
 import java.io.File
 
@@ -60,8 +60,12 @@ fun Player.addToQueue(songs: List<Song>) {
     if (playbackState == Player.STATE_IDLE) prepare()
 }
 
-/** Changes the songs after the current one from [before] to [after], touching only what differs. */
-fun Player.replaceUpcoming(before: List<MediaItem>, after: List<MediaItem>) {
+/**
+ * Changes the songs from [index] on, which are [before], to [after]. Touches only what differs, so
+ * that the current song keeps playing if it isn't among them.
+ */
+fun Player.replaceSongs(index: Int, before: List<MediaItem>, after: List<MediaItem>) {
+    if (before == after) return
     val shorter = minOf(before.size, after.size)
     var start = 0
     while (start < shorter && before[start] == after[start]) start++
@@ -69,6 +73,5 @@ fun Player.replaceUpcoming(before: List<MediaItem>, after: List<MediaItem>) {
     while (same < shorter - start && before[before.lastIndex - same] == after[after.lastIndex - same]) {
         same++
     }
-    val offset = currentMediaItemIndex + 1
-    replaceMediaItems(offset + start, offset + before.size - same, after.subList(start, after.size - same))
+    replaceMediaItems(index + start, index + before.size - same, after.subList(start, after.size - same))
 }

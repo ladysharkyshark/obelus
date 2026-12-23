@@ -277,6 +277,8 @@ interface ListeningDao {
     @Query("SELECT EXISTS (SELECT * FROM Favorite WHERE songKey = :songKey)")
     fun isFavorite(songKey: String): Flow<Boolean>
 
+    @Query("SELECT songKey FROM Favorite") fun favoriteKeys(): Flow<List<String>>
+
     /** Keeps the date of songs that already are favorites. */
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun addFavorite(favorite: Favorite)
 
