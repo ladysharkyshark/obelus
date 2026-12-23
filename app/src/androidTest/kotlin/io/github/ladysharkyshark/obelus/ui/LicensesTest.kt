@@ -22,7 +22,9 @@ class LicensesTest : AppTest() {
         // One found by Gradle, and one from Rust.
         for (library in listOf("Java Native Access", "symphonia")) {
             eventually("the list has $library") {
-                compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().size == 1
+                // It is there before the libraries are read.
+                val list = compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes()
+                list.size == 1 && list.single().children.isNotEmpty()
             }
             compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(library))
         }
