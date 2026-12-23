@@ -43,11 +43,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.R
@@ -151,12 +154,28 @@ private fun GenreChips(genres: List<Genre>, open: (Screen) -> Unit) {
     }
 }
 
-/** Leads to the pages of these genres. In one line that can be swiped, as there may be dozens. */
+/**
+ * Leads to the pages of these genres. In one line that can be swiped, as there may be dozens. It goes
+ * through the [margin] that the page has on both sides, up to the edges of the screen.
+ */
 @Composable
-fun GenreLinks(genres: List<GenreName>, open: (Screen) -> Unit, modifier: Modifier = Modifier) {
+fun GenreLinks(
+    genres: List<GenreName>,
+    open: (Screen) -> Unit,
+    modifier: Modifier = Modifier,
+    margin: Dp = pagePadding,
+) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.horizontalScroll(rememberScrollState()),
+        modifier =
+            modifier
+                .layout { measurable, constraints ->
+                    val margins = 2 * margin.roundToPx()
+                    val row = measurable.measure(constraints.offset(horizontal = margins))
+                    layout(row.width - margins, row.height) { row.place(-margins / 2, 0) }
+                }
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = margin),
     ) {
         for (genre in genres) {
             SuggestionChip({ open(Screen.Genre(genre.key)) }, { Text(genre.name) })

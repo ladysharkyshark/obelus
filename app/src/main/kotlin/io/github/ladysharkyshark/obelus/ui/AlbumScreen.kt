@@ -135,7 +135,7 @@ private fun SongsOfAlbum(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                GenreLinks(genres, open, Modifier.padding(top = 4.dp))
+                GenreLinks(genres, open, Modifier.padding(top = 4.dp), margin = 12.dp)
                 PlayButtons(
                     onPlay = { player?.play(songs) },
                     onShuffle = { player?.shuffle(songs) },
