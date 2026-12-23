@@ -45,7 +45,7 @@ class SettingsTransferTest {
         settings.libraryFolder.set("/music")
         settings.level.set(Level.Expert)
         val onThePage = settings.all.filter { it.level != null }.map { it.name }
-        assertEquals(onThePage - "library_folder", settings.saved.first().keys.toList())
+        assertEquals(onThePage - "library_folder" - "auto_backup_folder", settings.saved.first().keys.toList())
         assertEquals(emptyList<Any>(), changesTo("library_folder" to JsonPrimitive("/other")))
     }
 

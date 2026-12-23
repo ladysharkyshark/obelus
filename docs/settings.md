@@ -33,7 +33,7 @@ by their descriptions and options. "–" marks what is changed elsewhere in the 
 | --- | --- | --- | --- |
 | `search_tap` | Simple | `PlaySong` | **When you tap a song in search.** Play only that song, play its album from there, or add it to the queue. |
 | `shuffle_upcoming_only` | Advanced | `false` | **Shuffle.** The whole queue, or only the songs after the current one. The shuffle buttons of albums, artists and genres always shuffle everything. Switching shuffle off restores the order. |
-| `outside_buttons` | Advanced | `Shuffle,Favorite,Repeat` | **First, second and third outside button.** The extra buttons of the notification, the lock screen, watches and cars. Each can be shuffle, favorite, repeat or nothing. Phones usually show only the first two. |
+| `outside_buttons` | Advanced | `Shuffle,Favorite,Repeat` | **First, second and third outside button.** The extra buttons of the notification, the lock screen, watches and cars. Each can be shuffle, favorite, repeat, stop or nothing. Stop ends playback and takes the notification away, but keeps the queue. Phones usually show only the first two. |
 
 ## Volume leveling (ReplayGain)
 
@@ -107,6 +107,15 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 | `musicbrainz_genres` | Advanced | `true` | **Look up missing genres.** Asks musicbrainz.org about albums with songs that have no genre in their tags. [genres.md](genres.md) explains what is sent, and what happens with the answers. |
 | `popular_songs` | Advanced | `true` | **Show popular songs of artists.** On the page of an artist, up to five of your songs by them that people on listenbrainz.org listen to the most. While the internet is off, it shows what was already looked up. [popular-songs.md](popular-songs.md) explains what is sent. |
 
+## Backup and reset
+
+| Name | Level | Default | What it does |
+| --- | --- | --- | --- |
+| `auto_backup` | Simple | `Never` | **Automatic backups.** Off, every day, every week or every month. [backup.md](backup.md#automatic-backups) explains them. |
+| `auto_backup_folder` | Simple | not set | **Folder for automatic backups.** Chosen with Android's folder picker. Nothing is backed up automatically without one. |
+| `auto_backup_keep` | Advanced | `5` | **Automatic backups to keep.** Older ones are deleted after a new one was saved. 0 means that all are kept. Backups you made yourself are never deleted. |
+| `auto_backup_charging` | Advanced | `false` | **Only back up while charging.** Automatic backups wait until the phone charges. |
+
 ## The page itself
 
 | Name | Level | Default | What it does |
@@ -116,7 +125,7 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 **Reset settings** lists every setting that isn't at its default, with what it would go back to, and
 resets the ones that stay ticked. **Back up** saves the settings together with the listening history,
 the favorites, your playlists and the families you chose for genres, and **Restore a backup** brings them back. It shows how the settings in
-the file differ, and changes only the ones that stay ticked. The music folder and everything with a "–" is left out of all this. [backup.md](backup.md)
+the file differ, and changes only the ones that stay ticked. The two folders and everything with a "–" are left out of all this. [backup.md](backup.md)
 describes the file.
 
 ## For developers
@@ -170,5 +179,6 @@ Where they take effect:
 | `springy_motion` | `ui/Theme.kt` and `ui/PlayerScreen.kt` |
 | `play_rule`, `forgotten_months` | the queries of `ListeningDao`, through the screens that show them |
 | `play_alongside`, `other_app_minutes`, `short_sounds`, `resume_after_calls`, `pause_when_unplugged`, `unplugged_minutes`, `pause_when_silent`, `silence_minutes` | `playback/Interruptions.kt` |
+| `auto_backup`, `auto_backup_*` | `backup/AutoBackup.kt`, and `ObelusApp.onCreate`, which schedules `BackupWorker` |
 | `internet`, `musicbrainz_genres` | `musicbrainz/GenreFinder.kt`, through `Settings.findGenresOnline`. Every feature that goes online needs a switch of its own, combined with `internet` in the same way. |
 | `popular_songs` | `ui/ArtistScreen.kt`, and with `internet` as `Settings.findPopularityOnline` in `listenbrainz/PopularityFinder.kt` |

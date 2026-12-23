@@ -31,6 +31,7 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -50,6 +51,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -147,7 +149,7 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
                         // Turned, the second dot is below the first.
                         Modifier.weight(1f).rotate(if (queuePosition == QueuePosition.Below) 90f else 0f),
                     )
-                    CurrentSongMenu(song, player, open)
+                    CurrentSongMenu(song, player, open, back)
                 }
                 val page: @Composable PagerScope.(Int) -> Unit = { page ->
                     if (page == QUEUE_PAGE) {
@@ -225,13 +227,57 @@ private fun PageDots(current: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CurrentSongMenu(song: Song?, player: Player?, open: (Screen) -> Unit) {
+private fun CurrentSongMenu(
+    song: Song?,
+    player: Player?,
+    open: (Screen) -> Unit,
+    closePlayer: () -> Unit,
+) {
     var isOpen by remember { mutableStateOf(false) }
+    var isAskingToClear by remember { mutableStateOf(false) }
+    fun clearQueue() {
+        player?.stop()
+        player?.clearMediaItems()
+        closePlayer()
+    }
     Box {
         IconButton(onClick = { isOpen = true }, enabled = song != null) {
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
         }
-        if (song != null) SongMenu(song, player, isOpen, { isOpen = false }, open)
+        if (song != null) {
+            val close = { isOpen = false }
+            SongMenu(song, player, isOpen, close, open) {
+                MenuItem(R.string.stop, close) {
+                    player?.stop()
+                    closePlayer()
+                }
+                MenuItem(R.string.clear_queue, close) {
+                    if (player?.isPlaying == true) isAskingToClear = true else clearQueue()
+                }
+            }
+        }
+    }
+    if (isAskingToClear) {
+        AlertDialog(
+            onDismissRequest = { isAskingToClear = false },
+            title = { Text(stringResource(R.string.clear_queue_title)) },
+            text = { Text(stringResource(R.string.clear_queue_reason)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isAskingToClear = false
+                        clearQueue()
+                    }
+                ) {
+                    Text(stringResource(R.string.clear))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { isAskingToClear = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 

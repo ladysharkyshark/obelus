@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.Context
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import io.github.ladysharkyshark.obelus.backup.AutoBackup
 import io.github.ladysharkyshark.obelus.backup.Backups
+import io.github.ladysharkyshark.obelus.backup.BackupWorker
 import io.github.ladysharkyshark.obelus.gain.LoudnessMeter
 import io.github.ladysharkyshark.obelus.gain.LoudnessWorker
 import io.github.ladysharkyshark.obelus.library.Album
@@ -37,12 +39,14 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -60,6 +64,10 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
         MusicoletImporter(database, scanner, File(cacheDir, "musicolet"), scope)
     }
     val backups by lazy { Backups(database, settings.libraryFolder, settings.saved) }
+    /** Its state is about this phone and this installation, so Android's own backup leaves it out. */
+    val autoBackup by lazy {
+        AutoBackup(contentResolver, backups, settings, File(noBackupFilesDir, "auto backup.json"))
+    }
     val musicFrames = MusicFrames()
     val loudnessMeter by lazy { LoudnessMeter(database.loudness(), settings) }
     private val version by lazy {
@@ -151,6 +159,20 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
             settings.findPopularityOnline.drop(1).filter { it }.collect {
                 PopularityWorker.schedule(this@ObelusApp)
             }
+        }
+        scope.launch {
+            combine(
+                    settings.autoBackup.map { it != AutoBackupPeriod.Never },
+                    settings.autoBackupFolder.map { it != null },
+                    settings.autoBackupCharging,
+                ) { isOn, hasFolder, onlyCharging ->
+                    onlyCharging.takeIf { isOn && hasFolder }
+                }
+                .distinctUntilChanged()
+                .collect { onlyCharging ->
+                    if (onlyCharging == null) BackupWorker.cancel(this@ObelusApp)
+                    else BackupWorker.schedule(this@ObelusApp, onlyCharging)
+                }
         }
     }
 

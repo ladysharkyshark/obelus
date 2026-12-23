@@ -52,7 +52,8 @@ Material 3 on the outside, Rust on the inside.
   are measured on the phone.
 - Synced lyrics come from the tags or from `.lrc` files.
 - Five visualizers move to the music: living cover, ribbons, scope, ink and halftone.
-- The queue can be rearranged, several songs at a time.
+- The queue can be rearranged, several songs at a time, and cleared.
+- Stop ends playback and takes the notification away. The queue and your place in it stay.
 - You decide what interrupts the music and when it resumes. It can also keep playing alongside videos.
 
 **Looking back**
@@ -76,7 +77,8 @@ You need **Android 17** and a 64-bit ARM phone.
 On the first start, Obelus asks for access to all files and for your music folder. Android's own list of
 music leaves out folders with a `.nomedia` file, which is why it reads the folder itself.
 
-Uninstalling the app deletes your listening history, so save a backup in the settings first.
+Uninstalling the app deletes your listening history, so save a backup in the settings first, or let
+Obelus make them automatically.
 
 ## Your music files
 

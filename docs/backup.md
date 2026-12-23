@@ -27,6 +27,27 @@ Songs with MusicBrainz IDs are recognized wherever their files are. Others are k
 the music folder is a different one now, their paths are changed to match, except for files that still
 are at the old place. So on a new phone, choose the music folder first and then restore.
 
+## Automatic backups
+
+**Automatic backups**, in the same place, saves the same kind of file every day, week or month to a folder
+that you choose. Restore it like any other.
+
+- The folder is chosen with Android's folder picker, so it survives uninstalling Obelus, and it can belong
+  to a cloud storage app if that app offers its folders there. A folder on the phone is lost with the phone,
+  unless another app, such as Syncthing, copies it elsewhere. Obelus itself doesn't go online for this, so
+  the internet switch doesn't matter.
+- Nothing is saved if nothing has changed since the last file, unless that file is gone.
+- By default, the latest 5 files are kept. Obelus only deletes files that it made automatically, and only
+  after the new one is complete. It doesn't touch those of another phone in the same folder, those from
+  before it was reinstalled, or those in a folder used earlier.
+- Android decides on the exact time. Obelus looks twice a day whether a backup is due, and tries again if
+  one failed. While they don't work, the settings button on the start page has a dot, and **Last automatic
+  backup** says what to do. Tapping that makes a backup at once.
+- A new phone gets the choices from a restored backup, except for the folder, which has to be chosen again.
+
+`AutoBackup` does the work, `BackupWorker` starts it, and what they remember is in
+`no_backup/auto backup.json`.
+
 ## The file
 
 Gzipped JSON in UTF-8, so `zcat obelus-*.json.gz | jq` shows it. The playlists and their songs are in
@@ -88,7 +109,7 @@ Dates are in milliseconds since 1970. `songKey` is the MusicBrainz release track
 file if it has none. Empty lists are left out.
 [musicolet.md](musicolet.md#how-it-is-stored) explains the years and months of imported plays.
 
-`settings` has everything with a level in [settings.md](settings.md) except the music folder, by its name
+`settings` has everything with a level in [settings.md](settings.md) except the folders for music and automatic backups, by its name
 there, including what is at its default. Settings that are missing, unknown or have an impossible value
 are skipped when restoring.
 
