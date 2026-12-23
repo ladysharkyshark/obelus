@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Titles of pages, sections, cards and dialogs are in title case. Everything else, such as
+         buttons, menus, settings and questions, is in sentence case. -->
     <string name="app_name">Obelus</string>
 
     <!-- Pages -->
@@ -15,6 +17,7 @@
     <string name="clear">Clear</string>
     <string name="nothing_found">Nothing found for \u201c%1$s\u201d.</string>
     <string name="scan_report">Scan report</string>
+    <string name="scan_report_title">Scan Report</string>
 
     <!-- Buttons -->
     <string name="back">Back</string>
@@ -49,7 +52,7 @@
     <string name="shuffle_favorites">Shuffle favorites</string>
 
     <!-- First run -->
-    <string name="welcome">Your music, by album artist</string>
+    <string name="welcome">Your Music, by Album Artist</string>
     <string name="access_reason">Obelus reads your music folder directly, so it also finds folders that a .nomedia file hides from other apps. Android calls this \u201call files access\u201d. Obelus only opens your music folder, and never changes a file.</string>
     <string name="allow_access">Allow access</string>
     <string name="choose_folder_title">Where is your music?</string>
@@ -67,18 +70,18 @@
     <string name="scan_failed">Couldn\'t read the music folder: %1$s</string>
     <string name="library_empty">No albums found</string>
     <string name="library_empty_reason">No song in %1$s is inside an artist and an album folder. The scan report lists what was skipped.</string>
-    <string name="unknown_year">Unknown year</string>
+    <string name="unknown_year">Unknown Year</string>
     <string name="disc">Disc %1$d</string>
-    <string name="album_artists">Album artists</string>
+    <string name="album_artists">Album Artists</string>
     <string name="songs">Songs</string>
     <string name="albums">Albums</string>
-    <string name="most_played">Most played</string>
+    <string name="most_played">Most Played</string>
     <string name="popular_on_listenbrainz">Popular on ListenBrainz</string>
     <plurals name="listens">
         <item quantity="one">%1$s listen</item>
         <item quantity="other">%1$s listens</item>
     </plurals>
-    <string name="appears_on">Appears on</string>
+    <string name="appears_on">Appears On</string>
     <string name="with_artist">with %1$s \u00b7 %2$s</string>
     <string name="no_genres">Your songs have no genre tags.</string>
     <plurals name="unsorted_genres">
@@ -86,7 +89,7 @@
         <item quantity="other">%1$d genres need a home</item>
     </plurals>
     <string name="sort_genres">Sort out</string>
-    <string name="unsorted_genres_title">Genres without a family</string>
+    <string name="unsorted_genres_title">Genres Without a Family</string>
     <string name="all_genres_sorted">Every genre has a family.</string>
     <string name="choose_genre_family">Choose family</string>
     <string name="family_of_genre">Where does \u201c%1$s\u201d belong?</string>
@@ -118,7 +121,7 @@
 
     <!-- Playlists -->
     <string name="playlist">Playlist</string>
-    <string name="forgotten_favorites">Forgotten favorites</string>
+    <string name="forgotten_favorites">Forgotten Favorites</string>
     <string name="your_playlists">Yours</string>
     <string name="own_order">Your order</string>
     <string name="recent_first">Recent first</string>
@@ -127,11 +130,12 @@
     <string name="play_named">Play %1$s</string>
     <string name="shuffle_named">Shuffle %1$s</string>
     <string name="new_playlist">New playlist</string>
+    <string name="new_playlist_title">New Playlist</string>
     <string name="playlist_name">Name</string>
     <string name="create">Create</string>
     <string name="cancel">Cancel</string>
     <string name="rename">Rename</string>
-    <string name="rename_playlist">Rename playlist</string>
+    <string name="rename_playlist">Rename Playlist</string>
     <string name="delete">Delete</string>
     <string name="delete_playlist_title">Delete \u201c%1$s\u201d?</string>
     <plurals name="delete_playlists_title">
@@ -142,6 +146,7 @@
     <string name="playlist_menu">Playlist menu</string>
     <string name="playlist_empty">Empty. To add songs, open the menu of a song or an album.</string>
     <string name="add_to_playlist">Add to playlist</string>
+    <string name="add_to_playlist_title">Add to Playlist</string>
     <string name="remove_from_playlist">Remove from playlist</string>
     <string name="missing_song">Not in your library \u00b7 %1$s</string>
     <string name="already_in_playlist">Already in \u201c%1$s\u201d</string>
@@ -155,7 +160,7 @@
     </plurals>
 
     <!-- Player -->
-    <string name="playing_next">Playing next</string>
+    <string name="playing_next">Playing Next</string>
     <plurals name="selected">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
@@ -179,9 +184,9 @@
     <string name="month">Month</string>
     <string name="year">Year</string>
     <string name="all_time">All</string>
-    <string name="top_artists">Top album artists</string>
-    <string name="top_albums">Top albums</string>
-    <string name="top_genres">Top genres</string>
+    <string name="top_artists">Top Album Artists</string>
+    <string name="top_albums">Top Albums</string>
+    <string name="top_genres">Top Genres</string>
     <string name="no_stats">Nothing yet. Obelus counts what you hear from now on.</string>
     <plurals name="imported_in_stats">
         <item quantity="one">Includes %1$d imported play, as if it had been from start to end.</item>
@@ -193,22 +198,22 @@
     </plurals>
     <string name="wrapped">Wrapped</string>
     <string name="wrapped_all">All months and years</string>
-    <string name="wrapped_so_far">%1$s so far</string>
+    <string name="wrapped_so_far">%1$s So Far</string>
     <plurals name="wrapped_days_left">
         <item quantity="one">Complete in %1$d day</item>
         <item quantity="other">Complete in %1$d days</item>
     </plurals>
     <string name="wrapped_empty">You listened to nothing then.</string>
-    <string name="wrapped_time">You listened for</string>
+    <string name="wrapped_time">You Listened For</string>
     <string name="wrapped_more">%1$s more than in %2$s</string>
     <string name="wrapped_less">%1$s less than in %2$s</string>
-    <string name="wrapped_artist">Your top album artist</string>
-    <string name="wrapped_album">Your top album</string>
-    <string name="wrapped_songs">Your top songs</string>
-    <string name="wrapped_genre">Your top genre</string>
-    <string name="wrapped_new">New to you</string>
+    <string name="wrapped_artist">Your Top Album Artist</string>
+    <string name="wrapped_album">Your Top Album</string>
+    <string name="wrapped_songs">Your Top Songs</string>
+    <string name="wrapped_genre">Your Top Genre</string>
+    <string name="wrapped_new">New to You</string>
     <string name="wrapped_new_note">Album artists you had never played before, as far as your history goes.</string>
-    <string name="wrapped_hours">When you listened</string>
+    <string name="wrapped_hours">When You Listened</string>
     <string name="wrapped_busiest_day">Your biggest day was %1$s, with %2$s.</string>
     <plurals name="wrapped_days">
         <item quantity="one">There was music on %1$d day.</item>
@@ -310,7 +315,7 @@
     <string name="visualizer_delay_ms">%1$d ms</string>
     <string name="visualizer_keep_screen_on">Keep the screen on for the visualizer</string>
     <string name="visualizer_keep_screen_on_summary">While the player shows it. Uses more battery.</string>
-    <string name="listening_history">Listening history</string>
+    <string name="listening_history">Listening History</string>
     <string name="play_rule">What counts as a play</string>
     <string name="play_rule_started">Any start</string>
     <string name="play_rule_thirty_seconds">30 seconds, or half of a shorter song</string>
@@ -342,7 +347,7 @@
     <string name="musicolet_done">Imported.</string>
     <string name="musicolet_earlier">Imported so far: %1$s of %2$s. Importing again replaces them.</string>
     <string name="musicolet_remove">Remove imported play counts</string>
-    <string name="backup_and_reset">Backup and reset</string>
+    <string name="backup_and_reset">Backup and Reset</string>
     <string name="back_up">Back up</string>
     <string name="back_up_summary">Saves your plays, favorites, playlists and settings to a file. Keep it somewhere other than this phone.</string>
     <string name="backed_up">Saved %1$s, %2$s and %3$s.</string>
@@ -419,7 +424,7 @@
 
     <!-- The metadata of a song -->
     <string name="metadata">Metadata</string>
-    <string name="metadata_in_obelus">What Obelus shows</string>
+    <string name="metadata_in_obelus">What Obelus Shows</string>
     <string name="metadata_title">Title</string>
     <string name="metadata_artist">Artist</string>
     <string name="metadata_album">Album</string>
@@ -433,8 +438,8 @@
     <string name="metadata_disc_track">Disc %1$d, track %2$d</string>
     <string name="metadata_genres">Genres</string>
     <string name="metadata_file">File</string>
-    <string name="metadata_findings">What the scan noticed</string>
-    <string name="metadata_in_file">In the file: %1$s</string>
+    <string name="metadata_findings">What the Scan Noticed</string>
+    <string name="metadata_in_file">In the File: %1$s</string>
     <string name="metadata_unused_tag">Obelus doesn\'t use these, because the file also has %1$s.</string>
     <string name="metadata_no_tags">The file has no tags. Obelus goes by its name and folders.</string>
     <string name="metadata_unreadable">The tags couldn\'t be read: %1$s</string>

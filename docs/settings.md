@@ -35,7 +35,7 @@ by their descriptions and options. "–" marks what is changed elsewhere in the 
 | `shuffle_upcoming_only` | Advanced | `false` | **Shuffle.** The whole queue, or only the songs after the current one. The shuffle buttons of albums, artists and genres always shuffle everything. Switching shuffle off restores the order. |
 | `outside_buttons` | Advanced | `Shuffle,Favorite,Repeat` | **First, second and third outside button.** The extra buttons of the notification, the lock screen, watches and cars. Each can be shuffle, favorite, repeat, stop or nothing. Stop ends playback and takes the notification away, but keeps the queue. Phones usually show only the first two. |
 
-## Volume leveling (ReplayGain)
+## Volume Leveling (ReplayGain)
 
 | Name | Level | Default | What it does |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ are switched on, songs with lyrics show those, and other songs show the visualiz
 | `visualizer_keep_screen_on` | Advanced | `false` | **Keep the screen on for the visualizer.** For as long as the player shows it, also while paused. |
 | `show_visualizer` | – | `false` | Whether the player shows the visualizer or the album art. Changed with the visualizer button of the player. |
 
-## Listening history
+## Listening History
 
 These only decide how the history is read. What was heard is always recorded in full, so changing
 them applies to the past as well, and can be undone.
@@ -107,7 +107,7 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 | `musicbrainz_genres` | Advanced | `true` | **Look up missing genres.** Asks musicbrainz.org about albums with songs that have no genre in their tags. [genres.md](genres.md) explains what is sent, and what happens with the answers. |
 | `popular_songs` | Advanced | `true` | **Show popular songs of artists.** On the page of an artist, up to five of your songs by them that people on listenbrainz.org listen to the most. While the internet is off, it shows what was already looked up. [popular-songs.md](popular-songs.md) explains what is sent. |
 
-## Backup and reset
+## Backup and Reset
 
 | Name | Level | Default | What it does |
 | --- | --- | --- | --- |

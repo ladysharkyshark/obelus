@@ -55,7 +55,7 @@ fun AddToPlaylist(songs: suspend () -> List<Song>, onAdded: () -> Unit = {}, clo
     val app = LocalContext.current.obelus
     var isNaming by rememberSaveable { mutableStateOf(false) }
     if (isNaming) {
-        PlaylistNameDialog(R.string.new_playlist, R.string.create, "", close) { name ->
+        PlaylistNameDialog(R.string.new_playlist_title, R.string.create, "", close) { name ->
             onAdded()
             app.scope.launch {
                 val added = app.withoutRepeats(songs(), emptySet())
@@ -71,7 +71,7 @@ fun AddToPlaylist(songs: suspend () -> List<Song>, onAdded: () -> Unit = {}, clo
     val covers by rememberPlaylistCovers()
     ModalBottomSheet(onDismissRequest = close) {
         Text(
-            stringResource(R.string.add_to_playlist),
+            stringResource(R.string.add_to_playlist_title),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(start = 24.dp, bottom = 8.dp),
         )

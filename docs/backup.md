@@ -1,6 +1,6 @@
 # Backups
 
-**Settings → Backup and reset → Back up** saves a file named like `obelus-2026-12-22.json.gz`. It
+**Settings → Backup and Reset → Back up** saves a file named like `obelus-2026-12-22.json.gz`. It
 holds every play, every favorite, every playlist you made, the [families](genres.md) you chose for
 genres, the play counts imported from Musicolet and the settings, but no music or queue.
 

@@ -1,6 +1,6 @@
 # Importing from Musicolet
 
-**Settings → Listening history → Import from Musicolet** reads a backup that
+**Settings → Listening History → Import from Musicolet** reads a backup that
 [Musicolet](https://krosbits.in/musicolet/) saved, shows what is in it, and only then stores it:
 
 - **Play counts**, by month as far as the backup has them, else by year, else only in total.
