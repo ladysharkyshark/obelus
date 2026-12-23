@@ -6,6 +6,7 @@ Obelus plays the music that is stored on your phone: FLAC, MP3, Opus and Vorbis.
 - Synced lyrics, from the tags or from .lrc files
 - Visualizers that move to the music
 - Playlists, favorites, statistics, and a look back at every month and year
+- A sleep timer that waits until you stop using the phone
 - Backups by hand or automatically
 - Imports the history and playlists of Musicolet
 - A queue that can be rearranged, several songs at a time
