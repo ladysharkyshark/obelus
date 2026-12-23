@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import io.github.ladysharkyshark.obelus.backup.AutoBackup
 import io.github.ladysharkyshark.obelus.backup.Backups
 import io.github.ladysharkyshark.obelus.backup.BackupWorker
+import io.github.ladysharkyshark.obelus.discord.CoverArtArchive
 import io.github.ladysharkyshark.obelus.gain.LoudnessMeter
 import io.github.ladysharkyshark.obelus.gain.LoudnessWorker
 import io.github.ladysharkyshark.obelus.library.Album
@@ -77,6 +78,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val genreFinder by lazy {
         GenreFinder(database.genres(), musicBrainz, settings.findGenresOnline)
     }
+    val coverArtArchive by lazy { CoverArtArchive(version) }
     val listenBrainz by lazy { ListenBrainz(version) }
     val popularityFinder by lazy {
         PopularityFinder(database.popularity(), listenBrainz, settings.findPopularityOnline)

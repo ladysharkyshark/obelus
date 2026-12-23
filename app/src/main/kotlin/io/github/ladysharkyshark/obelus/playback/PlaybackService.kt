@@ -14,6 +14,9 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaLibraryService
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.ladysharkyshark.obelus.MainActivity
+import io.github.ladysharkyshark.obelus.discord.DISCORD_APPLICATION_ID
+import io.github.ladysharkyshark.obelus.discord.DiscordConnection
+import io.github.ladysharkyshark.obelus.discord.DiscordPresence
 import io.github.ladysharkyshark.obelus.gain.GainController
 import io.github.ladysharkyshark.obelus.library.ArtworkBitmapLoader
 import io.github.ladysharkyshark.obelus.obelus
@@ -76,6 +79,15 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(PlayerListener())
         player.addListener(ListeningRecorder(obelus.database, obelus.scope))
         player.addListener(TileUpdater(this))
+        val discord =
+            DiscordPresence(
+                obelus.database.library(),
+                obelus.coverArtArchive,
+                DiscordConnection(obelus, DISCORD_APPLICATION_ID),
+                settings.showOnDiscord,
+            )
+        player.addListener(discord)
+        scope.launch { discord.run() }
         val restoring = scope.launch { restoreQueue(player, obelus.database) }
         scope.launch {
             restoring.join()

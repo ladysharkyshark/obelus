@@ -16,6 +16,11 @@
     <!-- Only for what the settings allow. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Android hides other apps otherwise. This one can show what is playing. -->
+    <queries>
+        <package android:name="com.discord" />
+    </queries>
+
     <application
         android:name=".ObelusApp"
         android:icon="@mipmap/ic_launcher"
