@@ -228,6 +228,16 @@
         <item quantity="one">%1$d album artist</item>
         <item quantity="other">%1$d album artists</item>
     </plurals>
+    <string name="save_picture">Save as a picture</string>
+    <string name="save_card">Save this card as a picture</string>
+    <string name="save_all_cards">Save all cards as pictures</string>
+    <plurals name="pictures_saved">
+        <item quantity="one">Saved to your gallery.</item>
+        <item quantity="other">Saved %1$d pictures to your gallery.</item>
+    </plurals>
+    <string name="picture_failed">The picture couldn\'t be saved.</string>
+    <string name="share">Share</string>
+    <string name="picture_all_time">All Time</string>
     <string name="hours_minutes">%1$d h %2$02d min</string>
     <string name="minutes">%1$d min</string>
     <string name="less_than_minute">under 1 min</string>

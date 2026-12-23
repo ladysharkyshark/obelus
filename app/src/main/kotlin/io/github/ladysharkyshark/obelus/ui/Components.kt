@@ -102,11 +102,17 @@ fun Cover(
             }
         }
         if (artwork != null) {
+            val picture = LocalPicture.current
+            remember(artwork) { picture?.run { loading++ } }
             AsyncImage(
                 model = artwork,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
-                onSuccess = { isLoaded = true },
+                onSuccess = {
+                    isLoaded = true
+                    picture?.run { loading-- }
+                },
+                onError = { picture?.run { loading-- } },
                 modifier = Modifier.fillMaxSize(),
             )
         }

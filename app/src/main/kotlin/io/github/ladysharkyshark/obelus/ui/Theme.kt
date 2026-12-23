@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -83,10 +84,13 @@ private val seedColors = LruCache<String, Color>(500)
 @Composable
 fun CoverTheme(artwork: String?, content: @Composable () -> Unit) {
     val context = LocalContext.current
+    val picture = LocalPicture.current
+    remember(artwork) { picture?.run { loading++ } }
     val seed by
         produceState(artwork?.let(seedColors::get), artwork) {
             value = artwork?.let { seedColors[it] ?: context.findSeedColor(it) }
             if (artwork != null) value?.let { seedColors.put(artwork, it) }
+            picture?.run { loading-- }
         }
 
     // Without a color this is only an unused scheme. The content has to be called from one place,
@@ -94,7 +98,8 @@ fun CoverTheme(artwork: String?, content: @Composable () -> Unit) {
     val animated by animateColorAsState(seed ?: MaterialTheme.colorScheme.primary)
     val fromCover =
         rememberDynamicColorScheme(
-            seedColor = animated,
+            // A picture can't wait for the animation.
+            seedColor = if (picture == null) animated else seed ?: animated,
             isDark = isSystemInDarkTheme(),
             style = PaletteStyle.Vibrant,
         )

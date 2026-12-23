@@ -31,6 +31,24 @@ or even just a year, so:
 - those without either are only in "All" on the page Stats,
 - the bars, days, hours and streaks leave out what they can't know, and the cards say so.
 
+## Pictures for the gallery
+
+The picture button at the bottom of Stats saves the chosen week, month, year or everything as one picture.
+In a wrapped, the one below the cards saves the card that you see, or all of them as one picture each. They go to
+`Pictures/Obelus`, where every gallery app finds them, and "Share" sends them on right away. Obelus
+never puts any there by itself.
+
+- **They aren't screenshots.** They leave out buttons, go on below the end of the screen, and are 1080
+  pixels wide with the same font size on every phone. The colors are those of the app at that moment, in
+  light or dark mode.
+- **They contain album covers**, which then are in the gallery as part of the picture, also if the
+  music itself is in a `.nomedia` folder.
+
+`ui/Picture.kt` draws the same functions as the screen once more, beside it, into a layer. Whatever
+loads later than the rest has to count itself in `LocalPicture.current.loading`, as `Cover` and
+`CoverTheme` do, or else it may be missing. After ten seconds the picture is saved without it. Pages use
+`LocalPicture` as well, to leave out what makes no sense in a picture.
+
 ## In the code
 
 Nothing is stored. `library/Wrapped.kt` works everything out from the history when a wrapped is

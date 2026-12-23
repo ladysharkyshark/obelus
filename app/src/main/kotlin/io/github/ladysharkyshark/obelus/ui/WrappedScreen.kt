@@ -21,17 +21,24 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -123,28 +130,70 @@ fun WrappedScreen(
                 }
             }
         val pager = rememberPagerState { cards.size }
-        HorizontalPager(
-            pager,
-            contentPadding = PaddingValues(horizontal = pagePadding),
-            pageSpacing = 8.dp,
-            modifier = Modifier.weight(1f),
-        ) {
-            cards[it]()
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-        ) {
-            repeat(cards.size) {
-                val colors = MaterialTheme.colorScheme
-                Box(
-                    Modifier.size(8.dp)
-                        .background(
-                            if (it == pager.currentPage) colors.primary else colors.outlineVariant,
-                            CircleShape,
-                        )
-                )
+        val saver = rememberPictureSaver()
+        Box(Modifier.weight(1f)) {
+            HorizontalPager(
+                pager,
+                contentPadding = PaddingValues(horizontal = pagePadding),
+                pageSpacing = 8.dp,
+            ) {
+                cards[it]()
             }
+            PictureHost(saver, Modifier.align(Alignment.BottomCenter))
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.align(Alignment.Center),
+            ) {
+                repeat(cards.size) {
+                    val colors = MaterialTheme.colorScheme
+                    Box(
+                        Modifier.size(8.dp)
+                            .background(
+                                if (it == pager.currentPage) colors.primary
+                                else colors.outlineVariant,
+                                CircleShape,
+                            )
+                    )
+                }
+            }
+            val title = wrappedTitle(period, today)
+            SaveButton(
+                onSaveCard = { saver.save(listOf(Picture(title, cards[pager.currentPage]))) },
+                onSaveAll = { saver.save(cards.map { Picture(title, it) }) },
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SaveButton(
+    onSaveCard: () -> Unit,
+    onSaveAll: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box(modifier) {
+        IconButton(onClick = { isOpen = true }) {
+            Icon(painterResource(R.drawable.ic_image), stringResource(R.string.save_picture))
+        }
+        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.save_card)) },
+                onClick = {
+                    isOpen = false
+                    onSaveCard()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.save_all_cards)) },
+                onClick = {
+                    isOpen = false
+                    onSaveAll()
+                },
+            )
         }
     }
 }
@@ -208,17 +257,20 @@ private fun wrappedTitle(period: WrappedPeriod, today: LocalDate): String =
     else stringResource(R.string.wrapped_so_far, name(period))
 
 /** "December 2026" or "2026" */
-private fun name(period: WrappedPeriod): String =
+fun name(period: WrappedPeriod): String =
     if (period.isYear) "${period.year}"
     else period.start.format(DateTimeFormatter.ofPattern("LLLL yyyy"))
 
-/** A card that fills the page, in the colors of [artwork]. */
+/** A card that fills the page, in the colors of [artwork]. In a picture, it is as high as needed. */
 @Composable
 private fun WrappedCard(
     title: Int,
     artwork: String?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scroll =
+        if (LocalPicture.current == null) Modifier.verticalScroll(rememberScrollState())
+        else Modifier
     CoverTheme(artwork) {
         Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
@@ -227,7 +279,7 @@ private fun WrappedCard(
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                modifier = scroll.padding(24.dp),
             ) {
                 Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
                 content()
@@ -312,11 +364,13 @@ private fun SongsCard(wrapped: Wrapped, player: Player?) {
     val songs = wrapped.songs.take(10)
     WrappedCard(R.string.wrapped_songs, songs.first().song?.artwork) {
         val playable = songs.mapNotNull { it.song }
-        PlayButtons(
-            onPlay = { player?.play(playable) },
-            onShuffle = { player?.shuffle(playable) },
-            enabled = player != null && playable.isNotEmpty(),
-        )
+        if (LocalPicture.current == null) {
+            PlayButtons(
+                onPlay = { player?.play(playable) },
+                onShuffle = { player?.shuffle(playable) },
+                enabled = player != null && playable.isNotEmpty(),
+            )
+        }
         for (heard in songs) {
             TopRow(
                 name = heard.title,
