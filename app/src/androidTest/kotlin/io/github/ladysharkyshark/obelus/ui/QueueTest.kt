@@ -206,15 +206,16 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
         assertTrue("the current song is still shown", isAtTop("Number 21"))
         val song = "Number 29"
         val finger = Finger(centerOf(handleOf(song)))
-        val current = hasText("Number 21") and isInQueue
-        val place = boundsOf(current)
+        val place = boundsOf(hasText("Number 21") and isInQueue)
         while (finger.position.y > place.bottom) finger.moveBy(Offset(0f, -rowHeight / 4))
         eventually("scrolled to the top") {
             finger.moveBy(Offset.Zero)
             isOnScreen(rowOf("Number 22"))
         }
         repeat(20) { finger.moveBy(Offset.Zero) }
-        assertEquals("the current song stays where it was", place, boundsOf(current))
+        // The list can't be told apart by its scrolling now, because dragging switches that off.
+        val places = compose.onAllNodes(hasText("Number 21")).fetchSemanticsNodes()
+        assertTrue("the current song stays in place", places.any { it.boundsInRoot == place })
         finger.lift()
         eventuallyEquals("the next song", song) { upcoming().first() }
     }
