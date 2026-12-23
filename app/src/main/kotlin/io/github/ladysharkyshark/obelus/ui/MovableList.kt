@@ -4,9 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +44,7 @@ import io.github.ladysharkyshark.obelus.R
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberScroller
 
 /**
  * Songs or playlists that can be selected, and dragged one by one or as a selection. The drag handles keep their
@@ -161,8 +164,21 @@ fun <T> rememberMovableList(
 }
 
 @Composable
-fun rememberReorderState(list: MovableList<*>, state: LazyListState) =
-    rememberReorderableLazyListState(state) { from, to -> list.moveOver(from.key, to.key) }
+fun rememberReorderState(
+    list: MovableList<*>,
+    state: LazyListState,
+    scrollThresholdPadding: PaddingValues = PaddingValues(),
+    scrollableState: ScrollableState = state,
+) =
+    rememberReorderableLazyListState(
+        state,
+        scrollThresholdPadding,
+        scroller =
+            // As fast as the default one.
+            rememberScroller(scrollableState, { state.layoutInfo.viewportSize.height * 0.05f }),
+    ) { from, to ->
+        list.moveOver(from.key, to.key)
+    }
 
 /**
  * The songs of [list]. [row] gets how many songs move with it, or 0 if it isn't being dragged, and

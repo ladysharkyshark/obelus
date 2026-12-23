@@ -1,5 +1,10 @@
 package io.github.ladysharkyshark.obelus.ui
 
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,10 +12,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,9 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -36,6 +45,8 @@ import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.replaceUpcoming
 import kotlinx.coroutines.launch
 
+private val CURRENT_SONG_HEIGHT = 80.dp
+
 /** A song in the queue. The same song can be in it several times, so [key] counts them. */
 private data class Upcoming(val key: String, val item: MediaItem)
 
@@ -47,7 +58,39 @@ private fun List<MediaItem>.withKeys(): List<Upcoming> {
         .asReversed()
 }
 
+/** Keeps songs that are dragged to the top from scrolling to those before the [current] one. */
+private class UpcomingScroll(private val list: LazyListState, private val current: () -> Int) :
+    ScrollableState by list {
+    override val canScrollBackward
+        get() = list.firstVisibleItemIndex > current() || (isAtCurrent && offset > 0)
+
+    private val isAtCurrent
+        get() = list.firstVisibleItemIndex == current()
+
+    private val offset
+        get() = list.firstVisibleItemScrollOffset
+
+    override suspend fun scroll(
+        scrollPriority: MutatePriority,
+        block: suspend ScrollScope.() -> Unit,
+    ) =
+        list.scroll(scrollPriority) {
+            val unlimited = this
+            val limited =
+                object : ScrollScope {
+                    override fun scrollBy(pixels: Float) =
+                        unlimited.scrollBy(
+                            if (isAtCurrent) pixels.coerceAtLeast(-offset.toFloat()) else pixels
+                        )
+                }
+            limited.block()
+        }
+}
+
 /**
+ * The whole queue, opened at the current song, with the songs before it above. In the list, songs up
+ * to the current one have the same index as in the queue.
+ *
  * [onDragging] hears when a song starts and stops being dragged. [cornerButtons] are in the
  * bottom corner, except while songs are selected.
  */
@@ -74,9 +117,27 @@ fun QueuePage(
         }
     val upcoming = list.items
     val selected = list.selected
-    val listState = rememberLazyListState()
-    val reorderState = rememberReorderState(list, listState)
+    // Not saved, so that the page always opens at the current song. The queue can arrive later.
+    val listState =
+        remember(player, playlist.mediaItemCount == 0) { LazyListState(current.coerceAtLeast(0)) }
+    val upcomingScroll = remember(listState) { UpcomingScroll(listState) { playlist.currentMediaItemIndex } }
+    val reorderState =
+        rememberReorderState(
+            list,
+            listState,
+            // The current song stays at the top, in front of the others.
+            scrollThresholdPadding = PaddingValues(top = CURRENT_SONG_HEIGHT),
+            scrollableState = upcomingScroll,
+        )
+    val scope = rememberCoroutineScope()
     var addingToPlaylist by remember { mutableStateOf<List<Upcoming>?>(null) }
+
+    fun play(index: Int) {
+        player?.seekToDefaultPosition(index)
+        player?.play()
+        // From there on, the list follows the current song.
+        scope.launch { listState.animateScrollToItem(index) }
+    }
 
     suspend fun songsOf(entries: List<Upcoming>): List<Song> {
         val paths = entries.map { it.item.mediaId }
@@ -90,9 +151,6 @@ fun QueuePage(
         } else {
             SelectionHeader(list)
         }
-        if (current in 0 until playlist.mediaItemCount) {
-            CurrentSong(playlist.getMediaItemAt(current))
-        }
         LazyColumn(
             state = listState,
             // Otherwise the finger that drags a song can also scroll.
@@ -100,7 +158,15 @@ fun QueuePage(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
             modifier = Modifier.weight(1f),
         ) {
-            item {
+            if (current in 0 until playlist.mediaItemCount) {
+                items(current, key = { "earlier $it" }) { index ->
+                    EarlierSong(playlist.getMediaItemAt(index), enabled = selected.isEmpty()) {
+                        play(index)
+                    }
+                }
+                stickyHeader(key = "current") { CurrentSong(playlist.getMediaItemAt(current)) }
+            }
+            item(key = "next") {
                 SectionTitle(
                     stringResource(
                         if (upcoming.isEmpty()) R.string.queue_ends else R.string.playing_next
@@ -120,8 +186,7 @@ fun QueuePage(
                         if (selected.isNotEmpty()) {
                             list.toggle(entry)
                         } else {
-                            player?.seekToDefaultPosition(current + 1 + upcoming.indexOf(entry))
-                            player?.play()
+                            play(current + 1 + upcoming.indexOf(entry))
                         }
                     },
                     onLongClick = { list.toggle(entry) },
@@ -190,17 +255,37 @@ private fun QueueHeader(upcoming: List<Upcoming>, player: Player?) {
     }
 }
 
+/** A song before the current one. The place for a handle stays empty. */
+@Composable
+private fun EarlierSong(item: MediaItem, enabled: Boolean, onClick: () -> Unit) {
+    val song = item.mediaMetadata
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier.clip(MaterialTheme.shapes.large)
+                .clickable(enabled = enabled, onClick = onClick)
+                .padding(start = 8.dp, top = 4.dp, end = 60.dp, bottom = 4.dp)
+                .alpha(0.6f),
+    ) {
+        Cover(song.artworkUri?.toString(), Modifier.size(48.dp), corner = 10.dp)
+        SongText(song.title?.toString().orEmpty(), song.artist?.toString(), Modifier.weight(1f))
+        Text(trackLength(song.durationMs ?: 0), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
 @Composable
 private fun CurrentSong(item: MediaItem) {
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         shape = MaterialTheme.shapes.extraLarge,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        // Hides the songs that scroll behind its corners.
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.heightIn(min = CURRENT_SONG_HEIGHT).padding(10.dp),
         ) {
             Cover(item.mediaMetadata.artworkUri?.toString(), Modifier.size(60.dp))
             SongText(
