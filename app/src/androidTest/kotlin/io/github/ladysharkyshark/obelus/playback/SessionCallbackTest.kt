@@ -51,6 +51,7 @@ class SessionCallbackTest {
                     Job().apply { complete() },
                     ArtworkBitmapLoader(context, scope),
                     scope,
+                    onUse = {},
                 )
             // An ID of its own, beside the one of the real service.
             session = MediaSession.Builder(context, player).setId("SessionCallbackTest").build()

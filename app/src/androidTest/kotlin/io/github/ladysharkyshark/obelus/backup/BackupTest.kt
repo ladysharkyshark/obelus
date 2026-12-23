@@ -118,6 +118,23 @@ class BackupTest {
     }
 
     @Test
+    fun whatPlayedToASleeperStaysThat() {
+        val old = Phone()
+        old.play(play(1))
+        val before = old.backUp()
+        runBlocking { old.dao.markAsleep(1, 1) }
+        val after = old.backUp()
+
+        val new = Phone()
+        new.restore(before)
+        assertEquals(listOf(false), new.plays.map { it.asleep })
+        new.restore(after)
+        assertEquals(listOf(true), new.plays.map { it.asleep })
+        new.restore(before)
+        assertEquals(listOf(true), new.plays.map { it.asleep })
+    }
+
+    @Test
     fun anEmptyHistoryCanBeBackedUp() {
         assertEquals(Merged(0, 0), Phone(folder = null).restore(Phone(folder = null).backUp()))
     }

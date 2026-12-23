@@ -105,7 +105,7 @@ class MigrationTest {
         try {
             val song = database.listening().favorites().first().single()
             assertEquals("†††", song.artist)
-            assertEquals(1, database.listening().playCount(0, 1000, 0).first())
+            assertEquals(1, database.listening().playCount(0, 1000, 0, asleep = false).first())
             assertEquals(2, database.queue().state()?.repeatMode)
             val dao = database.playlists()
             val id = dao.create("Mine", listOf(song), now = 8)
@@ -145,7 +145,7 @@ class MigrationTest {
                 .setDriver(AndroidSQLiteDriver())
                 .build()
         try {
-            assertEquals(1, database.listening().playCount(0, 1000, 0).first())
+            assertEquals(1, database.listening().playCount(0, 1000, 0, asleep = false).first())
             assertEquals("†††", database.playlists().places(3).single().lastArtist)
             val song = ImportedSong(1, "key", "Title", "†††", "Album", "†††", 4000, 5)
             val imported = ImportedSongWithPlays(song, listOf(ImportedPlays(1, 2025, 12, 6)))
@@ -225,7 +225,7 @@ class MigrationTest {
                 .build()
         try {
             assertEquals("/a/1", database.listening().favorites().first().single().path)
-            assertEquals(1, database.listening().playCount(0, 1000, 0).first())
+            assertEquals(1, database.listening().playCount(0, 1000, 0, asleep = false).first())
             assertEquals(2, database.queue().state()?.repeatMode)
             assertEquals(listOf("/a/1"), database.queue().songs(original = false))
             assertEquals(-9.5f, database.loudness().measured().first().single().trackLufs)
@@ -381,6 +381,38 @@ class MigrationTest {
             assertEquals(listOf(Favorite("key", 7)), database.listening().allFavorites())
             database.popularity().store(listOf(Popularity("recording", 5, checkedAt = 1)))
             assertEquals(emptyList<String>(), database.popularity().toLookUp(before = 0))
+        } finally {
+            database.close()
+        }
+    }
+
+    /** From 0.7.0. What was heard before there was a sleep timer still counts. */
+    @Test
+    fun version9KeepsTheHistoryAsHeardAwake() = runBlocking {
+        helper.createDatabase(8).use {
+            it.execSQL("INSERT INTO Favorite (songKey, addedAt) VALUES ('key', 7)")
+            it.execSQL(
+                """
+                INSERT INTO Play
+                (songKey, startedAt, listenedMs, durationMs, title, artist, album, albumArtist)
+                VALUES ('key', 1, 2000, 4000, 'Title', '†††', 'Album', '†††')
+                """
+            )
+        }
+        helper.runMigrationsAndValidate(9, emptyList()).close()
+
+        val database =
+            Room.databaseBuilder<LibraryDatabase>(instrumentation.targetContext, file.path)
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        try {
+            val listening = database.listening()
+            assertEquals("†††", listening.allPlays().single().artist)
+            assertEquals(listOf(Favorite("key", 7)), listening.allFavorites())
+            assertEquals(1, listening.playCount(0, 1000, 0, asleep = false).first())
+            listening.markAsleep(1, 1)
+            assertEquals(0, listening.playCount(0, 1000, 0, asleep = false).first())
+            assertEquals(1, listening.playCount(0, 1000, 0, asleep = true).first())
         } finally {
             database.close()
         }

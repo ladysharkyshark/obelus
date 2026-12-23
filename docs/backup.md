@@ -9,7 +9,8 @@ genres, the play counts imported from Musicolet and the settings, but no music o
 - Nothing on the phone is deleted or replaced, so restoring an old file is safe.
 - A play that is already there isn't counted again. Two plays are the same if they started in the same
   millisecond and have the same title, artist and album. If one was backed up while the song was still
-  playing, the longer listening time wins.
+  playing, the longer listening time wins. If the [sleep timer](sleep-timer.md) marked it as slept through
+  in either place, it stays marked.
 - A song that is already a favorite keeps its date. One that stopped being a favorite after the backup
   becomes one again.
 - A playlist that is already there stays as it is now, even if it was renamed or its songs changed since
@@ -67,7 +68,8 @@ order.
       "title": "A song",
       "artist": "Somebody",
       "album": "An album",
-      "albumArtist": "Somebody"
+      "albumArtist": "Somebody",
+      "asleep": true
     }
   ],
   "favorites": [{ "songKey": "0b9ab1c5-4bd6-4c0e-8b4f-7e1c5b0a7a11", "addedAt": 1797922900000 }],
@@ -106,7 +108,7 @@ order.
 ```
 
 Dates are in milliseconds since 1970. `songKey` is the MusicBrainz release track ID, or the path of the
-file if it has none. Empty lists are left out.
+file if it has none. `asleep` is only there for songs that were slept through. Empty lists are left out.
 [musicolet.md](musicolet.md#how-it-is-stored) explains the years and months of imported plays.
 
 `settings` has everything with a level in [settings.md](settings.md) except the folders for music and automatic backups, by its name

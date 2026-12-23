@@ -255,6 +255,7 @@ private fun historyGroup(settings: Settings, open: (Screen) -> Unit) =
                 PlayRule.NearlyAll -> getString(R.string.play_rule_nearly_all)
             }
         },
+        switchRow(R.string.count_asleep, R.string.count_asleep_summary, settings.countAsleep),
         choiceRow(
             R.string.forgotten_after,
             settings.forgottenMonths,

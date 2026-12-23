@@ -317,6 +317,8 @@
     <string name="visualizer_scope">Scope</string>
     <string name="visualizer_ink">Ink</string>
     <string name="visualizer_halftone">Halftone</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_explanation">Stops the music after this time without unlocking the phone or controlling the music.</string>
     <string name="change_visualizer">Change visualizer</string>
     <string name="visualizer_frame_rate">Frame rate</string>
     <string name="visualizer_frame_rate_value">%1$d per second</string>
@@ -332,6 +334,8 @@
     <string name="play_rule_four_minutes">Half the song, or 4 minutes (like Last.fm)</string>
     <string name="play_rule_half">Half the song</string>
     <string name="play_rule_nearly_all">Nearly all of it (90%)</string>
+    <string name="count_asleep">Count songs you slept through</string>
+    <string name="count_asleep_summary">When the sleep timer stops the music, this is what played after you last used the phone.</string>
     <string name="forgotten_after">A favorite is forgotten after</string>
     <plurals name="months_without_play">
         <item quantity="one">%1$d month without a play</item>

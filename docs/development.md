@@ -128,5 +128,6 @@ with a license that isn't in `app/build.gradle.kts` yet. After changing the Rust
 - [backup.md](backup.md): the backup file, and how to add to it
 - [musicolet.md](musicolet.md): Musicolet's backup format, and the import
 - [wrapped.md](wrapped.md): how the statistics count
+- [sleep-timer.md](sleep-timer.md): what the sleep timer takes for using the phone, and what it marks
 - [testing.md](testing.md): the kinds of tests, and when to add one
 - [releasing.md](releasing.md): how a new version gets to phones, and how it is signed

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
@@ -42,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.IconToggleButtonColors
 import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -76,6 +79,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -103,11 +107,15 @@ import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.visualizer.VisualizerCard
 import io.github.ladysharkyshark.obelus.visualizer.label
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 
 private const val PLAYER_PAGE = 0
 private const val QUEUE_PAGE = 1
+
+/** The choices for the sleep timer. Null is off. */
+private val SLEEP_TIMES = listOf(null) + listOf(5, 10, 15, 20, 30, 45, 60, 90).map { it.minutes }
 
 /** What is in the place of the cover. */
 private enum class PlayerView { Cover, Lyrics, Visualizer }
@@ -398,12 +406,61 @@ private fun NowPlaying(
                     Icon(painterResource(R.drawable.ic_lyrics), stringResource(R.string.lyrics))
                 }
                 VisualizerButton(view == PlayerView.Visualizer, ::showVisualizer)
+                SleepTimerButton(colors)
             }
             Row {
                 CurrentSongMenu(song, player, open, closePlayer)
                 IconButton(onClick = showQueue) {
                     Icon(painterResource(R.drawable.ic_queue_music), stringResource(R.string.queue))
                 }
+            }
+        }
+    }
+}
+
+/** Lit while the timer is on. Opens a menu, because the time is chosen anew every night. */
+@Composable
+private fun SleepTimerButton(colors: IconToggleButtonColors) {
+    val timer = LocalContext.current.obelus.sleepTimer
+    val current by timer.collectAsStateWithLifecycle()
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        IconToggleButton(
+            checked = current != null,
+            onCheckedChange = { isOpen = true },
+            colors = colors,
+        ) {
+            Icon(painterResource(R.drawable.ic_bedtime), stringResource(R.string.sleep_timer))
+        }
+        DropdownMenu(
+            expanded = isOpen,
+            onDismissRequest = { isOpen = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Text(
+                stringResource(R.string.sleep_timer_explanation),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.widthIn(max = 240.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+            for (choice in SLEEP_TIMES) {
+                val minutes = choice?.inWholeMinutes?.toInt()
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            if (minutes == null) stringResource(R.string.off)
+                            else stringResource(R.string.minutes, minutes)
+                        )
+                    },
+                    onClick = {
+                        isOpen = false
+                        timer.value = choice
+                    },
+                    trailingIcon = {
+                        if (choice == current) Icon(painterResource(R.drawable.ic_check), null)
+                    },
+                    modifier = Modifier.semantics { selected = choice == current },
+                )
             }
         }
     }

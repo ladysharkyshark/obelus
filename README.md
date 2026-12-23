@@ -59,6 +59,7 @@ Material 3 on the outside, Rust on the inside.
 **Looking back**
 
 - Favorites, your own playlists, and a list of favorites you haven't played in a while.
+- A [sleep timer](docs/sleep-timer.md) that waits until you stop using the phone, and keeps what plays while you sleep out of your statistics.
 - [Statistics](docs/wrapped.md) for the current week, month or year, and a "Wrapped" for any month or year. Both can be saved as pictures to share.
 - [Backups](docs/backup.md) of your history, playlists and settings, in a documented format.
 - An [import from Musicolet](docs/musicolet.md) for play counts, favorites and playlists.
