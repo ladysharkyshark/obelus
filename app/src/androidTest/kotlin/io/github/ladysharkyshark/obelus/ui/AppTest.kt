@@ -110,7 +110,7 @@ abstract class AppTest {
     protected fun openPlayer() {
         // The player only has metadata of its own once the service has answered.
         tapText(onMain { player.currentMediaItem!!.mediaMetadata.title.toString() })
-        waitForDescription(string(R.string.close_player))
+        waitForPlayerPage()
     }
 
     /** Turns the player's page with its button. */

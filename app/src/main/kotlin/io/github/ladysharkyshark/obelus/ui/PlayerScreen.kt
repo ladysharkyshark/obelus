@@ -138,14 +138,8 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
             Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth().height(40.dp),
                 ) {
-                    IconButton(onClick = back, modifier = Modifier.align(Alignment.CenterStart)) {
-                        Icon(
-                            painterResource(R.drawable.ic_keyboard_arrow_down),
-                            stringResource(R.string.close_player),
-                        )
-                    }
                     when (queuePosition) {
                         QueuePosition.Below ->
                             Column(
