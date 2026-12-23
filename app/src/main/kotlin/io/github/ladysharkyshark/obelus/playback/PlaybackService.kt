@@ -15,6 +15,7 @@ import androidx.media3.session.MediaLibraryService
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.ladysharkyshark.obelus.MainActivity
 import io.github.ladysharkyshark.obelus.discord.DISCORD_APPLICATION_ID
+import io.github.ladysharkyshark.obelus.discord.DISCORD_APPS
 import io.github.ladysharkyshark.obelus.discord.DiscordConnection
 import io.github.ladysharkyshark.obelus.discord.DiscordPresence
 import io.github.ladysharkyshark.obelus.gain.GainController
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -84,7 +86,11 @@ class PlaybackService : MediaLibraryService() {
             DiscordPresence(
                 obelus.database.library(),
                 obelus.coverArtArchive,
-                DiscordConnection(obelus, DISCORD_APPLICATION_ID),
+                DiscordConnection(
+                    obelus,
+                    DISCORD_APPLICATION_ID,
+                    settings.discordApp.map { app -> app?.let(::listOf) ?: DISCORD_APPS },
+                ),
                 settings.showOnDiscord,
             )
         player.addListener(discord)

@@ -22,6 +22,7 @@ import io.github.ladysharkyshark.obelus.ShortSounds
 import io.github.ladysharkyshark.obelus.backup.BackUpButton
 import io.github.ladysharkyshark.obelus.backup.RestoreButton
 import io.github.ladysharkyshark.obelus.backup.autoBackupRows
+import io.github.ladysharkyshark.obelus.discord.discordAppRow
 import io.github.ladysharkyshark.obelus.gain.gainGroup
 import io.github.ladysharkyshark.obelus.library.ScanState
 import io.github.ladysharkyshark.obelus.musicbrainz.GenreWorker
@@ -355,6 +356,7 @@ private fun internetGroup(settings: Settings) =
                 getString(R.string.no_effect_while_off, getString(R.string.use_internet))
             },
         ),
+        discordAppRow(settings),
     )
 
 @Composable

@@ -1,5 +1,5 @@
 - A sleep timer that waits until you stop using the phone. What plays while you sleep stays out of your statistics
-- Your Discord status can show what you play, with the Discord app or Revenge. Off until you switch it on
+- Your Discord status can show what you play, with Discord, Revenge or a similar app. Off until you switch it on
 - Songs that were already played stay in the queue. Tap one to go back to it
 - Reissues are listed under their original date more reliably. For this, all songs are read again once
 

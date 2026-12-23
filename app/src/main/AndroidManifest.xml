@@ -16,10 +16,12 @@
     <!-- Only for what the settings allow. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Android hides other apps otherwise. These can show what is playing. -->
+    <!-- Android hides other apps otherwise. This is the service of Discord's app, and of changed copies
+         of it, that can show what is playing. -->
     <queries>
-        <package android:name="com.discord" />
-        <package android:name="app.revenge" />
+        <intent>
+            <action android:name="com.discord.socialsdk.rpc.IDiscordRpcService" />
+        </intent>
     </queries>
 
     <application

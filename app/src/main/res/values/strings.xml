@@ -472,6 +472,9 @@
     <string name="popular_songs_summary">On the page of each artist, by what people on listenbrainz.org listen to. Sends it the MusicBrainz IDs of all your songs.</string>
     <string name="discord_presence">Show what you play on Discord</string>
     <string name="discord_presence_summary">Others see the song in your Discord status while it plays. Needs the Discord app or Revenge on this phone, signed in and with activity sharing on. Covers are from coverartarchive.org.</string>
+    <string name="discord_app">Discord app</string>
+    <string name="discord_app_automatic">Discord, or else Revenge</string>
+    <string name="discord_app_found">%1$s (%2$s)</string>
 
     <string name="about">About</string>
     <string name="licenses">Licenses</string>
