@@ -27,7 +27,7 @@ abstract class MovableListTest : AppTest() {
             }
             compose.waitForIdle()
         }
-        assertTrue(isShown(selected(songs.size)))
+        assertTrue("${songs.size} are selected", isShown(selected(songs.size)))
     }
 
     protected fun selected(count: Int) =

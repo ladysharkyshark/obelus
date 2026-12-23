@@ -2,12 +2,14 @@ package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
@@ -232,7 +234,7 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
     @Test
     fun earlierSongsAreMovedAndRemovedWithTheOthers() {
         openQueue(shortAlbum, at = 2)
-        scrollToEarlierSongs()
+        scrollToFirstSong()
         select("Bravo", "Golf")
         tapText(string(R.string.play_next))
         eventuallyEquals("the queue", "Alpha Charlie Bravo Golf Delta Echo Foxtrot Hotel India") {
@@ -247,7 +249,7 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
     @Test
     fun earlierSongsComeAlongWhenTheSelectionIsDragged() {
         openQueue(shortAlbum, at = 2)
-        scrollToEarlierSongs()
+        scrollToFirstSong()
         select("Alpha", "Foxtrot")
         drag("Foxtrot", past = "Delta")
         assertOrder("Alpha Foxtrot Delta Echo Golf Hotel India")
@@ -268,7 +270,7 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
         val add = string(R.string.add_favorite)
         val remove = string(R.string.remove_favorite)
         openQueue(shortAlbum, at = 2)
-        scrollToEarlierSongs()
+        scrollToFirstSong()
         select("Bravo", "Delta")
         assertFalse("none is a favorite", isShown(remove))
         tapText(add)
@@ -287,6 +289,16 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
         onMain { player.seekToDefaultPosition(at) }
         openPlayer()
         openQueuePage()
+    }
+
+    /** Not with a finger, which could pull too far. The list would then still be moving back. */
+    private fun scrollToFirstSong() {
+        val isList =
+            hasScrollToIndexAction() and
+                !hasAnyDescendant(hasScrollToIndexAction()) and
+                hasAnyDescendant(hasText(string(R.string.playing_next)))
+        compose.onNode(isList).performScrollToIndex(0)
+        compose.waitForIdle()
     }
 
     /** Slowly, and not far enough to lose sight of the current song's neighbors. */
