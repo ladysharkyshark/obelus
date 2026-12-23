@@ -1,19 +1,19 @@
 package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -45,6 +47,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,13 +71,17 @@ fun LibraryScreen(open: (Screen) -> Unit) {
     val order by app.settings.libraryOrder.collectAsStateWithLifecycle(null)
     val scan by app.scanner.state.collectAsStateWithLifecycle()
 
+    val backupsFail by app.autoBackup.needsAttention.collectAsStateWithLifecycle(false)
+
     Column {
         PageHeader(stringResource(R.string.library)) {
             IconButton(onClick = { open(Screen.Search) }) {
                 Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search))
             }
             IconButton(onClick = { open(Screen.Settings) }) {
-                Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
+                BadgedBox({ if (backupsFail) BackupBadge() }) {
+                    Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
+                }
             }
         }
         ScanStatus(scan)
@@ -118,6 +126,13 @@ private fun ScanStatus(state: ScanState) {
             )
         }
     }
+}
+
+/** Nobody would notice otherwise, because backups are made in the background. */
+@Composable
+private fun BackupBadge() {
+    val description = stringResource(R.string.auto_backup_attention)
+    Badge(Modifier.semantics { contentDescription = description })
 }
 
 @Composable
