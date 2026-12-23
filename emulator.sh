@@ -55,10 +55,6 @@ if [[ ! -e $ANDROID_AVD_HOME/$name.ini ]]; then
 fi
 
 if ! adb get-state >/dev/null 2>&1; then
-    if [[ $name == obelus-2 ]] && (($(awk '/^MemAvailable/ { print $2 }' /proc/meminfo) < 5000000)); then
-        echo "A second emulator needs 3 GB of memory, and 2 GB should stay free. Close something first." >&2
-        exit 1
-    fi
     echo "Starting the emulator. Its log is $data/$name.log"
     # The emulator's window only supports X11, also on a Wayland desktop.
     QT_QPA_PLATFORM=xcb setsid emulator -avd "$name" -port "$port" -gpu "${OBELUS_GPU:-host}" -no-boot-anim "${mode[@]}" "${extra[@]}" \
