@@ -31,6 +31,7 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -50,6 +51,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -232,6 +234,12 @@ private fun CurrentSongMenu(
     closePlayer: () -> Unit,
 ) {
     var isOpen by remember { mutableStateOf(false) }
+    var isAskingToClear by remember { mutableStateOf(false) }
+    fun clearQueue() {
+        player?.stop()
+        player?.clearMediaItems()
+        closePlayer()
+    }
     Box {
         IconButton(onClick = { isOpen = true }, enabled = song != null) {
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
@@ -244,12 +252,32 @@ private fun CurrentSongMenu(
                     closePlayer()
                 }
                 MenuItem(R.string.clear_queue, close) {
-                    player?.stop()
-                    player?.clearMediaItems()
-                    closePlayer()
+                    if (player?.isPlaying == true) isAskingToClear = true else clearQueue()
                 }
             }
         }
+    }
+    if (isAskingToClear) {
+        AlertDialog(
+            onDismissRequest = { isAskingToClear = false },
+            title = { Text(stringResource(R.string.clear_queue_title)) },
+            text = { Text(stringResource(R.string.clear_queue_reason)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isAskingToClear = false
+                        clearQueue()
+                    }
+                ) {
+                    Text(stringResource(R.string.clear))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { isAskingToClear = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 

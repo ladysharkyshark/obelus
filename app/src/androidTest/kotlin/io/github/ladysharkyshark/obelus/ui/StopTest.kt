@@ -39,6 +39,16 @@ class StopTest : AppTest() {
         openPlayer()
         openQueuePage()
         choose(R.string.clear_queue)
+        waitForText(string(R.string.clear_queue_title))
+        tapInDialog(string(R.string.cancel))
+        eventually("the question is gone") { !isShown(string(R.string.clear_queue_title)) }
+        assertEquals(shortAlbum.songs.size, onMain { player.mediaItemCount })
+
+        // The songs are short, so make sure that one is still playing.
+        onMain { player.seekTo(3, 0) }
+        choose(R.string.clear_queue)
+        waitForText(string(R.string.clear_queue_title))
+        tapInDialog(string(R.string.clear))
         assertStopped()
         eventually("the queue is empty") { onMain { player.mediaItemCount } == 0 }
         eventually("the small player is gone") { shortAlbum.songs.none(::isShown) }
@@ -54,6 +64,14 @@ class StopTest : AppTest() {
             onMain { player.playbackState == Player.STATE_READY }
         }
         assertFalse("plays by itself", onMain { player.playWhenReady })
+    }
+
+    @Test
+    fun clearingAPausedQueueDoesNotAsk() {
+        queue(shortAlbum.title)
+        openPlayer()
+        choose(R.string.clear_queue)
+        eventually("the queue is empty") { onMain { player.mediaItemCount } == 0 }
     }
 
     @Test
