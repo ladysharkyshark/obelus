@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
@@ -74,7 +75,11 @@ abstract class MovableListTest : AppTest() {
             .filter { compose.onAllNodes(rowOf(it)).fetchSemanticsNodes().size == 1 }
             .sortedBy { centerOf(rowOf(it)).y }
 
-    protected val rowHeight by lazy { boundsOf(rowOf("Bravo", "Number 2")).height }
+    /** All rows are the same, and some can be partly out of sight. */
+    protected val rowHeight by lazy {
+        val isRow = hasClickAction() and hasAnyDescendant(isHandle)
+        compose.onAllNodes(isRow).fetchSemanticsNodes().first().size.height.toFloat()
+    }
 
     /** Only songs in the list can be moved, unlike the current one above the queue. */
     protected fun rowOf(vararg songs: String): SemanticsMatcher =
