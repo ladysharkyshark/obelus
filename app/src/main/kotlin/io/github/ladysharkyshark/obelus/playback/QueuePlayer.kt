@@ -56,6 +56,12 @@ class QueuePlayer(player: Player) : ForwardingSimpleBasePlayer(player) {
         return Futures.immediateVoidFuture()
     }
 
+    /** Also pauses, because ExoPlayer would otherwise go on by itself once it is prepared again. */
+    override fun handleStop(): ListenableFuture<*> {
+        player.pause()
+        return super.handleStop()
+    }
+
     override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
         val original = originalOrder
         if (shuffleModeEnabled && original == null) {
