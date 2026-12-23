@@ -86,6 +86,8 @@ class BackupScreenTest : AppTest() {
         tapRow(R.string.restore)
         waitForText(string(R.string.restored_nothing))
         pressBack()
+        // Before that, Back would close the page that the tap opens.
+        waitForDescription(string(R.string.settings))
         tapText(string(R.string.playlists))
         tapText(string(R.string.favorites))
         waitForText(shortAlbum.songs[0])
