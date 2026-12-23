@@ -3,7 +3,12 @@ package io.github.ladysharkyshark.obelus.ui
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ladysharkyshark.obelus.obelus
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /** An album and its songs, which are named after their files because they have no tags. */
 data class TestAlbum(
@@ -52,6 +57,14 @@ val testLibrary: File by lazy {
         if (album == shortAlbum) {
             File(folder, "01 - ${album.songs[0]}.lrc").writeText("[00:00.00]First line\n[00:02.00]Second line\n")
         }
+    }
+    // An earlier run can leave albums behind. They would look like a finished scan before the first
+    // one has begun, which then replaces what a test has stored in the meantime.
+    val app = instrumentation.targetContext.obelus
+    runBlocking {
+        val dao = app.database.library()
+        dao.deleteAlbums(dao.knownAlbums().map { it.folder })
+        withTimeout(10.seconds) { app.albums.first { it?.isEmpty() == true } }
     }
     library
 }
