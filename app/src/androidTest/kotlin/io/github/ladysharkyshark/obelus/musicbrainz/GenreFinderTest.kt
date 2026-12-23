@@ -194,7 +194,7 @@ class GenreFinderTest {
         )
 
     private suspend fun genres(folder: String) =
-        database.library().genresOfAlbum(folder).first()
+        database.library().genresOfAlbums(listOf(folder)).first().map { it.name }
 
     private fun id(number: Int) = "00000000-0000-4000-8000-%012d".format(number)
 

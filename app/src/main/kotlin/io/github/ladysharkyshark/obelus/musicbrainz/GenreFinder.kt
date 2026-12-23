@@ -100,4 +100,4 @@ private fun Tagged.genres(): List<Votes> =
         .take(GENRES_PER_ALBUM)
 
 /** Artists without a MusicBrainz ID have a key made of their name, and joint ones several IDs. */
-private fun isId(key: String) = key.length == 36 && runCatching { UUID.fromString(key) }.isSuccess
+internal fun isId(key: String) = key.length == 36 && runCatching { UUID.fromString(key) }.isSuccess

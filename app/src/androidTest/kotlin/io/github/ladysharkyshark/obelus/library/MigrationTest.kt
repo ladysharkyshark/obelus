@@ -233,7 +233,7 @@ class MigrationTest {
             assertEquals(listOf(imported), database.imports().all())
             assertEquals(
                 listOf("Witch House"),
-                database.library().genresOfAlbum("/a").first(),
+                database.library().genresOfAlbums(listOf("/a")).first().map { it.name },
             )
 
             val dao = database.genres()
@@ -352,6 +352,35 @@ class MigrationTest {
             assertEquals(listOf("†††"), library.songArtists().first().map { it.name })
             assertEquals(3, database.listening().allPlays().size)
             assertEquals(3, database.listening().allFavorites().size)
+        } finally {
+            database.close()
+        }
+    }
+
+    /** From the first public version. */
+    @Test
+    fun version8KeepsTheHistoryAndHoldsPopularity() = runBlocking {
+        helper.createDatabase(7).use {
+            it.execSQL("INSERT INTO Favorite (songKey, addedAt) VALUES ('key', 7)")
+            it.execSQL(
+                """
+                INSERT INTO Play
+                (songKey, startedAt, listenedMs, durationMs, title, artist, album, albumArtist)
+                VALUES ('key', 1, 2000, 4000, 'Title', '†††', 'Album', '†††')
+                """
+            )
+        }
+        helper.runMigrationsAndValidate(8, emptyList()).close()
+
+        val database =
+            Room.databaseBuilder<LibraryDatabase>(instrumentation.targetContext, file.path)
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        try {
+            assertEquals("†††", database.listening().allPlays().single().artist)
+            assertEquals(listOf(Favorite("key", 7)), database.listening().allFavorites())
+            database.popularity().store(listOf(Popularity("recording", 5, checkedAt = 1)))
+            assertEquals(emptyList<String>(), database.popularity().toLookUp(before = 0))
         } finally {
             database.close()
         }
