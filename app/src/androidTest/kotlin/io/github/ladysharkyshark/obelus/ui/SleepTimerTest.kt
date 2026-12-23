@@ -31,6 +31,15 @@ class SleepTimerTest : AppTest() {
     private val isAwake
         get() = app.getSystemService(PowerManager::class.java).isInteractive
 
+    private lateinit var wasLockScreenOff: String
+
+    /** The emulator comes without a lock screen. This one opens with a swipe. */
+    @Before
+    fun switchLockScreenOn() {
+        wasLockScreenOff = shell("locksettings get-disabled").trim()
+        shell("locksettings set-disabled false")
+    }
+
     @Before
     fun forgetPlays() {
         runBlocking { app.database.useWriterConnection { it.executeSQL("DELETE FROM Play") } }
@@ -40,6 +49,7 @@ class SleepTimerTest : AppTest() {
     fun unlockAgain() {
         app.sleepTimer.value = null
         unlock()
+        shell("locksettings set-disabled $wasLockScreenOff")
     }
 
     @Test
@@ -109,6 +119,24 @@ class SleepTimerTest : AppTest() {
     }
 
     @Test
+    fun withoutALockScreenTheScreenDecides() {
+        shell("locksettings set-disabled true")
+        playForever()
+        app.sleepTimer.value = 6.seconds
+        shell("input keyevent KEYCODE_SLEEP")
+        waitUntil("the screen is off") { !isAwake }
+        Thread.sleep(2_000)
+        shell("input keyevent KEYCODE_WAKEUP")
+        waitUntil("the screen is on") { isAwake }
+        assertTrue("there is no lock screen", !isLocked)
+        Thread.sleep(6_000)
+        assertPlaying()
+
+        shell("input keyevent KEYCODE_SLEEP")
+        waitUntil("the music stops") { !isPlaying() }
+    }
+
+    @Test
     fun controllingTheMusicStartsOver() {
         playForever()
         app.sleepTimer.value = 6.seconds
@@ -123,11 +151,11 @@ class SleepTimerTest : AppTest() {
     @Test
     fun waitsWhileTheMusicIsPaused() {
         playForever()
-        app.sleepTimer.value = 3.seconds
+        app.sleepTimer.value = 6.seconds
         lock()
         shell("cmd media_session dispatch pause")
         waitUntil("it is paused") { !isPlaying() }
-        Thread.sleep(4_000)
+        Thread.sleep(7_000)
         assertNotNull("still on", app.sleepTimer.value)
         shell("cmd media_session dispatch play")
         waitUntil("it plays again") { isPlaying() }
@@ -167,7 +195,10 @@ class SleepTimerTest : AppTest() {
     private fun waitUntil(what: String, condition: () -> Boolean) {
         val start = TimeSource.Monotonic.markNow()
         while (!condition()) {
-            assertTrue("waited in vain until $what", start.elapsedNow() < 15.seconds)
+            assertTrue(
+                "waited in vain until $what (awake: $isAwake, locked: $isLocked)",
+                start.elapsedNow() < 15.seconds,
+            )
             Thread.sleep(50)
         }
     }
