@@ -39,7 +39,8 @@ Material 3 on the outside, Rust on the inside.
 **Your library**
 
 - Albums are listed by album artist, so guest appearances don't fill the list with extra artists.
-- Covers come from the tags or from a `cover` image in the album's folder: AVIF, JPEG, PNG or WebP.
+- Covers come from the tags or from a `cover` image in the album's folder (AVIF, JPEG, PNG or WebP),
+  whichever has the higher resolution.
 - Folders with a `.nomedia` file are scanned too, so covers can stay out of the photo gallery.
 - Related [genres](docs/genres.md) are grouped into families, and missing ones are looked up on MusicBrainz.
 - Artists show their genres, and which of your songs by them are the most [popular](docs/popular-songs.md)

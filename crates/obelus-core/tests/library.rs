@@ -144,7 +144,9 @@ fn reads_opus_in_ogg() {
     assert_eq!(track.file.lyrics, Some(lyrics));
     let (albums, _) = find_albums(files.0.path()).unwrap();
     assert_eq!(albums.len(), 1);
-    assert_eq!(albums[0].cover, Some(cover));
+    assert_eq!(albums[0].covers.len(), 1);
+    assert_eq!(albums[0].covers[0].path, cover);
+    assert_eq!(track.cover_file, Some(cover));
 }
 
 #[test]
@@ -205,6 +207,42 @@ fn reads_flac_and_mp3_alike() {
         assert_eq!(track.gain.album, Some(1.5));
         assert!(track.embedded_picture);
     }
+}
+
+/// The parts of a PNG file that tell its size.
+fn png(side: u32) -> Vec<u8> {
+    let side = side.to_be_bytes();
+    [b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR", &side[..], &side[..]].concat()
+}
+
+#[test]
+fn prefers_the_cover_with_the_most_pixels() {
+    let files = Files::new();
+    let folder = "Artist/(2001) Album";
+    let song = files.add(&format!("{folder}/01 - Song.flac"), FLAC);
+    let cover_file = || only_track(&files.scan()).cover_file.clone();
+    assert_eq!(cover_file(), None);
+
+    let mut tag = Tag::new(TagType::VorbisComments);
+    let picture = Picture::unchecked(png(600)).pic_type(PictureType::CoverFront);
+    tag.push_picture(picture.mime_type(MimeType::Png).build());
+    tag.save_to_path(&song, WriteOptions::default()).unwrap();
+    assert_eq!(cover_file(), None);
+    let jpg = files.add(&format!("{folder}/cover.jpg"), b"damaged");
+    assert_eq!(cover_file(), None);
+    fs::write(&jpg, png(600)).unwrap();
+    assert_eq!(cover_file(), None);
+    // Its format counts, not its name.
+    fs::write(&jpg, png(601)).unwrap();
+    assert_eq!(cover_file(), Some(jpg.clone()));
+    // The real thing, 640 pixels wide and high.
+    let avif = files.add(
+        &format!("{folder}/cover.avif"),
+        include_bytes!("images/640.avif"),
+    );
+    assert_eq!(cover_file(), Some(avif));
+    fs::write(&jpg, png(1000)).unwrap();
+    assert_eq!(cover_file(), Some(jpg));
 }
 
 #[test]
@@ -581,6 +619,8 @@ fn fingerprints_notice_every_change() {
     };
     files.add("Artist/(2001) A/cover.avif", b"");
     changes_only_a("new cover");
+    files.add("Artist/(2001) A/cover.avif", b"larger");
+    changes_only_a("changed cover");
     files.add("Artist/(2001) A/01 - Song.lrc", b"");
     changes_only_a("new lyrics");
     let song = files.add("Artist/(2001) A/02 - Song.mp3", MP3);

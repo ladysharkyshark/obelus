@@ -14,6 +14,7 @@ mod tags;
 mod text;
 
 use std::borrow::Cow;
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -21,7 +22,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 use std::{fmt, io};
 
-use walkdir::WalkDir;
+use imagesize::{ImageResult, ImageSize};
+use walkdir::{Metadata, WalkDir};
 
 use layout::Place;
 pub use names::{Genre, Person};
@@ -32,16 +34,25 @@ pub use text::read as read_text;
 
 /// Part of every fingerprint. Raise it when songs should be read again, because this code now
 /// understands them differently.
-const SCANNER_VERSION: u32 = 5;
+const SCANNER_VERSION: u32 = 6;
 
 /// The files of one album, which have not been opened yet.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct AlbumFolder {
     pub path: PathBuf,
     pub songs: Vec<SongFile>,
-    pub cover: Option<PathBuf>,
+    /// More than one if there are several formats, such as `cover.avif` and `cover.jpg`.
+    pub covers: Vec<CoverFile>,
     /// Differs when any file of the album was added, removed or changed.
     pub fingerprint: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
+pub struct CoverFile {
+    pub path: PathBuf,
+    pub size: u64,
+    /// In milliseconds since 1970.
+    pub modified: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Record)]
@@ -80,6 +91,9 @@ pub struct Track {
     pub gain: Gain,
     pub musicbrainz: MusicBrainz,
     pub embedded_picture: bool,
+    /// The cover file of the album, if it is the one to show: it has more pixels than the embedded
+    /// picture, or there is none.
+    pub cover_file: Option<PathBuf>,
     pub embedded_lyrics: bool,
 }
 
@@ -251,7 +265,7 @@ pub fn find_albums(root: &Path) -> io::Result<(Vec<AlbumFolder>, Vec<Issue>)> {
     std::fs::read_dir(root)?;
 
     let mut songs = Vec::new();
-    let mut covers = BTreeMap::new();
+    let mut covers = BTreeMap::<PathBuf, Vec<CoverFile>>::new();
     let mut lyrics = HashSet::new();
     let mut issues = Vec::new();
     let mut skip = |path: &Path, problem| {
@@ -284,11 +298,7 @@ pub fn find_albums(root: &Path) -> io::Result<(Vec<AlbumFolder>, Vec<Issue>)> {
                 Ok(metadata) => songs.push(SongFile {
                     path: entry.into_path(),
                     size: metadata.len(),
-                    modified: metadata
-                        .modified()
-                        .ok()
-                        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-                        .map_or(0, |time| time.as_millis() as u64),
+                    modified: modified(&metadata),
                     lyrics: None,
                 }),
                 Err(error) => skip(path, Problem::Unreadable(error.to_string())),
@@ -302,9 +312,19 @@ pub fn find_albums(root: &Path) -> io::Result<(Vec<AlbumFolder>, Vec<Issue>)> {
                 if let (Some(folder), Some(stem)) = (path.parent(), path.file_stem())
                     && stem.eq_ignore_ascii_case("cover")
                 {
-                    covers
-                        .entry(folder.to_owned())
-                        .or_insert_with(|| path.to_owned());
+                    match entry.metadata() {
+                        Ok(metadata) => {
+                            covers
+                                .entry(folder.to_owned())
+                                .or_default()
+                                .push(CoverFile {
+                                    path: path.to_owned(),
+                                    size: metadata.len(),
+                                    modified: modified(&metadata),
+                                })
+                        }
+                        Err(error) => skip(path, Problem::Unreadable(error.to_string())),
+                    }
                 }
             }
             _ => {}
@@ -323,23 +343,47 @@ pub fn find_albums(root: &Path) -> io::Result<(Vec<AlbumFolder>, Vec<Issue>)> {
         albums.entry(folder).or_default().push(song);
     }
     let albums = albums.into_iter().map(|(path, songs)| {
-        let cover = covers.remove(&path);
+        let covers = covers.remove(&path).unwrap_or_default();
         let mut hasher = DefaultHasher::new();
-        (SCANNER_VERSION, &songs, &cover).hash(&mut hasher);
+        (SCANNER_VERSION, &songs, &covers).hash(&mut hasher);
         AlbumFolder {
             path,
             songs,
-            cover,
+            covers,
             fingerprint: hasher.finish().cast_signed(),
         }
     });
     Ok((albums.collect(), issues))
 }
 
+/// In milliseconds since 1970.
+fn modified(metadata: &Metadata) -> u64 {
+    metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |time| time.as_millis() as u64)
+}
+
+/// How many pixels a picture has, or zero if that can't be told. Whatever is wrong with the picture,
+/// the song can still be played.
+fn pixels(measure: impl FnOnce() -> ImageResult<ImageSize>) -> u64 {
+    match catch_unwind(AssertUnwindSafe(measure)) {
+        Ok(Ok(size)) => size.width as u64 * size.height as u64,
+        _ => 0,
+    }
+}
+
 /// Reads the songs of an album. Songs that cannot be played are left out and reported.
 pub fn read_album(folder: &AlbumFolder) -> (Vec<Track>, Vec<Issue>) {
     // The library, above the artist folder.
     let root = folder.path.ancestors().nth(2).unwrap_or(&folder.path);
+    // The first one if several are the largest.
+    let cover = folder
+        .covers
+        .iter()
+        .map(|cover| (&*cover.path, pixels(|| imagesize::size(&cover.path))))
+        .min_by_key(|(_, pixels)| Reverse(*pixels));
     let mut tracks = Vec::new();
     let mut issues = Vec::new();
     for song in &folder.songs {
@@ -347,7 +391,7 @@ pub fn read_album(folder: &AlbumFolder) -> (Vec<Track>, Vec<Issue>) {
         match song.path.strip_prefix(root).ok().and_then(layout::parse) {
             Some(place) => {
                 // One song that a library can't cope with must not keep the others from being read.
-                let read = AssertUnwindSafe(|| tags::read(song, &place, &mut problems));
+                let read = AssertUnwindSafe(|| tags::read(song, &place, cover, &mut problems));
                 match catch_unwind(read) {
                     Ok(Ok(track)) => tracks.push(track),
                     Ok(Err(problem)) => problems.push(problem),
@@ -366,7 +410,7 @@ pub fn read_album(folder: &AlbumFolder) -> (Vec<Track>, Vec<Issue>) {
 
     let mut problems = Vec::new();
     check_album(&tracks, &mut problems);
-    if folder.cover.is_none() {
+    if folder.covers.is_empty() {
         let without: Vec<_> = tracks.iter().filter(|t| !t.embedded_picture).collect();
         if !tracks.is_empty() && without.len() == tracks.len() {
             problems.push(Problem::NoArtwork);
