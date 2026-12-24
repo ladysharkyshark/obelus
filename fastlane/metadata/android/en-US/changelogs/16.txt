@@ -1,0 +1,8 @@
+- A sleep timer that waits until you stop using the phone, and keeps what you slept through out of your statistics
+- Can send plays and favorites to ListenBrainz, and show what you play on Discord (or Revenge). Both off by default
+- Played songs stay in the queue
+- The sharpest cover of an album is shown
+- Better original dates of reissues. All songs are read again once
+- A log in the settings, for when something fails
+
+After this update, 0.7.0 can't open the app's data. Save a backup first.
