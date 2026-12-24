@@ -74,7 +74,7 @@ class ListenSender(
     /** Null while nothing can be sent. */
     private val token: Flow<String?> =
         combine(isAllowed, account) { isAllowed, account ->
-                account?.token.takeIf { isAllowed && !account!!.isRefused }
+                account?.takeIf { isAllowed && !it.isRefused }?.token
             }
             .distinctUntilChanged()
 

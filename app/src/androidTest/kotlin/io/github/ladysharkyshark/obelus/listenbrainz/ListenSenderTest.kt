@@ -188,6 +188,9 @@ class ListenSenderTest {
         sender.disconnect()
         assertNull(sender.account.first())
         assertFalse("the token is gone", "new" in file.readText())
+        play("C")
+        sender.send()
+        assertEquals("nothing without an account", listOf("A", "B"), server.submitted)
     }
 
     @Test
