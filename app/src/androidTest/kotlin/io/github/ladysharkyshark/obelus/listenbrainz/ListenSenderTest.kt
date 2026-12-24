@@ -161,7 +161,11 @@ class ListenSenderTest {
         // Also when that changes while it is sending.
         isAllowed.value = true
         repeat(ListenBrainz.MAX_LISTENS) { play("$it") }
-        server.onRequest = { isAllowed.value = false }
+        server.onRequest = {
+            isAllowed.value = false
+            // So that it is still waiting for the answer when it is told to stop.
+            Thread.sleep(500)
+        }
         sender.send()
         assertEquals(1, server.requests.size)
     }

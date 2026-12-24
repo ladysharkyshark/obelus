@@ -7,7 +7,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -99,6 +101,10 @@ class ListenBrainz(val version: String) {
             lastAnswer?.let { delay(PAUSE - it.elapsedNow()) }
             try {
                 runInterruptible(Dispatchers.IO) { request(path, question, token) }
+            } catch (e: IOException) {
+                // Canceling interrupts the thread, which can look like a broken connection.
+                currentCoroutineContext().ensureActive()
+                throw e
             } finally {
                 lastAnswer = TimeSource.Monotonic.markNow()
             }
