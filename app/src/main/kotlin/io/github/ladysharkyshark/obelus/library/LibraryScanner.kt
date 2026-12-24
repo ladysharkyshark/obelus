@@ -155,8 +155,7 @@ private fun read(folder: AlbumFolder, addedAt: Long?, isHarmful: Boolean): Scann
         }
 
 private fun scanned(folder: AlbumFolder, album: ReadAlbum, addedAt: Long?): ScannedAlbum {
-    val coverFile = folder.cover?.let { Uri.fromFile(File(it)).toString() }
-    val songs = album.tracks.map { it.toEntity(folder.path, coverFile) }
+    val songs = album.tracks.map { it.toEntity(folder.path) }
     // Tracks can disagree, which the report mentions. The first one speaks for the album.
     val first = album.tracks.firstOrNull()
     return ScannedAlbum(
@@ -199,7 +198,7 @@ private fun scanned(folder: AlbumFolder, album: ReadAlbum, addedAt: Long?): Scan
     )
 }
 
-private fun Track.toEntity(albumFolder: String, coverFile: String?) =
+private fun Track.toEntity(albumFolder: String) =
     Song(
         path = file.path,
         albumFolder = albumFolder,
@@ -215,7 +214,8 @@ private fun Track.toEntity(albumFolder: String, coverFile: String?) =
         track = track.toInt(),
         durationMs = duration.toMillis(),
         artwork =
-            if (embeddedPicture) embeddedArtwork(file.path, file.modified.toLong()) else coverFile,
+            coverFile?.let { Uri.fromFile(File(it)).toString() }
+                ?: if (embeddedPicture) embeddedArtwork(file.path, file.modified.toLong()) else null,
         hasLyrics = embeddedLyrics || file.lyrics != null,
         lyricsFile = file.lyrics,
         recordingId = musicbrainz.recording,

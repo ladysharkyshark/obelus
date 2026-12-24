@@ -9,13 +9,13 @@ use std::time::Duration;
 use lofty::config::{ParseOptions, ParsingMode};
 use lofty::error::FileParseError;
 use lofty::file::{AudioFile, FileType, TaggedFile, TaggedFileExt};
-use lofty::picture::PictureType;
+use lofty::picture::{Picture, PictureType};
 use lofty::probe::Probe;
 use lofty::tag::{ItemKey, Tag, TagType};
 use unicode_normalization::UnicodeNormalization;
 
 use super::text::{self, Text};
-use super::{Credit, Format, Gain, Genre, MusicBrainz, Place, Problem, SongFile, Track};
+use super::{Credit, Format, Gain, Genre, MusicBrainz, Place, Problem, SongFile, Track, pixels};
 
 /// In characters. Much longer texts can't be read from the database, and take long to draw.
 const MAX_LENGTH: usize = 1000;
@@ -26,9 +26,11 @@ const MAX_DURATION: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 const LYRICS: [ItemKey; 2] = [ItemKey::Lyrics, ItemKey::UnsyncLyrics];
 
+/// `cover` is the largest cover file of the album, and how many pixels it has.
 pub(super) fn read(
     song: &SongFile,
     place: &Place<'_>,
+    cover: Option<(&Path, u64)>,
     problems: &mut Vec<Problem>,
 ) -> Result<Track, Problem> {
     let path = &song.path;
@@ -196,6 +198,11 @@ pub(super) fn read(
         duration = Duration::ZERO;
     }
 
+    let picture = front_cover(tag);
+    let cover_file = cover.filter(|(_, cover_pixels)| {
+        picture.is_none_or(|it| *cover_pixels > pixels(|| imagesize::blob_size(it.data())))
+    });
+
     Ok(Track {
         file: song.clone(),
         format,
@@ -211,7 +218,8 @@ pub(super) fn read(
         genres,
         gain,
         musicbrainz,
-        embedded_picture: tag.picture_count() > 0,
+        embedded_picture: picture.is_some(),
+        cover_file: cover_file.map(|(path, _)| path.to_owned()),
         embedded_lyrics: LYRICS
             .into_iter()
             .flat_map(|key| tag.get_strings(key))
@@ -391,14 +399,15 @@ pub(super) fn describe(error: &dyn std::error::Error) -> String {
 }
 
 /// The front cover, or else the first picture there is.
+fn front_cover(tag: &Tag) -> Option<&Picture> {
+    tag.get_picture_type(PictureType::CoverFront)
+        .or_else(|| tag.pictures().first())
+}
+
+/// The picture that [`read`] has compared with the cover file.
 pub fn embedded_picture(song: &Path) -> Result<Option<Vec<u8>>, String> {
     let tag = read_tag(song, ParseOptions::new())?;
-    Ok(tag.and_then(|tag| {
-        let front = tag.get_picture_type(PictureType::CoverFront);
-        front
-            .or_else(|| tag.pictures().first())
-            .map(|picture| picture.data().to_vec())
-    }))
+    Ok(tag.and_then(|tag| Some(front_cover(&tag)?.data().to_vec())))
 }
 
 pub fn embedded_lyrics(song: &Path) -> Result<Vec<String>, String> {
