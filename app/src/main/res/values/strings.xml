@@ -476,6 +476,16 @@
     <string name="listenbrainz_account_none">Not connected yet. Tap to connect it.</string>
     <string name="listenbrainz_account_refused">ListenBrainz no longer accepts the token of %1$s. Tap to enter the new one.</string>
     <string name="listenbrainz_account_done">%1$s. Everything is sent.</string>
+    <string name="listenbrainz_account_nothing">%1$s. Nothing was sent yet, because no song in your history was heard for half of it or four minutes.</string>
+    <string name="listenbrainz_account_sent">%1$s. Plays sent: %2$d, the last time on %3$s.</string>
+    <string name="listenbrainz_account_left_out">Refused by ListenBrainz: %1$d. The log says why.</string>
+    <string name="listenbrainz_send_now">Send now</string>
+    <string name="listenbrainz_send_now_summary">Also happens by itself, after every song and once there is a connection</string>
+    <string name="listenbrainz_sending">Sending…</string>
+    <string name="listenbrainz_send_done">Sent just now: %1$d. Plays that ListenBrainz has: %2$d.</string>
+    <string name="listenbrainz_send_failed">That didn\'t work. %1$s</string>
+    <string name="listenbrainz_send_again">Send everything again</string>
+    <string name="listenbrainz_send_again_text">If plays are missing there, you can send everything again. It ignores those that it already has.</string>
     <plurals name="listenbrainz_account_waiting">
         <item quantity="one">%1$s. %2$d play is waiting to be sent.</item>
         <item quantity="other">%1$s. %2$d plays are waiting to be sent.</item>
@@ -501,4 +511,9 @@
     <string name="about">About</string>
     <string name="licenses">Licenses</string>
     <string name="licenses_summary">The open source software inside Obelus</string>
+    <string name="log">Log</string>
+    <string name="log_summary">What Obelus did in the background, and what went wrong</string>
+    <string name="log_note">Newest first. It can name songs, files and accounts, so have a look before sharing it.</string>
+    <string name="log_empty">Nothing has happened yet</string>
+    <string name="log_clear">Clear</string>
 </resources>

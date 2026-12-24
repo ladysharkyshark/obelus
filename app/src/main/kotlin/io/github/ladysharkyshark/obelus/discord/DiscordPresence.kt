@@ -1,7 +1,7 @@
 package io.github.ladysharkyshark.obelus.discord
 
-import android.util.Log
 import androidx.media3.common.Player
+import io.github.ladysharkyshark.obelus.Log
 import io.github.ladysharkyshark.obelus.library.LibraryDao
 import io.github.ladysharkyshark.obelus.library.Song
 import java.io.IOException

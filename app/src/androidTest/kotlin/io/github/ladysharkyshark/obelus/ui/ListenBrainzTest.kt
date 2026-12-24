@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ladysharkyshark.obelus.Log
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Play
 import io.github.ladysharkyshark.obelus.listenbrainz.FakeListenBrainz
@@ -68,7 +69,12 @@ class ListenBrainzTest : AppTest() {
         assertEquals(emptyList<String>(), server.submitted)
         enterToken("secret-token")
         eventually("the earlier play is sent") { "Before connecting" in server.submitted }
-        waitForText(string(R.string.listenbrainz_account_done, "somebody"))
+        // Followed by when that was.
+        val sent = string(R.string.listenbrainz_account_sent, "somebody", 1, "")
+        eventually("it says what was sent") { isShown(sent.dropLast(1), substring = true) }
+
+        scrollAndTap(string(R.string.listenbrainz_send_now))
+        waitForText(string(R.string.listenbrainz_send_done, 0, 1))
 
         play("After connecting")
         eventually("a new play is sent by itself") { "After connecting" in server.submitted }
@@ -77,6 +83,7 @@ class ListenBrainzTest : AppTest() {
         runBlocking { app.backups.write(backup) }
         val text = GZIPInputStream(backup.toByteArray().inputStream()).reader().readText()
         assertFalse("the token stays out of backups", "secret-token" in text)
+        assertFalse("and the log", Log.entries().any { "secret-token" in it })
     }
 
     private fun scrollAndTap(text: String) {

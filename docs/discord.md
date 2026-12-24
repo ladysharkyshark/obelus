@@ -33,7 +33,7 @@ without MusicBrainz IDs in their tags, or without a cover in the archive, are sh
   to it. `DISCORD_APPS` are the ones it tries by itself. It never uses others that offer the same
   service without being told, because any app could, to see what you play. If none of them
   answers, it tries again after 15 seconds, and then less and less often. The reasons are in
-  `adb logcat -s DiscordConnection`.
+  the [log](development.md#the-log).
 
 Discord's own way to do this is its
 [Social SDK](https://docs.discord.com/developers/discord-social-sdk/core-concepts/mobile), which isn't

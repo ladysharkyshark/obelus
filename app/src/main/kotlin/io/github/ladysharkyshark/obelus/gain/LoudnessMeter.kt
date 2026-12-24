@@ -1,7 +1,7 @@
 package io.github.ladysharkyshark.obelus.gain
 
 import android.os.Process
-import android.util.Log
+import io.github.ladysharkyshark.obelus.Log
 import io.github.ladysharkyshark.obelus.Settings
 import io.github.ladysharkyshark.obelus.core.Format
 import io.github.ladysharkyshark.obelus.core.Gain

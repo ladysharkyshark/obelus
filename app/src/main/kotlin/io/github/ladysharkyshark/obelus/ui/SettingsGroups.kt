@@ -86,6 +86,15 @@ fun settingsGroups(settings: Settings, open: (Screen) -> Unit): List<SettingsGro
                     open(Screen.Licenses)
                 }
             },
+            SettingsRow<Unit>(
+                R.string.log,
+                Level.Simple,
+                words = { listOf(getString(R.string.log_summary)) },
+            ) {
+                SettingsButton(stringResource(R.string.log), stringResource(R.string.log_summary)) {
+                    open(Screen.Log)
+                }
+            },
         ),
     )
 

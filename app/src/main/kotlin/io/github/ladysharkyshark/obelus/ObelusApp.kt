@@ -173,6 +173,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        Log.start(File(noBackupFilesDir, "log"))
         scope.launch {
             // The first value is only what it was before. Every scan looks up genres anyway.
             settings.findGenresOnline.drop(1).filter { it }.collect {

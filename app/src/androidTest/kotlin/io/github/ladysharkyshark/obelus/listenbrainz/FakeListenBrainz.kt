@@ -34,8 +34,9 @@ class FakeListenBrainz(
     val url = "http://127.0.0.1:${socket.localPort}"
     val requests = CopyOnWriteArrayList<Request>()
 
-    /** Anything but 200 comes without an answer. */
+    /** Anything but 200 comes with the [refusal]. */
     @Volatile var status = 200
+    @Volatile var refusal = "{}"
 
     /** Like the real one, refuses all plays of a request if one of them has this title. */
     @Volatile var wrongTitle: String? = null
@@ -77,7 +78,7 @@ class FakeListenBrainz(
                 )
             requests += request
             onRequest()
-            val (code, answer) = if (status == 200) answer(request) else status to "{}"
+            val (code, answer) = if (status == 200) answer(request) else status to refusal
             val body = answer.toByteArray()
             connection.getOutputStream().run {
                 write("HTTP/1.1 $code Status\r\nContent-Length: ${body.size}\r\n".toByteArray())
@@ -102,6 +103,9 @@ class FakeListenBrainz(
                 )
             }
             return 200 to "$answer"
+        }
+        if (path.endsWith("/listen-count")) {
+            return 200 to """{"payload": {"count": ${submitted.size}}}"""
         }
         val userName = accounts[request.authorization?.removePrefix("Token ")]
         if (path == "/1/validate-token") {

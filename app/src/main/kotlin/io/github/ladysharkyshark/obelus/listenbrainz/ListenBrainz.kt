@@ -1,5 +1,6 @@
 package io.github.ladysharkyshark.obelus.listenbrainz
 
+import android.net.Uri
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -38,8 +39,13 @@ private data class TokenAnswer(
     @SerialName("user_name") val userName: String? = null,
 )
 
+@Serializable private data class CountAnswer(val payload: Count) {
+    @Serializable data class Count(val count: Long)
+}
+
 /** The server doesn't want to answer this, and asking again won't change that. */
-class RefusedException(val code: Int) : Exception("ListenBrainz answered $code")
+class RefusedException(val code: Int, answer: String) :
+    Exception("ListenBrainz answered $code: ${answer.take(500)}")
 
 /**
  * Asks listenbrainz.org, by its rules: one request per second at most, and a name that says who asks.
@@ -74,16 +80,23 @@ class ListenBrainz(val version: String) {
             answer.userName.takeIf { answer.valid }
         }
 
+    /** How many plays an account has. Everybody may ask that. Throws like [listenCounts]. */
+    suspend fun playCount(userName: String): Long =
+        json
+            .decodeFromString<CountAnswer>(ask("user/${Uri.encode(userName)}/listen-count", null))
+            .payload
+            .count
+
     /**
      * Adds up to [MAX_LISTENS] to the account. Those that are there already aren't added again. The
-     * server refuses all of them if one is wrong. Throws like [listenCounts].
+     * server refuses all of them if one is wrong. Returns its answer. Throws like [listenCounts].
      */
-    suspend fun submit(token: String, listens: List<JsonObject>) {
+    suspend fun submit(token: String, listens: List<JsonObject>): String {
         val submission = buildJsonObject {
             put("listen_type", if (listens.size == 1) "single" else "import")
             putJsonArray("payload") { listens.forEach(::add) }
         }
-        ask("submit-listens", "$submission", token)
+        return ask("submit-listens", "$submission", token)
     }
 
     /** Makes a recording a loved one, or an ordinary one again. Throws like [listenCounts]. */
@@ -129,7 +142,15 @@ class ListenBrainz(val version: String) {
                     connection.inputStream.bufferedReader().use { it.readText() }
                 TOO_MANY_REQUESTS,
                 in 500..599 -> throw IOException("ListenBrainz answered $code")
-                else -> throw RefusedException(code)
+                else -> {
+                    val answer =
+                        connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    // It ends up in the log, where the token must never be.
+                    throw RefusedException(
+                        code,
+                        if (token == null) answer else answer.replace(token, "(token)"),
+                    )
+                }
             }
         } finally {
             connection.disconnect()

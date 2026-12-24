@@ -157,8 +157,8 @@ abstract class AppTest {
         compose.onNode(hasText(text) and hasAnyAncestor(isDialog())).performClick()
     }
 
-    protected fun isShown(text: String) =
-        compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    protected fun isShown(text: String, substring: Boolean = false) =
+        compose.onAllNodes(hasText(text, substring)).fetchSemanticsNodes().isNotEmpty()
 
     protected fun waitForText(text: String) = eventually("“$text” is shown") { isShown(text) }
 
