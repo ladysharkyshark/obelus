@@ -139,7 +139,8 @@ class SleepTimer(
                     return@launch
                 }
                 stopMusic()
-                reportSleep(start, duration)
+                // Up to now, because another song may have begun since the time was up.
+                onSlept(start.date, System.currentTimeMillis())
                 this@SleepTimer.duration.value = null
             }
     }
