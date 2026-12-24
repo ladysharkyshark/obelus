@@ -57,6 +57,7 @@ Material 3 on the outside, Rust on the inside.
   above the current one, where they can be selected or played again.
 - Stop ends playback and takes the notification away. The queue and your place in it stay.
 - You decide what interrupts the music and when it resumes. It can also keep playing alongside videos.
+- [ListenBrainz](docs/listenbrainz.md) can get your plays and favorites, if you want.
 
 **Looking back**
 
@@ -107,13 +108,15 @@ Artists are told apart by their MusicBrainz IDs if the tags have them, and by na
 
 ## Privacy
 
-Obelus never changes your music files. It goes online only for three things, which you can switch off one by one,
+Obelus never changes your music files. It goes online only for four things, which you can switch off one by one,
 or together, in the settings:
 
 - [Missing genres](docs/genres.md) are looked up on MusicBrainz, which sees the IDs of those albums and
   artists.
 - [Popular songs](docs/popular-songs.md) are looked up on ListenBrainz, which sees the IDs of all your
   songs, but not what you listen to.
+- Your [plays and favorites](docs/listenbrainz.md) can be sent to your account on ListenBrainz, where
+  everybody can see them. This is off until you switch it on.
 - Your [status on Discord](docs/discord.md) can show what you play. This is off until you switch it on. The
   Discord app gets the title, artist and album, and the Cover Art Archive sees the IDs of the album.
 

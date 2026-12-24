@@ -235,7 +235,7 @@ private const val COUNTS =
     "(Play.listenedMs >= :ms OR (:percent > 0 AND Play.listenedMs * 100 >= Play.durationMs * :percent))"
 
 /** Leaves out what played while the phone's owner was asleep, unless the settings want it. */
-private const val HEARD = "(:asleep OR NOT Play.asleep)"
+internal const val HEARD = "(:asleep OR NOT Play.asleep)"
 
 /** All plays that count, and when the last of them was. */
 private const val PLAYS =
@@ -248,7 +248,7 @@ private const val PLAYS =
     """
 
 /** One row per song key. The same track can exist twice, for example as FLAC and as Opus. */
-private const val SONG_BY_KEY = "(SELECT *, MIN(path) FROM Song GROUP BY key)"
+internal const val SONG_BY_KEY = "(SELECT *, MIN(path) FROM Song GROUP BY key)"
 
 @Dao
 interface ListeningDao {

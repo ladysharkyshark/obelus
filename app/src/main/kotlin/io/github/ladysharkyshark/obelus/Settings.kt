@@ -361,6 +361,17 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     val findPopularityOnline: Flow<Boolean> =
         combine(internet, popularSongs) { internet, popular -> internet && popular }
             .distinctUntilChanged()
+
+    /** Also needs an account, which isn't a setting because its token must not get into backups. */
+    val listenBrainzListens = switch("listenbrainz_listens", false, Level.Simple)
+
+    /** Whether favorites become loved songs there. Has no effect without the listens. */
+    val listenBrainzLoves = switch("listenbrainz_loves", true, Level.Advanced)
+
+    /** Whether ListenBrainz may learn right now what was played. */
+    val sendListens: Flow<Boolean> =
+        combine(internet, listenBrainzListens) { internet, listens -> internet && listens }
+            .distinctUntilChanged()
     val discordPresence = switch("discord_presence", false, Level.Simple)
 
     /** The package name of the app that shows it. Null for one that Obelus knows. */

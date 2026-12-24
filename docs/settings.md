@@ -107,6 +107,8 @@ headphones, also works then: it continues the queue, or plays up to 500 random s
 | `internet` | Simple | `true` | **Use the internet.** While this is off, Obelus never goes online, whatever the settings below say. |
 | `musicbrainz_genres` | Advanced | `true` | **Look up missing genres.** Asks musicbrainz.org about albums with songs that have no genre in their tags. [genres.md](genres.md) explains what is sent, and what happens with the answers. |
 | `popular_songs` | Advanced | `true` | **Show popular songs of artists.** On the page of an artist, up to five of your songs by them that people on listenbrainz.org listen to the most. While the internet is off, it shows what was already looked up. [popular-songs.md](popular-songs.md) explains what is sent. |
+| `listenbrainz_listens` | Simple | `false` | **Send what you play to ListenBrainz.** Adds the listening history, also from before this was switched on, to your account on listenbrainz.org, where everybody can see it. Needs the account's user token, which isn't a setting, and isn't in backups. [listenbrainz.md](listenbrainz.md) explains what is sent. |
+| `listenbrainz_loves` | Advanced | `true` | **Love your favorites on ListenBrainz.** Favorites with a MusicBrainz ID become loved songs there, and ordinary ones again when you remove them. Only has an effect while `listenbrainz_listens` is on. |
 | `discord_presence` | Simple | `false` | **Show what you play on Discord.** In your status there, for as long as the music plays, with the cover from coverartarchive.org. [discord.md](discord.md) explains what it needs, and what is sent. |
 | `discord_app` | Advanced | not set | **Discord app.** Which app on this phone shows it. Without a choice, it is Discord's own, or else Revenge. The menu lists every app that offers what Obelus needs, so an app that isn't there can't show the status. Stored as the package name. |
 
@@ -185,5 +187,6 @@ Where they take effect:
 | `auto_backup`, `auto_backup_*` | `backup/AutoBackup.kt`, and `ObelusApp.onCreate`, which schedules `BackupWorker` |
 | `internet`, `musicbrainz_genres` | `musicbrainz/GenreFinder.kt`, through `Settings.findGenresOnline`. Every feature that goes online needs a switch of its own, combined with `internet` in the same way. |
 | `popular_songs` | `ui/ArtistScreen.kt`, and with `internet` as `Settings.findPopularityOnline` in `listenbrainz/PopularityFinder.kt` |
+| `listenbrainz_listens`, `listenbrainz_loves` | `listenbrainz/ListenSender.kt`, the first with `internet` as `Settings.sendListens` |
 | `discord_presence` | `discord/DiscordPresence.kt`, with `internet` as `Settings.showOnDiscord` |
 | `discord_app` | `playback/PlaybackService.kt`, for `DiscordConnection` |
