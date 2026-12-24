@@ -9,7 +9,8 @@ This needs the MusicBrainz ID of the recording in the tags, as Picard writes it.
 those that nobody on ListenBrainz has played, are left out. So are songs that you don't have.
 
 ListenBrainz gets to see the recording IDs of your whole library, your IP address, and the name and
-version of the app. It doesn't get to see what you listen to. The settings have a switch for this, which
+version of the app. This doesn't tell it what you listen to; [sending your plays](listenbrainz.md) is separate, and off by
+default. The settings have a switch for this, which
 also hides the songs, and one that keeps the whole app offline.
 
 The answers are kept on the phone, and asked for again after 30 days.

@@ -25,6 +25,7 @@ import io.github.ladysharkyshark.obelus.backup.autoBackupRows
 import io.github.ladysharkyshark.obelus.discord.discordAppRow
 import io.github.ladysharkyshark.obelus.gain.gainGroup
 import io.github.ladysharkyshark.obelus.library.ScanState
+import io.github.ladysharkyshark.obelus.listenbrainz.listenBrainzRows
 import io.github.ladysharkyshark.obelus.musicbrainz.GenreWorker
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletButton
 import io.github.ladysharkyshark.obelus.obelus
@@ -348,6 +349,7 @@ private fun internetGroup(settings: Settings) =
             LookUpGenresAgainButton()
         },
         switchRow(R.string.popular_songs, R.string.popular_songs_summary, settings.popularSongs),
+        *listenBrainzRows(settings),
         switchRow(
             R.string.discord_presence,
             R.string.discord_presence_summary,

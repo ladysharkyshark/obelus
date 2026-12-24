@@ -25,6 +25,8 @@ import io.github.ladysharkyshark.obelus.library.artworkLoader
 import io.github.ladysharkyshark.obelus.library.genres
 import io.github.ladysharkyshark.obelus.library.groups
 import io.github.ladysharkyshark.obelus.listenbrainz.ListenBrainz
+import io.github.ladysharkyshark.obelus.listenbrainz.ListenSender
+import io.github.ladysharkyshark.obelus.listenbrainz.ListenWorker
 import io.github.ladysharkyshark.obelus.listenbrainz.PopularityFinder
 import io.github.ladysharkyshark.obelus.listenbrainz.PopularityWorker
 import io.github.ladysharkyshark.obelus.musicbrainz.GenreFinder
@@ -86,6 +88,22 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val listenBrainz by lazy { ListenBrainz(version) }
     val popularityFinder by lazy {
         PopularityFinder(database.popularity(), listenBrainz, settings.findPopularityOnline)
+    }
+
+    /** Remembers the token of the account, which Android's own backup must not get. */
+    val listenSender by lazy {
+        ListenSender(
+            database,
+            listenBrainz,
+            isAllowed = settings.sendListens,
+            sendLoves = settings.listenBrainzLoves,
+            // Only once it is over does the sleep timer know what nobody was awake to hear.
+            withAsleep =
+                combine(settings.countAsleep, sleepTimer) { withAsleep, timer ->
+                    if (withAsleep || timer == null) withAsleep else null
+                },
+            File(noBackupFilesDir, "listenbrainz.json"),
+        )
     }
 
     /**
@@ -166,6 +184,7 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
                 PopularityWorker.schedule(this@ObelusApp)
             }
         }
+        scope.launch { listenSender.news.collect { ListenWorker.schedule(this@ObelusApp) } }
         scope.launch {
             combine(
                     settings.autoBackup.map { it != AutoBackupPeriod.Never },

@@ -122,6 +122,8 @@ abstract class LibraryDatabase : RoomDatabase() {
 
     abstract fun popularity(): PopularityDao
 
+    abstract fun listens(): ListenDao
+
     abstract fun loudness(): LoudnessDao
 
     companion object {

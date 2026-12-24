@@ -2,7 +2,8 @@
 
 **Settings → Backup and Reset → Back up** saves a file named like `obelus-2026-12-22.json.gz`. It
 holds every play, every favorite, every playlist you made, the [families](genres.md) you chose for
-genres, the play counts imported from Musicolet and the settings, but no music or queue.
+genres, the play counts imported from Musicolet and the settings, but no music, queue or
+[ListenBrainz](listenbrainz.md) account.
 
 **Restore a backup** merges such a file into what is already on the phone:
 
