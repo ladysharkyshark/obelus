@@ -3,7 +3,6 @@ package io.github.ladysharkyshark.obelus.backup
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.util.Log
 import androidx.core.net.toUri
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
@@ -11,6 +10,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import io.github.ladysharkyshark.obelus.AutoBackupPeriod
+import io.github.ladysharkyshark.obelus.Log
 import io.github.ladysharkyshark.obelus.Settings
 import java.io.ByteArrayOutputStream
 import java.io.File

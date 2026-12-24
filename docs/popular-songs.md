@@ -26,7 +26,7 @@ The answers are kept on the phone, and asked for again after 30 days.
   recordings at once. There is also a list of an artist's top recordings, but that takes a request for
   each artist, is mostly about songs you don't have, and by the server's code needs an account.
 - If the server is busy, Android starts the worker again later. If it refuses to answer, the next scan
-  does. The reasons are in `adb logcat -s PopularityWorker`.
+  does. The reasons are in the [log](development.md#the-log).
 - `library/Popularity.kt` has the table with the answers, and the query for the page.
 
 Tests use `FakeListenBrainz`, a server on the phone itself, and never the real one.

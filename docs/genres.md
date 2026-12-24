@@ -41,7 +41,7 @@ tried again after 90 days, or with **Look up again** in the settings.
   [rules](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting): at most one per second, with a
   `User-Agent` that leads to this repository. It uses the search, which answers for 50 albums at once.
 - MusicBrainz is often too busy to answer. `GenreFinder` then asks up to six times within about a
-  minute. After that, Android starts the worker again later. Its reasons are in `adb logcat -s GenreWorker`.
+  minute. After that, Android starts the worker again later. Its reasons are in the [log](development.md#the-log).
 - `library/Genres.kt` has the tables. `GenreLookup` remembers what was asked, and `FoundGenre` the
   answers. Queries about genres use `GENRES_OF_SONGS`, which combines them with the tags.
 

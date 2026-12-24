@@ -1,7 +1,6 @@
 package io.github.ladysharkyshark.obelus.listenbrainz
 
 import android.content.Context
-import android.util.Log
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -9,6 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.github.ladysharkyshark.obelus.Log
 import io.github.ladysharkyshark.obelus.obelus
 import java.io.IOException
 

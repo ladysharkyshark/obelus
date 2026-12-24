@@ -114,6 +114,15 @@ The shaders are written in [AGSL](https://developer.android.com/develop/ui/views
 Android's version of GLSL. `common.agsl` explains what they can use. To add one, write the shader,
 add an entry to the enum `Visualizer` in `Settings.kt`, and the compiler points out the rest.
 
+## The log
+
+The page **Log** in the settings shows what Obelus did in the background, and what went wrong, also after a
+crash. It can be shared from there. `Log.kt` has the same functions as Android's own log and writes there as
+well, so `just logs` shows the same. The page needs its own copy because all apps share Android's log, which
+soon forgets the oldest entries. The copy is in `no_backup/log`, in two files of about 256 KB at most.
+
+It can name songs, files and accounts, but nothing secret may be written to it, such as the ListenBrainz token.
+
 ## Licenses of others
 
 The app lists the software in it, with the license texts, on the page **Licenses** in the settings.

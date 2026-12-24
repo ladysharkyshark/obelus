@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ladysharkyshark.obelus.Log
 import io.github.ladysharkyshark.obelus.library.Album
 import io.github.ladysharkyshark.obelus.library.Favorite
 import io.github.ladysharkyshark.obelus.library.LibraryDatabase
@@ -124,6 +125,10 @@ class ListenSenderTest {
         sender.send()
         assertEquals(listOf("A", "B", "C", "D"), server.submitted)
         assertEquals(0, sender.waiting.first())
+        val account = sender.account.first()!!
+        assertEquals("only what was accepted counts", 4, account.sent)
+        assertEquals(1, account.leftOut)
+        assertTrue("the log says which", Log.entries().any { "Leaving out" in it && "Wrong" in it })
     }
 
     @Test
@@ -133,6 +138,53 @@ class ListenSenderTest {
         server.status = 400
         assertThrows(RefusedException::class.java) { runBlocking { sender.send() } }
         assertEquals(2, sender.waiting.first())
+    }
+
+    @Test
+    fun sendingNowTellsHowItWent() = runBlocking {
+        play("Skipped", listenedMs = 1_000)
+        sender.sendNow()
+        assertEquals(Progress.Done(sent = 0, there = 0), sender.progress.value)
+        assertNull(sender.account.first()!!.sentAt)
+
+        play("A")
+        play("B")
+        sender.sendNow()
+        assertEquals(Progress.Done(sent = 2, there = 2), sender.progress.value)
+        assertEquals(2, sender.account.first()!!.sent)
+
+        play("C")
+        server.status = 503
+        sender.sendNow()
+        assertTrue(sender.progress.value is Progress.Failed)
+        assertEquals(1, sender.waiting.first())
+
+        isAllowed.value = false
+        val asked = server.requests.size
+        sender.sendNow()
+        assertNull(sender.progress.value)
+        assertEquals("stays offline", asked, server.requests.size)
+    }
+
+    @Test
+    fun everythingCanBeSentAgain() = runBlocking {
+        play("A")
+        sender.send()
+        sender.startOver()
+        assertEquals(1, sender.waiting.first())
+        sender.send()
+        assertEquals(listOf("A", "A"), server.submitted)
+        assertEquals(1, sender.account.first()!!.sent)
+    }
+
+    @Test
+    fun theTokenStaysOutOfTheLog() = runBlocking {
+        val token = "secret-${UUID.randomUUID()}"
+        server.status = 403
+        server.refusal = "$token isn't allowed"
+        assertEquals(ConnectResult.Unreachable, sender.connect(token))
+        assertTrue(Log.entries().any { "(token) isn't allowed" in it })
+        assertFalse(Log.entries().any { token in it })
     }
 
     @Test

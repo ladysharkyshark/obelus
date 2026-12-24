@@ -102,6 +102,8 @@ sealed interface Screen : NavKey {
     @Serializable data object MusicoletImport : Screen
 
     @Serializable data object Licenses : Screen
+
+    @Serializable data object Log : Screen
 }
 
 private enum class Tab(val screen: Screen, val label: Int, val icon: Int) {
@@ -198,6 +200,7 @@ private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
                     entry<Screen.ScanReport> { ScanReportScreen(back) }
                     entry<Screen.MusicoletImport> { MusicoletScreen(back) }
                     entry<Screen.Licenses> { LicensesScreen(back) }
+                    entry<Screen.Log> { LogScreen(back) }
                     entry<Screen.Player>(metadata = slideUp) { PlayerScreen(player, open, back) }
                 },
         )
