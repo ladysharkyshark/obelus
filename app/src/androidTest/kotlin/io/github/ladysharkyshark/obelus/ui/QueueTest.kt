@@ -457,8 +457,9 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
     private fun waitForLibrary() =
         eventually("the player is closed") { isShownInLibrary() && !isShownInPlayer() }
 
+    /** The player shows the title of its own album too. */
     private fun isShownInLibrary() =
-        compose.onAllNodes(album(shortAlbum.title)).fetchSemanticsNodes().isNotEmpty()
+        compose.onAllNodes(album(longAlbum.title)).fetchSemanticsNodes().isNotEmpty()
 
     private fun isShownInPlayer() = isOnScreen(hasContentDescription(string(R.string.position)))
 
