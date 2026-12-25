@@ -533,13 +533,43 @@ private fun TitleRow(
                 song?.let { app.database.library().artistsOfSong(it.path) } ?: flowOf(emptyList())
             }
             .collectAsStateWithLifecycle(emptyList())
+    val albums by app.albums.collectAsStateWithLifecycle()
+    val year =
+        remember(albums, song?.albumFolder) {
+            albums?.find { it.folder == song?.albumFolder }?.year.orEmpty()
+        }
     val metadata = rememberCurrentMediaItemState(player).mediaMetadata
+    val album = metadata.albumTitle?.toString().orEmpty()
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         cover()
         Column(Modifier.weight(1f)) {
+            if (album.isNotEmpty()) {
+                Row(
+                    Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = song != null) {
+                        song?.let { open(Screen.Album(it.albumFolder)) }
+                    }
+                ) {
+                    Text(
+                        album,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false).basicMarquee(),
+                    )
+                    // Apart from the album, so that it stays in view while a long name scrolls.
+                    if (year.isNotEmpty()) {
+                        Text(
+                            " \u00b7 $year",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
             Text(
                 metadata.title?.toString().orEmpty(),
                 style = MaterialTheme.typography.headlineSmall,
