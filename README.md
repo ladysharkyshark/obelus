@@ -64,6 +64,7 @@ Material 3 on the outside, Rust on the inside.
 - Favorites, your own playlists, and a list of favorites you haven't played in a while.
 - A [sleep timer](docs/sleep-timer.md) that waits until you stop using the phone, and keeps what plays while you sleep out of your statistics.
 - [Statistics](docs/wrapped.md) for the current week, month or year, and a "Wrapped" for any month or year. Both can be saved as pictures to share.
+- [Sharing](docs/sharing.md) a song or album as a link to a streaming service or its MusicBrainz page.
 - [Backups](docs/backup.md) of your history, playlists and settings, in a documented format.
 - An [import from Musicolet](docs/musicolet.md) for play counts, favorites and playlists.
 
@@ -119,8 +120,10 @@ or together, in the settings:
   everybody can see them. This is off until you switch it on.
 - Your [status on Discord](docs/discord.md) can show what you play. This is off until you switch it on. The
   Discord app gets the title, artist and album, and the Cover Art Archive sees the IDs of the album.
+- [Links](docs/sharing.md) for a song or album are looked up when you share it. MusicBrainz sees its ID,
+  and Deezer and Apple its code if MusicBrainz has no link to them.
 
-MusicBrainz, ListenBrainz and the Cover Art Archive see your IP address, and the app's name and version.
+All of these servers see your IP address, and the app's name and version.
 
 ## Building it
 

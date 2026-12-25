@@ -69,6 +69,8 @@ abstract class AppTest {
             app.musicBrainz.server = "http://127.0.0.1:1"
             app.listenBrainz.server = "http://127.0.0.1:1"
             app.coverArtArchive.server = "http://127.0.0.1:1"
+            app.catalogs.deezer = "http://127.0.0.1:1"
+            app.catalogs.apple = "http://127.0.0.1:1"
             app.settings.libraryFolder.set(testLibrary.path)
         }
         activity = ActivityScenario.launch(Intent(app, MainActivity::class.java))

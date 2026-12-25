@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.ladysharkyshark.obelus.core.GainMode
 import io.github.ladysharkyshark.obelus.core.GainSettings
 import io.github.ladysharkyshark.obelus.gain.Measure
+import io.github.ladysharkyshark.obelus.sharing.StreamingService
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -353,6 +354,36 @@ class Settings(private val dataStore: DataStore<Preferences>) {
     val findGenresOnline: Flow<Boolean> =
         combine(internet, musicBrainzGenres) { internet, genres -> internet && genres }
             .distinctUntilChanged()
+
+    val streamingLinks = switch("streaming_links", true, Level.Advanced)
+
+    /** Whether to look up right now where something can be streamed. */
+    val findLinksOnline: Flow<Boolean> =
+        combine(internet, streamingLinks) { internet, links -> internet && links }
+            .distinctUntilChanged()
+
+    val deezerLinks = switch("deezer_links", true, Level.Advanced)
+    val appleLinks = switch("apple_links", true, Level.Advanced)
+
+    /** Whether to ask Deezer itself right now. It only knows what MusicBrainz says about a song. */
+    val askDeezer: Flow<Boolean> =
+        combine(findLinksOnline, deezerLinks) { links, deezer -> links && deezer }
+            .distinctUntilChanged()
+
+    /** Whether to ask Apple itself right now, in the same way. */
+    val askApple: Flow<Boolean> =
+        combine(findLinksOnline, appleLinks) { links, apple -> links && apple }
+            .distinctUntilChanged()
+
+    /** Where the last shared link led to. It comes first the next time. */
+    val lastSharedService =
+        setting<StreamingService?, _>(
+            stringPreferencesKey("last_shared_service"),
+            null,
+            level = null,
+            { stored -> StreamingService.entries.find { it.name == stored } },
+            { it.name },
+        )
 
     /** Also decides whether artists show what was already found, so it matters while offline. */
     val popularSongs = switch("popular_songs", true, Level.Advanced)

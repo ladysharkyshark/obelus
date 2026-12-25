@@ -35,6 +35,24 @@ private data class Answer(
     val artists: List<Tagged> = emptyList(),
 )
 
+/** An address that people linked to something. */
+@Serializable
+data class Link(val type: String, val url: Address? = null, val ended: Boolean = false) {
+    @Serializable data class Address(val resource: String)
+}
+
+@Serializable
+data class Linked(
+    val id: String = "",
+    @SerialName("relations") val links: List<Link> = emptyList(),
+    /** Only releases have one. */
+    val barcode: String? = null,
+    /** Codes that name the same recording everywhere. Only recordings have these. */
+    val isrcs: List<String> = emptyList(),
+)
+
+@Serializable private data class LinkedReleases(val releases: List<Linked> = emptyList())
+
 /** The server has too much to do. It often answers a moment later. */
 class ServerBusyException : IOException("MusicBrainz is busy")
 
@@ -61,17 +79,34 @@ class MusicBrainz(version: String) {
     suspend fun artists(ids: List<String>): List<Tagged> =
         search("artist", anyOf("arid", ids)).artists
 
+    /** Links are attached to single releases, so this returns all of the group. */
+    suspend fun releasesWithLinks(releaseGroupId: String): List<Linked> =
+        json
+            .decodeFromString<LinkedReleases>(
+                get("release?release-group=$releaseGroupId&inc=url-rels&limit=100")
+            )
+            .releases
+
+    suspend fun releaseWithLinks(id: String): Linked =
+        json.decodeFromString(get("release/$id?inc=url-rels"))
+
+    suspend fun recordingWithLinks(id: String): Linked =
+        json.decodeFromString(get("recording/$id?inc=url-rels+isrcs"))
+
     private fun anyOf(field: String, ids: List<String>) = ids.joinToString(" OR ", "$field:(", ")")
 
+    private suspend fun search(entity: String, query: String): Answer {
+        val words = URLEncoder.encode(query, "UTF-8")
+        return json.decodeFromString(get("$entity?limit=$MAX_IDS&query=$words"))
+    }
+
     /** Throws an [IOException] if there is no answer. */
-    private suspend fun search(entity: String, query: String): Answer =
+    private suspend fun get(request: String): String =
         turn.withLock {
             lastAnswer?.let { delay(PAUSE - it.elapsedNow()) }
             try {
-                val words = URLEncoder.encode(query, "UTF-8")
-                val url = URL("$server/ws/2/$entity?fmt=json&limit=$MAX_IDS&query=$words")
-                val text = runInterruptible(Dispatchers.IO) { read(url) }
-                json.decodeFromString<Answer>(text)
+                val url = URL("$server/ws/2/$request&fmt=json")
+                runInterruptible(Dispatchers.IO) { read(url) }
             } finally {
                 lastAnswer = TimeSource.Monotonic.markNow()
             }

@@ -146,6 +146,9 @@ dependencies {
     androidTestImplementation(libs.androidx.test.uiautomator)
 }
 
+// Lets code that logs run in the tests without Android, where the log does nothing.
+android { testOptions { unitTests.isReturnDefaultValues = true } }
+
 /** Builds the Rust core with cargo-ndk, laid out as Android expects: `<abi>/lib*.so`. */
 @UntrackedTask(because = "Cargo decides what is out of date")
 abstract class CargoNdkBuild : DefaultTask() {

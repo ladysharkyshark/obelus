@@ -357,6 +357,38 @@ private fun internetGroup(settings: Settings) =
         ) {
             LookUpGenresAgainButton()
         },
+        switchRow(
+            R.string.streaming_links,
+            R.string.streaming_links_summary,
+            settings.streamingLinks,
+            Condition(settings.internet) {
+                getString(R.string.no_effect_while_off, getString(R.string.use_internet))
+            },
+        ),
+        switchRow(
+            R.string.deezer_links,
+            R.string.deezer_links_summary,
+            settings.deezerLinks,
+            Condition(settings.findLinksOnline) {
+                getString(
+                    R.string.no_effect_while_either_off,
+                    getString(R.string.use_internet),
+                    getString(R.string.streaming_links),
+                )
+            },
+        ),
+        switchRow(
+            R.string.apple_links,
+            R.string.apple_links_summary,
+            settings.appleLinks,
+            Condition(settings.findLinksOnline) {
+                getString(
+                    R.string.no_effect_while_either_off,
+                    getString(R.string.use_internet),
+                    getString(R.string.streaming_links),
+                )
+            },
+        ),
         switchRow(R.string.popular_songs, R.string.popular_songs_summary, settings.popularSongs),
         *listenBrainzRows(settings),
         switchRow(
