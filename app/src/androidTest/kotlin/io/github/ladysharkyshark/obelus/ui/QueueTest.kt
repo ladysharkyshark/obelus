@@ -134,7 +134,7 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
         // Slowly, and with something that can be touched below the finger.
         openPlayer()
         val finger = Finger(centerOf(hasContentDescription(string(R.string.next))))
-        finger.moveBy(Offset(0f, -rootHeight * 0.4f))
+        repeat(6) { finger.moveBy(Offset(0f, -rootHeight * 0.1f)) }
         finger.lift()
         if (position == QueuePosition.Below) {
             waitForQueuePage()
@@ -158,14 +158,14 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
         val before = boundsOf(slider)
         val finger = Finger(Offset(rootWidth / 2, rootHeight * 0.2f))
         val start = finger.position
-        repeat(8) { finger.moveBy(Offset(0f, rootHeight * 0.05f)) }
+        repeat(4) { finger.moveBy(Offset(0f, rootHeight * 0.05f)) }
         compose.waitForIdle()
         val moved = boundsOf(slider).top - before.top
         val slop = 40 * app.resources.displayMetrics.density
         assertEquals("follows the finger", finger.position.y - start.y, moved, slop)
         assertTrue("the library appears behind it", isShownInLibrary())
 
-        repeat(7) { finger.moveBy(Offset(0f, -rootHeight * 0.05f)) }
+        repeat(3) { finger.moveBy(Offset(0f, -rootHeight * 0.05f)) }
         finger.lift()
         eventually("the player is back in its place") { boundsOf(slider) == before }
         eventually("the library is gone") { !isShownInLibrary() }
@@ -180,7 +180,7 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
             QueuePosition.Below ->
                 compose.onRoot().performTouchInput {
                     // Further than the player's page is high, so there is some left at its start.
-                    swipe(Offset(centerX, height * 0.05f), Offset(centerX, height * 0.98f), 600)
+                    swipe(Offset(centerX, height * 0.12f), Offset(centerX, height * 0.98f), 600)
                 }
             QueuePosition.Right -> {
                 quickSwipeDown()
