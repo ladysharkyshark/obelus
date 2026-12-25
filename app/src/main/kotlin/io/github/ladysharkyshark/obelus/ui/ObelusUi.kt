@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
@@ -45,6 +47,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.Shortcut
 import io.github.ladysharkyshark.obelus.library.WrappedPeriod
@@ -250,10 +253,15 @@ private val slideUp =
                 targetContentZIndex = -1f,
             )
         } +
-        NavDisplay.predictivePopTransitionSpec {
+        NavDisplay.predictivePopTransitionSpec { edge ->
             ContentTransform(
                 EnterTransition.None,
-                slideOutVertically { it },
+                // Swiping down starts at no edge, and the page has to stay below the finger.
+                if (edge == NavigationEvent.EDGE_NONE) {
+                    slideOutVertically(tween(300, easing = LinearEasing)) { it }
+                } else {
+                    slideOutVertically { it }
+                },
                 targetContentZIndex = -1f,
             )
         }

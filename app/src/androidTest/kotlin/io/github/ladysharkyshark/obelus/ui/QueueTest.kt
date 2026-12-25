@@ -125,6 +125,121 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
     }
 
     @Test
+    fun swipingDownClosesThePlayer() {
+        queue(shortAlbum.title)
+        openPlayer()
+        quickSwipeDown()
+        waitForLibrary()
+
+        // Slowly, and with something that can be touched below the finger.
+        openPlayer()
+        val finger = Finger(centerOf(hasContentDescription(string(R.string.next))))
+        repeat(6) { finger.moveBy(Offset(0f, -rootHeight * 0.1f)) }
+        finger.lift()
+        if (position == QueuePosition.Below) {
+            waitForQueuePage()
+            tap(R.string.back_to_player)
+        }
+        waitForPlayerPage()
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput {
+            swipe(Offset(centerX, height * 0.2f), Offset(centerX, height * 0.8f), 2_000)
+        }
+        waitForLibrary()
+        assertEquals("nothing was tapped", "Alpha", currentSong())
+    }
+
+    @Test
+    fun playerFollowsTheFingerAndReturnsIfItGoesBack() {
+        queue(shortAlbum.title)
+        openPlayer()
+        compose.waitForIdle()
+        val slider = hasContentDescription(string(R.string.position))
+        val before = boundsOf(slider)
+        val finger = Finger(Offset(rootWidth / 2, rootHeight * 0.2f))
+        val start = finger.position
+        repeat(4) { finger.moveBy(Offset(0f, rootHeight * 0.05f)) }
+        compose.waitForIdle()
+        val moved = boundsOf(slider).top - before.top
+        val slop = 40 * app.resources.displayMetrics.density
+        assertEquals("follows the finger", finger.position.y - start.y, moved, slop)
+        assertTrue("the library appears behind it", isShownInLibrary())
+
+        repeat(3) { finger.moveBy(Offset(0f, -rootHeight * 0.05f)) }
+        finger.lift()
+        eventually("the player is back in its place") { boundsOf(slider) == before }
+        eventually("the library is gone") { !isShownInLibrary() }
+        openQueuePage()
+    }
+
+    @Test
+    fun swipingDownFromTheQueueStopsAtThePlayer() {
+        openQueue(shortAlbum)
+        select("Bravo")
+        when (position) {
+            QueuePosition.Below ->
+                compose.onRoot().performTouchInput {
+                    // Further than the player's page is high, so there is some left at its start.
+                    swipe(Offset(centerX, height * 0.12f), Offset(centerX, height * 0.98f), 600)
+                }
+            QueuePosition.Right -> {
+                quickSwipeDown()
+                compose.waitForIdle()
+                assertTrue("the queue is still open", isShown(selected(1)))
+                // Android stretches the list and catches fingers until it is back in shape, in real
+                // time that Compose doesn't wait for.
+                Thread.sleep(2_000)
+                quickSwipeBack()
+            }
+        }
+        waitForPlayerPage()
+        compose.waitForIdle()
+        waitForPlayerPage()
+        // Also with a selection left behind on the queue's page.
+        quickSwipeDown()
+        waitForLibrary()
+    }
+
+    @Test
+    fun swipingDownOverLyricsScrollsThem() {
+        queue(shortAlbum.title)
+        openPlayer()
+        tap(R.string.lyrics)
+        waitForText("Second line")
+        compose.waitForIdle()
+        quickSwipeDown()
+        compose.waitForIdle()
+        waitForPlayerPage()
+        // Beside them, it works.
+        compose.onNode(hasText("Alpha")).performTouchInput {
+            swipe(center, center + Offset(0f, rootHeight * 0.2f), 100)
+        }
+        waitForLibrary()
+    }
+
+    @Test
+    fun swipingDownCanBeTurnedOff() {
+        runBlocking { app.settings.playerSwipeDown.set(false) }
+        queue(shortAlbum.title)
+        openPlayer()
+        compose.waitForIdle()
+        quickSwipeDown()
+        compose.waitForIdle()
+        waitForPlayerPage()
+
+        // The setting for the queue is another one.
+        runBlocking {
+            app.settings.playerSwipeDown.set(true)
+            app.settings.queueSwipe.set(false)
+        }
+        compose.waitForIdle()
+        eventually("the player closes") {
+            quickSwipeDown()
+            isShownInLibrary() && !isShownInPlayer()
+        }
+    }
+
+    @Test
     fun menuStaysInTheBottomCorner() {
         val menu = hasContentDescription(string(R.string.more))
         queue(shortAlbum.title)
@@ -330,6 +445,29 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
             swipe(start, start + way, durationMillis = 100)
         }
     }
+
+    /** Short but fast, and across the cover. */
+    private fun quickSwipeDown() {
+        compose.onRoot().performTouchInput {
+            val start = Offset(centerX, height * 0.25f)
+            swipe(start, start + Offset(0f, height * 0.2f), durationMillis = 100)
+        }
+    }
+
+    private fun waitForLibrary() =
+        eventually("the player is closed") { isShownInLibrary() && !isShownInPlayer() }
+
+    /** Looks for an album at the top of the library that isn't in the player, which shows its title. */
+    private fun isShownInLibrary() =
+        compose.onAllNodes(album("Album 10")).fetchSemanticsNodes().isNotEmpty()
+
+    private fun isShownInPlayer() = isOnScreen(hasContentDescription(string(R.string.position)))
+
+    private val rootHeight
+        get() = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
+
+    private val rootWidth
+        get() = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
 
     /** Checks what will be played and what is on the screen, once a drop is over. */
     private fun assertOrder(songs: String) {

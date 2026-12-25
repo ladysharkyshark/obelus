@@ -298,6 +298,8 @@
     <string name="queue_position_right">To the right of the player</string>
     <string name="queue_swipe">Swipe between player and queue</string>
     <string name="queue_swipe_summary">The buttons at the bottom work either way.</string>
+    <string name="player_swipe_down">Swipe down to close the player</string>
+    <string name="player_swipe_down_summary">Going back works either way.</string>
     <string name="cover_tap">When you tap the album art</string>
     <string name="cover_tap_lyrics">Show lyrics, if the song has any</string>
     <string name="pure_black">Pure black background</string>
