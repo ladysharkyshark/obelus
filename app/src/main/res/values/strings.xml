@@ -237,6 +237,13 @@
     </plurals>
     <string name="picture_failed">The picture couldn\'t be saved.</string>
     <string name="share">Share</string>
+    <string name="share_song">Song</string>
+    <string name="share_album">Album</string>
+    <string name="share_text">%1$s by %2$s</string>
+    <string name="share_search">Share a Search Instead</string>
+    <string name="last_used">Last used</string>
+    <string name="copy_link">Copy the link to %1$s</string>
+    <string name="links_failed">MusicBrainz didn\'t answer, so there may be more links. Try again later.</string>
     <string name="picture_all_time">All Time</string>
     <string name="hours_minutes">%1$d h %2$02d min</string>
     <string name="minutes">%1$d min</string>
@@ -470,6 +477,12 @@
     <string name="musicbrainz_genres_summary">Asks musicbrainz.org about albums without genre tags, by their MusicBrainz IDs. Your files stay as they are.</string>
     <string name="look_up_genres_again">Look up again</string>
     <string name="genre_lookup_counts">Albums with songs without genres: %1$d. Looked up: %2$d. Found: %3$d.</string>
+    <string name="streaming_links">Find links for sharing</string>
+    <string name="streaming_links_summary">When you share a song or album, asks musicbrainz.org where it can be streamed, by its MusicBrainz ID</string>
+    <string name="deezer_links">Ask Deezer for missing links</string>
+    <string name="deezer_links_summary">When MusicBrainz has no link to Deezer. Sends deezer.com the code of what you share.</string>
+    <string name="apple_links">Ask Apple for missing links</string>
+    <string name="apple_links_summary">When MusicBrainz has no link to Apple Music. Sends apple.com the barcode of the album.</string>
     <string name="popular_songs">Show popular songs of artists</string>
     <string name="popular_songs_summary">On the page of each artist, by what people on listenbrainz.org listen to. Sends it the MusicBrainz IDs of all your songs.</string>
     <string name="listenbrainz_listens">Send what you play to ListenBrainz</string>

@@ -55,7 +55,7 @@ fun AlbumScreen(folder: String, player: Player?, open: (Screen) -> Unit, back: (
     CoverTheme(album?.artwork) {
         Surface(Modifier.fillMaxSize()) {
             Column {
-                BackHeader(back) { AlbumMenu(songs.orEmpty(), player) }
+                BackHeader(back) { AlbumMenu(folder, songs.orEmpty(), player) }
                 // The list only exists once everything is there, or it would forget its scroll position.
                 val currentSongs = songs
                 val currentGenres = genres
@@ -68,10 +68,12 @@ fun AlbumScreen(folder: String, player: Player?, open: (Screen) -> Unit, back: (
 }
 
 @Composable
-private fun AlbumMenu(songs: List<Song>, player: Player?) {
+private fun AlbumMenu(folder: String, songs: List<Song>, player: Player?) {
     var isOpen by remember { mutableStateOf(false) }
     var isAddingToPlaylist by remember { mutableStateOf(false) }
     if (isAddingToPlaylist) AddToPlaylist({ songs }) { isAddingToPlaylist = false }
+    var isSharing by remember { mutableStateOf(false) }
+    if (isSharing) ShareSheet(null, folder) { isSharing = false }
     Box {
         IconButton(onClick = { isOpen = true }) {
             Icon(painterResource(R.drawable.ic_more_vert), stringResource(R.string.more))
@@ -84,6 +86,7 @@ private fun AlbumMenu(songs: List<Song>, player: Player?) {
             MenuItem(R.string.play_next, { isOpen = false }) { player?.playNext(songs) }
             MenuItem(R.string.add_to_queue, { isOpen = false }) { player?.addToQueue(songs) }
             MenuItem(R.string.add_to_playlist, { isOpen = false }) { isAddingToPlaylist = true }
+            MenuItem(R.string.share, { isOpen = false }) { isSharing = true }
         }
     }
 }

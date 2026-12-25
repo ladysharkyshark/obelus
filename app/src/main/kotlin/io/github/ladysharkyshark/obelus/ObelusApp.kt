@@ -33,6 +33,8 @@ import io.github.ladysharkyshark.obelus.musicbrainz.GenreFinder
 import io.github.ladysharkyshark.obelus.musicbrainz.GenreWorker
 import io.github.ladysharkyshark.obelus.musicbrainz.MusicBrainz
 import io.github.ladysharkyshark.obelus.musicolet.MusicoletImporter
+import io.github.ladysharkyshark.obelus.sharing.Catalogs
+import io.github.ladysharkyshark.obelus.sharing.LinkFinder
 import io.github.ladysharkyshark.obelus.visualizer.MusicFrames
 import java.io.File
 import kotlin.time.Duration
@@ -83,6 +85,17 @@ class ObelusApp : Application(), SingletonImageLoader.Factory {
     val musicBrainz by lazy { MusicBrainz(version) }
     val genreFinder by lazy {
         GenreFinder(database.genres(), musicBrainz, settings.findGenresOnline)
+    }
+    val catalogs by lazy { Catalogs(version) }
+    val linkFinder by lazy {
+        LinkFinder(
+            musicBrainz,
+            catalogs,
+            mayAskMusicBrainz = settings.findLinksOnline,
+            mayAskDeezer = settings.askDeezer,
+            mayAskApple = settings.askApple,
+            File(cacheDir, "links"),
+        )
     }
     val coverArtArchive by lazy { CoverArtArchive(version) }
     val listenBrainz by lazy { ListenBrainz(version) }

@@ -321,6 +321,8 @@ fun SongMenu(
 ) {
     var isAddingToPlaylist by remember { mutableStateOf(false) }
     if (isAddingToPlaylist) AddToPlaylist({ listOf(song) }) { isAddingToPlaylist = false }
+    var isSharing by remember { mutableStateOf(false) }
+    if (isSharing) ShareSheet(song, song.albumFolder) { isSharing = false }
     DropdownMenu(
         expanded = isOpen,
         onDismissRequest = close,
@@ -335,6 +337,7 @@ fun SongMenu(
         MenuItem(if (isFavorite) R.string.remove_favorite else R.string.add_favorite, close) {
             app.scope.launch { app.setFavorite(song, !isFavorite) }
         }
+        MenuItem(R.string.share, close) { isSharing = true }
         MenuItem(R.string.go_to_album, close) { open(Screen.Album(song.albumFolder)) }
         ArtistItems(rememberArtistsOf(song.albumFolder), close, open)
         MenuItem(R.string.view_metadata, close) { open(Screen.Metadata(song.path)) }

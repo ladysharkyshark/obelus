@@ -11,6 +11,8 @@ import kotlin.concurrent.thread
 class FakeMusicBrainz(
     private val releaseGroups: List<Entry> = emptyList(),
     private val artists: List<Entry> = emptyList(),
+    /** The answer to every request that isn't a search. */
+    private val lookedUp: String = "{}",
 ) : Closeable {
     /** [releases] are the IDs of the releases in a release group. */
     class Entry(
@@ -47,7 +49,7 @@ class FakeMusicBrainz(
             val (path, parameters) = lines.readLine().split(' ')[1].split('?')
             val headers = generateSequence { lines.readLine().ifEmpty { null } }.toList()
             val query =
-                parameters.split('&').single { it.startsWith("query=") }.substringAfter('=')
+                parameters.split('&').find { it.startsWith("query=") }?.substringAfter('=').orEmpty()
             val request =
                 Request(
                     entity = path.removePrefix("/ws/2/"),
@@ -72,6 +74,7 @@ class FakeMusicBrainz(
     }
 
     private fun answer(request: Request): String {
+        if (request.query.isEmpty()) return lookedUp
         val (name, entries) =
             if (request.entity == "artist") "artists" to artists
             else "release-groups" to releaseGroups
