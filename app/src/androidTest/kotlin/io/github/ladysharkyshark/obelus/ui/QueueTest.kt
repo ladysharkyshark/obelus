@@ -186,6 +186,9 @@ class QueueTest(private val position: QueuePosition) : MovableListTest() {
                 quickSwipeDown()
                 compose.waitForIdle()
                 assertTrue("the queue is still open", isShown(selected(1)))
+                // Android stretches the list and catches fingers until it is back in shape, in real
+                // time that Compose doesn't wait for.
+                Thread.sleep(2_000)
                 quickSwipeBack()
             }
         }
