@@ -128,6 +128,7 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
     val pager = rememberPagerState { 2 }
     val queuePosition by app.settings.queuePosition.collectAsStateWithLifecycle(null)
     val canSwipe by app.settings.queueSwipe.collectAsStateWithLifecycle(true)
+    val swipeCloses by app.settings.playerSwipeDown.collectAsStateWithLifecycle(true)
     // The page would follow the finger as well.
     var isDraggingSong by remember { mutableStateOf(false) }
     val canSwipeNow = canSwipe && !isDraggingSong
@@ -143,7 +144,15 @@ fun PlayerScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
 
     CoverTheme(artwork) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.statusBarsPadding().navigationBarsPadding()) {
+            // A swipe that comes from the queue ends at the player, which only settles afterwards.
+            val closing =
+                if (!swipeCloses) Modifier
+                else {
+                    Modifier.swipeDownToClose {
+                        pager.settledPage == PLAYER_PAGE && pager.currentPageOffsetFraction == 0f
+                    }
+                }
+            Column(closing.statusBarsPadding().navigationBarsPadding()) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.fillMaxWidth().height(40.dp),

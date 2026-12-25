@@ -281,6 +281,9 @@ class Settings(private val dataStore: DataStore<Preferences>) {
 
     /** Whether swiping leads from the player to the queue and back. Buttons always do. */
     val queueSwipe = switch("queue_swipe", true, Level.Advanced)
+
+    /** Whether swiping down closes the player. Android's back always does. */
+    val playerSwipeDown = switch("player_swipe_down", true, Level.Advanced)
     val coverTap = choice("cover_tap", CoverTap.Nothing, Level.Simple)
 
     /** Whether the dark theme has a black background instead of a dark gray one. */

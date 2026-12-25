@@ -235,6 +235,11 @@ private fun appearanceGroup(settings: Settings) =
             }
         },
         switchRow(R.string.queue_swipe, R.string.queue_swipe_summary, settings.queueSwipe),
+        switchRow(
+            R.string.player_swipe_down,
+            R.string.player_swipe_down_summary,
+            settings.playerSwipeDown,
+        ),
         choiceRow(R.string.cover_tap, settings.coverTap, CoverTap.entries) {
             when (it) {
                 CoverTap.Nothing -> getString(R.string.nothing)

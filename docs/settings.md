@@ -50,6 +50,7 @@ by their descriptions and options. "–" marks what is changed elsewhere in the 
 | --- | --- | --- | --- |
 | `queue_position` | Advanced | `Below` | **Queue.** Whether the page with the queue is below the player or to its right. |
 | `queue_swipe` | Advanced | `true` | **Swipe between player and queue.** The buttons at the bottom of both pages, and Android's back button, work either way. |
+| `player_swipe_down` | Advanced | `true` | **Swipe down to close the player.** Leads back to the page the player was opened from, from anywhere on the player except lyrics, which scroll instead. On the queue, swiping down never closes the player. Android's back button works either way. |
 | `cover_tap` | Simple | `Nothing` | **When you tap the album art.** In the player: nothing, show the lyrics if the song has any, or show the visualizer. The small cover beside the title then leads back. |
 | `pure_black` | Simple | `false` | **Pure black background.** Applies while the phone is in dark mode. |
 | `springy_motion` | Advanced | `true` | **Springy motion.** Things bounce a little, buttons change shape, and the album art steps back while paused. |
@@ -176,7 +177,7 @@ Where they take effect:
 | `shuffle_upcoming_only` | `playback/PlaybackService.kt`, for `QueuePlayer` |
 | `outside_buttons` | `playback/OutsideButtons.kt` |
 | `gain_*` | `gain/GainController.kt` and `gain/LoudnessMeter.kt` |
-| `queue_position`, `queue_swipe`, `cover_tap`, `show_lyrics`, `show_visualizer` | `ui/PlayerScreen.kt` |
+| `queue_position`, `queue_swipe`, `player_swipe_down`, `cover_tap`, `show_lyrics`, `show_visualizer` | `ui/PlayerScreen.kt` |
 | `visualizer`, `visualizer_*` | `visualizer/VisualizerCard.kt` |
 | `lyrics_*` | `ui/LyricsCard.kt` |
 | `pure_black` | `ui/Theme.kt` |
