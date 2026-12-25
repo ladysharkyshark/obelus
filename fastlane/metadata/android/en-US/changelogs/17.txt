@@ -1,0 +1,3 @@
+- Share a song or album as a link, from its menu. Links to streaming services come from MusicBrainz, and from Deezer and Apple if it has none. Each can be turned off in the settings
+- Swipe down to close the player. This can be turned off too
+- The player shows the album and its original year. Tap them to open the album
