@@ -109,7 +109,7 @@ Artists are told apart by their MusicBrainz IDs if the tags have them, and by na
 
 ## Privacy
 
-Obelus never changes your music files. It goes online only for four things, which you can switch off one by one,
+Obelus never changes your music files. It goes online only for five things, which you can switch off one by one,
 or together, in the settings:
 
 - [Missing genres](docs/genres.md) are looked up on MusicBrainz, which sees the IDs of those albums and
