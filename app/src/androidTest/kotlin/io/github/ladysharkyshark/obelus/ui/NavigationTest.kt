@@ -60,6 +60,19 @@ class NavigationTest : AppTest() {
     }
 
     @Test
+    fun albumAndYearInThePlayerLeadToTheAlbum() {
+        queue(shortAlbum.title)
+        openPlayer()
+        val album = hasText(shortAlbum.title) and hasText("2001", substring = true)
+        eventually("the album and its year are shown") { isOnScreen(album) }
+        compose.onNode(album).performClick()
+        eventually("the player is closed") {
+            !isOnScreen(hasContentDescription(string(R.string.position)))
+        }
+        waitForText("Bravo")
+    }
+
+    @Test
     fun switchingAppsKeepsTheScrollPosition() {
         val before = scrollLibraryTo("Album 40")
         switchAppAndBack()
