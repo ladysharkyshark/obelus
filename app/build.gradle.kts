@@ -37,26 +37,14 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Android only installs an update over an app that was signed with the same key, so every
-    // release has to use this one. It is secret, and not in the repository. Without it, releases
-    // are left unsigned.
-    val signingKey = rootProject.file("signing-key.jks")
-    if (signingKey.exists()) {
-        signingConfigs.create("release") {
-            storeFile = signingKey
-            storePassword = "obelus"
-            keyAlias = "test"
-            keyPassword = "obelus"
-        }
-    }
-
     buildTypes {
         // A separate app beside the release, with a library and history of its own.
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
-        release { signingConfig = signingConfigs.findByName("release") }
+        // Left unsigned here. The Release workflow signs it, see docs/releasing.md.
+        release {}
     }
 
     // The phone tests play the same sounds as the Rust tests.

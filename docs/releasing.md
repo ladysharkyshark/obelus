@@ -27,10 +27,13 @@ pre-release to keep it from everyone who hasn't asked Obtainium for those.
 
 Android only installs an update that is signed with the same key as the installed app. If the key is
 lost, nobody can update any more. If someone else gets it, they can make updates that phones accept.
-Its password is in `app/build.gradle.kts` for everyone to see, so the file is all that protects it:
+Both the file and its password are secret:
 
-- Keep a copy somewhere that isn't this computer and isn't GitHub. GitHub never shows a secret again.
-- Never commit it. `signing-key.jks` in the main folder is ignored by Git.
+- Keep both somewhere that isn't this computer and isn't GitHub, such as a password manager. GitHub
+  never shows a secret again.
+- Never commit them. Git ignores `signing-key*.jks` in the main folder.
+- Don't sign with a file whose password is `obelus`. That was the password up to version 0.10.0, and
+  it is still in the Git history.
 
 This is the certificate's SHA-256 fingerprint. It is public, and `apksigner verify --print-certs`
 shows it for any APK:
@@ -46,14 +49,31 @@ This is needed once, in the repository's settings:
 1. **Environments**, **New environment**, with the name `release`.
 2. **Required reviewers**: yourself. Without this, anyone who can write to the repository can sign.
 3. **Deployment branches and tags**: only `master`.
-4. **Add environment secret** with the name `SIGNING_KEY` and what this prints:
+4. Add two environment secrets, from the folder of this repository. The second command asks for the
+   password, so that it doesn't end up in the shell's history:
 
    ```sh
-   base64 -w0 signing-key.jks
+   base64 -w0 signing-key.jks | gh secret set SIGNING_KEY --env release
+   gh secret set SIGNING_KEY_PASSWORD --env release
    ```
 
 The workflow builds the app in one job and signs it in another, so the code of the dependencies never
 runs where the key is.
+
+### Changing the password
+
+This keeps the key and its certificate, so phones accept the updates as before. It asks for the old
+password and the new one:
+
+```sh
+cp signing-key.jks signing-key-old.jks
+keytool -storepasswd -keystore signing-key.jks
+keytool -list -keystore signing-key.jks
+```
+
+The last command has to show the keystore type PKCS12, for which this also changes the password of the
+key inside, and the fingerprint from above. Then set both secrets again as in step 4, and keep the old
+file until a release was signed with the new one.
 
 ## F-Droid
 
