@@ -60,6 +60,7 @@ jobs:
       - name: Sign
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
           # Of the certificate, which is public. Phones refuse updates with any other.
           CERTIFICATE: 10bc326b1c742f0cd5728bf116523e7cc4777a6d0609dcd147de44fe995496a6
         run: |
@@ -68,7 +69,8 @@ jobs:
           key=$RUNNER_TEMP/signing-key.jks
           trap 'rm -f "$key"' EXIT
           base64 --decode <<<"$SIGNING_KEY" >"$key"
-          "$apksigner" sign --ks "$key" --ks-key-alias test --ks-pass pass:obelus \
+          "$apksigner" sign --ks "$key" --ks-key-alias test \
+            --ks-pass env:SIGNING_KEY_PASSWORD \
             --out "$apk" unsigned.apk
           "$apksigner" verify --print-certs "$apk" | grep -qF "SHA-256 digest: $CERTIFICATE"
           sha256sum "$apk"
