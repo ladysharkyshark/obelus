@@ -91,7 +91,10 @@ class ShareTest : AppTest() {
             string(R.string.share_text, shortAlbum.title, shortAlbum.artist) + "\n" + address,
             shared!!.getStringExtra(Intent.EXTRA_TEXT),
         )
-        assertEquals(StreamingService.Tidal, onMain { app.settings.lastSharedService.first() })
+        // It is saved while Android's page is already opening.
+        eventuallyEquals("the last service", StreamingService.Tidal) {
+            onMain { app.settings.lastSharedService.first() }
+        }
     }
 
     @Test
