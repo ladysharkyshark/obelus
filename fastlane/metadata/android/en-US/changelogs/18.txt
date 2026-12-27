@@ -1,0 +1,4 @@
+- EPs and singles have their own sections on the pages of artists and genres, and are counted apart from albums. This needs the release type in the tags, which Picard writes. Releases without it stay with the albums, and the scan report lists them
+- All songs are read again once, to find the release types
+
+After this update, 0.10.0 can't open the app's data. Save a backup first.
