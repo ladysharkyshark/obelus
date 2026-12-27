@@ -426,4 +426,14 @@ fun longTime(milliseconds: Long): String {
 @Composable
 fun albumCount(count: Int): String = pluralStringResource(R.plurals.albums, count, count)
 
+/** "3 albums · 2 singles" */
+@Composable
+fun albumCount(albums: List<Album>): String {
+    val singles = albums.count { it.isSingle }
+    if (singles == 0) return albumCount(albums.size)
+    val singleCount = pluralStringResource(R.plurals.singles, singles, singles)
+    if (singles == albums.size) return singleCount
+    return "${albumCount(albums.size - singles)} \u00b7 $singleCount"
+}
+
 @Composable fun songCount(count: Int): String = pluralStringResource(R.plurals.songs, count, count)

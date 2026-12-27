@@ -44,7 +44,7 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
     val artistKeys by app.artistKeys.collectAsStateWithLifecycle()
     val keys = remember(artistKeys, key) { artistKeys?.all(key) }
     val artist = remember(artists, keys) { artists?.find { it.key == keys?.first() } }
-    val albums = remember(artist) { artist?.albums.orEmpty().asReversed() }
+    val albums = remember(artist) { artist?.albums.orEmpty().asReversed().sortedBy { it.isSingle } }
     val playRule by app.settings.playRule.collectAsStateWithLifecycle(null)
     val countAsleep by app.settings.countAsleep.collectAsStateWithLifecycle(null)
     val mostPlayed by
@@ -116,14 +116,10 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
             if (genres.isNotEmpty()) {
                 fullWidth { GenreLinks(genres, open, Modifier.padding(top = 8.dp)) }
             }
-            if (albums.isNotEmpty()) {
-                fullWidth { SectionTitle(stringResource(R.string.albums)) }
-            }
-            items(albums, key = { it.folder }) { album ->
-                val details = listOf(album.year, songCount(album.songCount))
-                AlbumTile(album, details.filter { it.isNotEmpty() }.joinToString(" \u00b7 ")) {
-                    open(Screen.Album(album.folder))
-                }
+            albumsAndSingles(albums, open) { album ->
+                listOf(album.year, songCount(album.songCount))
+                    .filter { it.isNotEmpty() }
+                    .joinToString(" \u00b7 ")
             }
             if (popular.isNotEmpty()) {
                 fullWidth { SectionTitle(stringResource(R.string.popular_on_listenbrainz)) }
@@ -187,7 +183,7 @@ fun CollectionHeader(title: String, albums: List<Album>, onPlay: (shuffled: Bool
         Text(title, style = MaterialTheme.typography.headlineLarge)
         Text(
             listOf(
-                    albumCount(albums.size),
+                    albumCount(albums),
                     songCount(albums.sumOf { it.songCount }),
                     longTime(albums.sumOf { it.durationMs }),
                 )
@@ -200,6 +196,22 @@ fun CollectionHeader(title: String, albums: List<Album>, onPlay: (shuffled: Bool
             onShuffle = { onPlay(true) },
             modifier = Modifier.padding(top = 16.dp),
         )
+    }
+}
+
+/** The [albums] below one heading, and the singles among them below another. */
+fun LazyGridScope.albumsAndSingles(
+    albums: List<Album>,
+    open: (Screen) -> Unit,
+    details: @Composable (Album) -> String,
+) {
+    val (singles, others) = albums.partition { it.isSingle }
+    for ((title, group) in listOf(R.string.albums to others, R.string.singles to singles)) {
+        if (group.isEmpty()) continue
+        fullWidth { SectionTitle(stringResource(title)) }
+        items(group, key = { it.folder }) { album ->
+            AlbumTile(album, details(album)) { open(Screen.Album(album.folder)) }
+        }
     }
 }
 

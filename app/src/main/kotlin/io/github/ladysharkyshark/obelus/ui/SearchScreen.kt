@@ -181,7 +181,7 @@ private fun Results(query: String, found: Found, player: Player?, open: (Screen)
     ) {
         if (found.artists.isNotEmpty()) item { ResultTitle(R.string.album_artists) }
         items(found.artists, key = { "artist ${it.key}" }) { artist ->
-            ResultRow(artist.albums.last(), artist.name, albumCount(artist.albums.size), corner = 24) {
+            ResultRow(artist.albums.last(), artist.name, albumCount(artist.albums), corner = 24) {
                 open(Screen.Artist(artist.key))
             }
         }

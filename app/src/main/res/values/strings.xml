@@ -75,6 +75,7 @@
     <string name="album_artists">Album Artists</string>
     <string name="songs">Songs</string>
     <string name="albums">Albums</string>
+    <string name="singles">Singles</string>
     <string name="most_played">Most Played</string>
     <string name="popular_on_listenbrainz">Popular on ListenBrainz</string>
     <plurals name="listens">
@@ -105,6 +106,10 @@
     <plurals name="albums">
         <item quantity="one">%1$d album</item>
         <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="singles">
+        <item quantity="one">%1$d single</item>
+        <item quantity="other">%1$d singles</item>
     </plurals>
     <plurals name="songs">
         <item quantity="one">%1$d song</item>

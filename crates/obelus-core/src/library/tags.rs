@@ -155,6 +155,19 @@ pub(super) fn read(
         place.year.unwrap_or_default().to_owned()
     });
 
+    // ID3v2.3 has no lists, so Picard joins the values.
+    let release_types: Vec<_> = fields
+        .texts("release type", ItemKey::MusicBrainzReleaseType)
+        .iter()
+        .flat_map(|types| types.split(['/', ';']))
+        .map(|it| it.trim().to_lowercase())
+        .filter(|it| !it.is_empty())
+        .take(MAX_VALUES)
+        .collect();
+    if release_types.is_empty() {
+        fields.missing("release type");
+    }
+
     let track = fields.number("track number", ItemKey::TrackNumber, place.track);
     if track.is_none() {
         fields.missing("track number");
@@ -213,6 +226,7 @@ pub(super) fn read(
         album,
         date,
         original_date,
+        release_types,
         track: track.or(place.track).unwrap_or_default(),
         disc: disc.or(place.disc).unwrap_or(1),
         genres,

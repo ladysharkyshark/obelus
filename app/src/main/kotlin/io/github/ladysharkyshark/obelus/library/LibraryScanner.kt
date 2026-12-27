@@ -177,6 +177,11 @@ private fun scanned(folder: AlbumFolder, album: ReadAlbum, addedAt: Long?): Scan
                 addedAt = addedAt ?: folder.songs.maxOf { it.modified.toLong() },
                 releaseId = first?.musicbrainz?.release,
                 releaseGroupId = first?.musicbrainz?.releaseGroup,
+                releaseTypes =
+                    album.tracks.firstOrNull { it.releaseTypes.isNotEmpty() }
+                        ?.releaseTypes
+                        .orEmpty()
+                        .joinToString("; "),
             ),
         songs = songs,
         albumArtists =

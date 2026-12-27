@@ -254,7 +254,7 @@ private fun WallHeader(section: Section, open: (Screen) -> Unit) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            albumCount(section.albums.size),
+            albumCount(section.albums),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

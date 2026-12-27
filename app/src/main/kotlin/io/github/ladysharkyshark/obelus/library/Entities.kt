@@ -25,8 +25,12 @@ data class Album(
     val addedAt: Long,
     val releaseId: String?,
     val releaseGroupId: String?,
+    /** From the tags, in lowercase: "single", or "album; live". Empty if they don't tell. */
+    @ColumnInfo(defaultValue = "") val releaseTypes: String = "",
 ) {
     val year get() = date.take(4)
+
+    val isSingle get() = "single" in releaseTypes.split("; ")
 }
 
 /** A row per song file, as the scanner found it. */
