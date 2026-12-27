@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
+import io.github.ladysharkyshark.obelus.library.AlbumKind
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.play
@@ -44,7 +45,7 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
     val artistKeys by app.artistKeys.collectAsStateWithLifecycle()
     val keys = remember(artistKeys, key) { artistKeys?.all(key) }
     val artist = remember(artists, keys) { artists?.find { it.key == keys?.first() } }
-    val albums = remember(artist) { artist?.albums.orEmpty().asReversed().sortedBy { it.isSingle } }
+    val albums = remember(artist) { artist?.albums.orEmpty().asReversed().sortedBy { it.kind } }
     val playRule by app.settings.playRule.collectAsStateWithLifecycle(null)
     val countAsleep by app.settings.countAsleep.collectAsStateWithLifecycle(null)
     val mostPlayed by
@@ -116,7 +117,7 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
             if (genres.isNotEmpty()) {
                 fullWidth { GenreLinks(genres, open, Modifier.padding(top = 8.dp)) }
             }
-            albumsAndSingles(albums, open) { album ->
+            albumsByKind(albums, open) { album ->
                 listOf(album.year, songCount(album.songCount))
                     .filter { it.isNotEmpty() }
                     .joinToString(" \u00b7 ")
@@ -199,15 +200,19 @@ fun CollectionHeader(title: String, albums: List<Album>, onPlay: (shuffled: Bool
     }
 }
 
-/** The [albums] below one heading, and the singles among them below another. */
-fun LazyGridScope.albumsAndSingles(
+/** The [albums] below a heading for each kind. */
+fun LazyGridScope.albumsByKind(
     albums: List<Album>,
     open: (Screen) -> Unit,
     details: @Composable (Album) -> String,
 ) {
-    val (singles, others) = albums.partition { it.isSingle }
-    for ((title, group) in listOf(R.string.albums to others, R.string.singles to singles)) {
-        if (group.isEmpty()) continue
+    for ((kind, group) in albums.groupBy { it.kind }.toSortedMap()) {
+        val title =
+            when (kind) {
+                AlbumKind.Album -> R.string.albums
+                AlbumKind.Ep -> R.string.eps
+                AlbumKind.Single -> R.string.singles
+            }
         fullWidth { SectionTitle(stringResource(title)) }
         items(group, key = { it.folder }) { album ->
             AlbumTile(album, details(album)) { open(Screen.Album(album.folder)) }

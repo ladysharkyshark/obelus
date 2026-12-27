@@ -1,6 +1,7 @@
 package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToNode
@@ -51,17 +52,18 @@ class ArtistPageTest : AppTest() {
     }
 
     @Test
-    fun listsSinglesApartFromAlbums() {
+    fun listsEpsAndSinglesApartFromAlbums() {
         val name = "Artist 10"
         val library = app.database.library()
-        val (single, album) =
-            (10..11).map { number -> app.albums.value!!.single { it.title == "Album $number" } }
+        val (single, album, ep) =
+            (10..12).map { number -> app.albums.value!!.single { it.title == "Album $number" } }
         try {
             onMain {
                 val changed =
                     listOf(
                         single.copy(releaseTypes = "single; remix"),
                         album.copy(artist = name, artistKey = single.artistKey, releaseTypes = "album"),
+                        ep.copy(artist = name, artistKey = single.artistKey, releaseTypes = "ep; live"),
                     )
                 val none = emptyList<Nothing>()
                 library.store(
@@ -71,22 +73,31 @@ class ArtistPageTest : AppTest() {
                     }
                 )
             }
-            val count = "1 album \u00b7 1 single"
-            eventually("both belong to the artist") {
-                app.artists.value!!.find { it.name == name }?.albums?.size == 2
+            val count = "1 album \u00b7 1 EP \u00b7 1 single"
+            eventually("all belong to the artist") {
+                app.artists.value!!.find { it.name == name }?.albums?.size == 3
             }
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(album("Album 10"))
             waitForText(count)
             tapText(name)
-            waitForText(string(R.string.singles))
+            waitForText(string(R.string.eps))
+            // Leaves the others on the screen as well.
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Album 10"))
             val tops =
-                listOf(string(R.string.albums), "Album 11", string(R.string.singles), "Album 10").map {
+                listOf(
+                    string(R.string.albums),
+                    "Album 11",
+                    string(R.string.eps),
+                    "Album 12",
+                    string(R.string.singles),
+                    "Album 10",
+                ).map {
                     compose.onAllNodesWithText(it).onFirst().fetchSemanticsNode().positionInRoot.y
                 }
             assertEquals("each is below its heading", tops.sorted().distinct(), tops)
         } finally {
             // The next scan reads them again.
-            onMain { library.deleteAlbums(listOf(single, album).map { it.folder }) }
+            onMain { library.deleteAlbums(listOf(single, album, ep).map { it.folder }) }
         }
     }
 

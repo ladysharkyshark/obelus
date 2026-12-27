@@ -5,6 +5,13 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.PrimaryKey
 
+/** What gets a section of its own, in the order of the sections. Everything else is an album. */
+enum class AlbumKind {
+    Album,
+    Ep,
+    Single,
+}
+
 /** One album folder. Rewritten whenever its files change, except for [addedAt]. */
 @Entity
 data class Album(
@@ -30,7 +37,15 @@ data class Album(
 ) {
     val year get() = date.take(4)
 
-    val isSingle get() = "single" in releaseTypes.split("; ")
+    val kind: AlbumKind
+        get() {
+            val types = releaseTypes.split("; ")
+            return when {
+                "single" in types -> AlbumKind.Single
+                "ep" in types -> AlbumKind.Ep
+                else -> AlbumKind.Album
+            }
+        }
 }
 
 /** A row per song file, as the scanner found it. */

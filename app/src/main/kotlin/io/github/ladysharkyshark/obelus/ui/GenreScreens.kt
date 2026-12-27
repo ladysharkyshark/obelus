@@ -264,13 +264,13 @@ private fun AlbumsOfGenres(
                     val dao = app.database.library()
                     val found = dao.songsOfGenres(genres.map { it.key }).groupBy { it.albumFolder }
                     // In the order of the page.
-                    val songs = albums.sortedBy { it.isSingle }.flatMap { found[it.folder].orEmpty() }
+                    val songs = albums.sortedBy { it.kind }.flatMap { found[it.folder].orEmpty() }
                     if (shuffled) player?.shuffle(songs) else player?.play(songs)
                 }
             }
         }
         fullWidth(content)
-        albumsAndSingles(albums, open) { it.artist }
+        albumsByKind(albums, open) { it.artist }
     }
 }
 
