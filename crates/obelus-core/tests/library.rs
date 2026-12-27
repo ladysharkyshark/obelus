@@ -100,6 +100,8 @@ fn reads_opus_in_ogg() {
             ("MUSICBRAINZ_RELEASETRACKID", OTHER_ID),
             ("MUSICBRAINZ_ALBUMID", ID),
             ("MUSICBRAINZ_RELEASEGROUPID", ID),
+            ("RELEASETYPE", "Album"),
+            ("RELEASETYPE", "live"),
             ("lyrics", "[00:01.00]La"),
         ],
     );
@@ -132,6 +134,7 @@ fn reads_opus_in_ogg() {
     assert_eq!((track.disc, track.track), (2, 3));
     assert_eq!(track.date, "2014-02-11");
     assert_eq!(track.original_date.as_deref(), Some("2014-02-10"));
+    assert_eq!(track.release_types, ["album", "live"]);
     let genres: Vec<_> = track.genres.iter().map(|genre| &genre.name[..]).collect();
     assert_eq!(genres, ["Alternative Rock", "Electronic"]);
     assert_eq!(
@@ -170,6 +173,7 @@ fn reads_flac_and_mp3_alike() {
             (ItemKey::ReplayGainTrackGain, "-9.85 dB"),
             (ItemKey::ReplayGainTrackPeak, "0.988"),
             (ItemKey::ReplayGainAlbumGain, "+1.50 dB"),
+            (ItemKey::MusicBrainzReleaseType, "single; remix"),
             (ItemKey::MusicBrainzRecordingId, ID),
             (ItemKey::MusicBrainzTrackId, ID),
             (ItemKey::MusicBrainzReleaseId, ID),
@@ -202,6 +206,7 @@ fn reads_flac_and_mp3_alike() {
         assert_eq!(track.album_artist.musicbrainz_ids, [ID]);
         assert_eq!(track.musicbrainz.recording.as_deref(), Some(ID));
         assert_eq!(track.date, "1989-08-29");
+        assert_eq!(track.release_types, ["single", "remix"]);
         assert_eq!(track.gain.track, Some(-9.85));
         assert_eq!(track.gain.track_peak, Some(0.988));
         assert_eq!(track.gain.album, Some(1.5));
@@ -785,4 +790,19 @@ fn reads_the_original_date_of_reissues() {
         ]
     );
     assert!(library.tracks.iter().all(|t| t.date == "2003-02-18"));
+}
+
+/// Picard puts several values into one frame.
+#[test]
+fn reads_every_release_type_of_an_mp3() {
+    let files = Files::new();
+    let path = files.add("Artist/Song/01 - Song.mp3", MP3);
+    let mut tag = Id3v2Tag::new();
+    tag.insert(Frame::UserText(ExtendedTextFrame::new(
+        TextEncoding::UTF8,
+        "MusicBrainz Album Type",
+        "single\0remix",
+    )));
+    tag.save_to_path(&path, WriteOptions::default()).unwrap();
+    assert_eq!(only_track(&files.scan()).release_types, ["single", "remix"]);
 }

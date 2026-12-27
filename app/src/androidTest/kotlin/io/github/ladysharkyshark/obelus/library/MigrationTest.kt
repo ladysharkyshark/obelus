@@ -417,4 +417,32 @@ class MigrationTest {
             database.close()
         }
     }
+
+    /** From 0.10.0. The next scan tells which albums are singles. */
+    @Test
+    fun version10KeepsTheAlbums() = runBlocking {
+        helper.createDatabase(9).use {
+            it.execSQL(
+                """
+                INSERT INTO Album (folder, fingerprint, title, artist, artistKey, artistSort, date,
+                    songCount, durationMs, addedAt)
+                VALUES ('/album', 1, 'Album', '†††', 'name:†††', '†††', '2014', 1, 4000, 7)
+                """
+            )
+        }
+        helper.runMigrationsAndValidate(10, emptyList()).close()
+
+        val database =
+            Room.databaseBuilder<LibraryDatabase>(instrumentation.targetContext, file.path)
+                .setDriver(AndroidSQLiteDriver())
+                .build()
+        try {
+            val album = database.library().albums().first().single()
+            assertEquals("†††", album.artist)
+            assertEquals(7, album.addedAt)
+            assertEquals("", album.releaseTypes)
+        } finally {
+            database.close()
+        }
+    }
 }

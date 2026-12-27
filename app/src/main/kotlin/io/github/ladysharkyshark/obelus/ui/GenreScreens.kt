@@ -203,7 +203,7 @@ private fun GenreCard(
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    albumCount(albums.size),
+                    albumCount(albums),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -263,16 +263,14 @@ private fun AlbumsOfGenres(
                 scope.launch {
                     val dao = app.database.library()
                     val found = dao.songsOfGenres(genres.map { it.key }).groupBy { it.albumFolder }
-                    val songs = albums.flatMap { found[it.folder].orEmpty() }
+                    // In the order of the page.
+                    val songs = albums.sortedBy { it.kind }.flatMap { found[it.folder].orEmpty() }
                     if (shuffled) player?.shuffle(songs) else player?.play(songs)
                 }
             }
         }
         fullWidth(content)
-        fullWidth { SectionTitle(stringResource(R.string.albums)) }
-        items(albums, key = { it.folder }) { album ->
-            AlbumTile(album, album.artist) { open(Screen.Album(album.folder)) }
-        }
+        albumsByKind(albums, open) { it.artist }
     }
 }
 
@@ -312,7 +310,7 @@ fun UnsortedGenresScreen(open: (Screen) -> Unit, back: () -> Unit) {
             items(unsorted, key = { it.key }) { genre ->
                 ListItem(
                     headlineContent = { Text(genre.name) },
-                    supportingContent = { Text(albumCount(genre.albums.size)) },
+                    supportingContent = { Text(albumCount(genre.albums)) },
                     trailingContent = {
                         TextButton(onClick = { chosenKey = genre.key }) {
                             Text(stringResource(R.string.choose_genre_family))

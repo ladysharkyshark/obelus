@@ -105,6 +105,9 @@ numbers, the cover and the lyrics are optional, and an album can have a folder f
 Reissues and remasters are listed under the year the album first came out, if their tags have an
 original date (`ORIGINALDATE`, `ORIGINALYEAR`, or `TDOR` and `TORY` in MP3 files). Picard writes it.
 
+EPs and singles are listed apart from albums if their tags say so (`RELEASETYPE=ep` or `single`, in MP3
+files `TXXX:MusicBrainz Album Type`). Picard writes it. The scan report lists songs without it.
+
 Artists are told apart by their MusicBrainz IDs if the tags have them, and by name otherwise.
 
 ## Privacy

@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
+import io.github.ladysharkyshark.obelus.library.AlbumKind
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
 import io.github.ladysharkyshark.obelus.playback.play
@@ -44,7 +45,7 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
     val artistKeys by app.artistKeys.collectAsStateWithLifecycle()
     val keys = remember(artistKeys, key) { artistKeys?.all(key) }
     val artist = remember(artists, keys) { artists?.find { it.key == keys?.first() } }
-    val albums = remember(artist) { artist?.albums.orEmpty().asReversed() }
+    val albums = remember(artist) { artist?.albums.orEmpty().asReversed().sortedBy { it.kind } }
     val playRule by app.settings.playRule.collectAsStateWithLifecycle(null)
     val countAsleep by app.settings.countAsleep.collectAsStateWithLifecycle(null)
     val mostPlayed by
@@ -116,14 +117,10 @@ fun ArtistScreen(key: String, player: Player?, open: (Screen) -> Unit, back: () 
             if (genres.isNotEmpty()) {
                 fullWidth { GenreLinks(genres, open, Modifier.padding(top = 8.dp)) }
             }
-            if (albums.isNotEmpty()) {
-                fullWidth { SectionTitle(stringResource(R.string.albums)) }
-            }
-            items(albums, key = { it.folder }) { album ->
-                val details = listOf(album.year, songCount(album.songCount))
-                AlbumTile(album, details.filter { it.isNotEmpty() }.joinToString(" \u00b7 ")) {
-                    open(Screen.Album(album.folder))
-                }
+            albumsByKind(albums, open) { album ->
+                listOf(album.year, songCount(album.songCount))
+                    .filter { it.isNotEmpty() }
+                    .joinToString(" \u00b7 ")
             }
             if (popular.isNotEmpty()) {
                 fullWidth { SectionTitle(stringResource(R.string.popular_on_listenbrainz)) }
@@ -187,7 +184,7 @@ fun CollectionHeader(title: String, albums: List<Album>, onPlay: (shuffled: Bool
         Text(title, style = MaterialTheme.typography.headlineLarge)
         Text(
             listOf(
-                    albumCount(albums.size),
+                    albumCount(albums),
                     songCount(albums.sumOf { it.songCount }),
                     longTime(albums.sumOf { it.durationMs }),
                 )
@@ -200,6 +197,26 @@ fun CollectionHeader(title: String, albums: List<Album>, onPlay: (shuffled: Bool
             onShuffle = { onPlay(true) },
             modifier = Modifier.padding(top = 16.dp),
         )
+    }
+}
+
+/** The [albums] below a heading for each kind. */
+fun LazyGridScope.albumsByKind(
+    albums: List<Album>,
+    open: (Screen) -> Unit,
+    details: @Composable (Album) -> String,
+) {
+    for ((kind, group) in albums.groupBy { it.kind }.toSortedMap()) {
+        val title =
+            when (kind) {
+                AlbumKind.Album -> R.string.albums
+                AlbumKind.Ep -> R.string.eps
+                AlbumKind.Single -> R.string.singles
+            }
+        fullWidth { SectionTitle(stringResource(title)) }
+        items(group, key = { it.folder }) { album ->
+            AlbumTile(album, details(album)) { open(Screen.Album(album.folder)) }
+        }
     }
 }
 

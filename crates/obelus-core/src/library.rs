@@ -34,7 +34,7 @@ pub use text::read as read_text;
 
 /// Part of every fingerprint. Raise it when songs should be read again, because this code now
 /// understands them differently.
-const SCANNER_VERSION: u32 = 6;
+const SCANNER_VERSION: u32 = 7;
 
 /// The files of one album, which have not been opened yet.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -84,6 +84,9 @@ pub struct Track {
     /// Empty if it is unknown.
     pub date: String,
     pub original_date: Option<String>,
+    /// What MusicBrainz calls the release, in lowercase: "album", "single" or "ep", and more such as
+    /// "live". Empty if it is unknown.
+    pub release_types: Vec<String>,
     /// Zero if it is unknown.
     pub track: u32,
     pub disc: u32,

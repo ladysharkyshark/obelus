@@ -52,6 +52,7 @@ import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import io.github.ladysharkyshark.obelus.R
 import io.github.ladysharkyshark.obelus.library.Album
+import io.github.ladysharkyshark.obelus.library.AlbumKind
 import io.github.ladysharkyshark.obelus.library.ArtistName
 import io.github.ladysharkyshark.obelus.library.Song
 import io.github.ladysharkyshark.obelus.obelus
@@ -425,5 +426,22 @@ fun longTime(milliseconds: Long): String {
 
 @Composable
 fun albumCount(count: Int): String = pluralStringResource(R.plurals.albums, count, count)
+
+/** "3 albums · 1 EP · 2 singles" */
+@Composable
+fun albumCount(albums: List<Album>): String {
+    val counts = albums.groupingBy { it.kind }.eachCount().toSortedMap()
+    return counts
+        .map { (kind, count) ->
+            val text =
+                when (kind) {
+                    AlbumKind.Album -> R.plurals.albums
+                    AlbumKind.Ep -> R.plurals.eps
+                    AlbumKind.Single -> R.plurals.singles
+                }
+            pluralStringResource(text, count, count)
+        }
+        .joinToString(" \u00b7 ")
+}
 
 @Composable fun songCount(count: Int): String = pluralStringResource(R.plurals.songs, count, count)
