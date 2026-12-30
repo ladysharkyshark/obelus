@@ -86,8 +86,9 @@ what failed.
    owner may be working at the same time.
 3. Open a pull request into `master`, with `Closes #number` in its text. GitHub runs all tests for it, in 12
    to 25 minutes.
-4. The owner allows merging it without asking once all tests have passed, here or on GitHub, as long as
-   mistakes can be undone. Use a merge commit. If in doubt, ask. An installed database version can't be undone.
+4. Merge only after all tests have passed, here or on GitHub, and only if the owner said that you may, once for
+   this pull request or in general. Use a merge commit, which can be undone. An installed database version
+   can't be, so take the most care there.
 5. Never push to `master` directly, rewrite its history, or push to a branch of somebody else.
 6. Take the label off, and update "Start here" if it isn't right any more.
 
