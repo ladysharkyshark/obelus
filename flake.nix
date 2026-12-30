@@ -69,6 +69,7 @@
         pkgs.mkShell ({
           packages = [
             pkgs.claude-code
+            pkgs.codex
             rust
             pkgs.cargo-ndk
             pkgs.cargo-about # For licenses.sh, together with jq.
@@ -79,7 +80,7 @@
             pkgs.gradle_9
             pkgs.kotlin-language-server
             pkgs.just # Runs the recipes in the justfile.
-            pkgs.gh # For the recipe that starts a release.
+            pkgs.gh # For issues, pull requests, and the recipe that starts a release.
           ];
 
           ANDROID_HOME = sdk;

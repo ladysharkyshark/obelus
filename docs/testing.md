@@ -91,6 +91,36 @@ doesn't have to be built again.
 The data comes from `update-test/seed.sql`. After a release with a new table, the check asks for
 something to put into it.
 
+## Traps
+
+- **A run of no tests also says "All tests passed".** `just test-app 'QueueTest#name'` finds nothing if the class
+  runs with parameters, because its names end in `[Below]` or `[Right]`. Use
+  `./test.sh -Pandroid.testInstrumentationRunnerArguments.tests_regex='.*QueueTest.*name.*'`.
+- **The listening history stays between tests.** The songs last 4 seconds, so on a slow machine even a short
+  moment counts as a play. Tests that depend on plays empty it first, like `FavoritesTest`.
+- **Settings are saved in the background.** After a tap, check them with `eventuallyEquals`.
+- **Back arrives later than `pressBack()` returns.** Wait for the page it leads to before the next tap.
+- **`swipeLeft()` across the whole screen turns two pages.** Pass `startX` and `endX`.
+- **While a song is dragged,** the list can't scroll, so `hasScrollToIndexAction` finds nothing.
+- **A list pulled past its end** takes the next touch until its stretch is over, which `waitForIdle` ignores.
+- **Covers show the title as text** only if the album has no picture. `album()` finds both.
+- **The emulator has no lock screen.** `SleepTimerTest` shows how to switch one on, and off again.
+- **Never wrap `test.sh` in `flock` with `build.lock`.** It takes that lock itself, and would wait forever.
+- **"sending message to a Handler on a dead thread"** from MediaCodec has been in the log of tests since the
+  first ones. Nobody has looked for the cause.
+
+## Without KVM
+
+The emulator is unusably slow then, as in most cloud containers. This still finds most mistakes, in about
+10 minutes the first time, and GitHub runs the rest on the pull request:
+
+```sh
+just lint
+just test-rust
+just test-kotlin
+gradle --quiet :app:compileDebugAndroidTestKotlin
+```
+
 ## What they can't tell
 
 How smooth it feels, how it sounds, Bluetooth, battery use, and what Samsung does differently. That

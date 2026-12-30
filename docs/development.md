@@ -133,6 +133,8 @@ with a license that isn't in `app/build.gradle.kts` yet. After changing the Rust
 
 ## More
 
+- [decisions.md](decisions.md): what was decided, dropped, and is still open
+- [traps.md](traps.md): what already went wrong once, in Android, the libraries and elsewhere
 - [settings.md](settings.md): every setting, and how to add one
 - [genres.md](genres.md): genre families, and the lookup on MusicBrainz
 - [popular-songs.md](popular-songs.md): popular songs of artists, and the lookup on ListenBrainz
