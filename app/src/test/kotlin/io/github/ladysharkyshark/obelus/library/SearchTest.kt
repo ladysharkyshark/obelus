@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SearchTest {
-    private fun album(artist: String, title: String, sort: String = artist) =
+    private fun album(artist: String, title: String, sort: String = artist, date: String = "2001") =
         Album(
             folder = "$artist/$title",
             fingerprint = 0,
@@ -12,7 +12,7 @@ class SearchTest {
             artist = artist,
             artistKey = artist,
             artistSort = sort,
-            date = "2001",
+            date = date,
             artwork = null,
             songCount = 1,
             durationMs = 0,
@@ -65,6 +65,26 @@ class SearchTest {
     @Test fun findsGuests() = assertEquals(listOf("2"), songs("bjorn"))
 
     @Test fun putsTheBestMatchFirst() = assertEquals(listOf("2", "1"), songs("sea"))
+
+    @Test
+    fun findsAlbumsByTheirYear() {
+        val albums =
+            listOf(
+                album("Prints", "Another", date = "1989-02-11"),
+                album("Guests", "Later", date = "1990"),
+                album("Swift", "Year 1989", date = "2014"),
+                album("Guests", "Undated", date = ""),
+            )
+        val songs = listOf(SearchableSong("1", "First", "Another", "Prints"))
+        val index = SearchIndex(emptyList(), albums, songs, naturalOrder())
+        fun titles(query: String) = index.search(query).albums.map { it.title }
+
+        // The one with the year in its name comes first.
+        assertEquals(listOf("Year 1989", "Another"), titles("1989"))
+        assertEquals(listOf("Another"), titles("1989 prints"))
+        assertEquals(listOf("Year 1989"), titles("198"))
+        assertEquals(emptyList<String>(), index.search("1989").songs)
+    }
 
     @Test
     fun findsNothingForNothing() {

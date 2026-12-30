@@ -75,7 +75,7 @@ fun LibraryScreen(open: (Screen) -> Unit) {
 
     Column {
         PageHeader(stringResource(R.string.library)) {
-            IconButton(onClick = { open(Screen.Search) }) {
+            IconButton(onClick = { open(Screen.Search()) }) {
                 Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search))
             }
             IconButton(onClick = { open(Screen.Settings) }) {

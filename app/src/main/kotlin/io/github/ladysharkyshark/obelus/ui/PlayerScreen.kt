@@ -547,25 +547,35 @@ private fun TitleRow(
         cover()
         Column(Modifier.weight(1f)) {
             if (album.isNotEmpty()) {
-                Row(
-                    Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = song != null) {
-                        song?.let { open(Screen.Album(it.albumFolder)) }
-                    }
-                ) {
+                Row {
                     Text(
                         album,
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
-                        modifier = Modifier.weight(1f, fill = false).basicMarquee(),
+                        modifier =
+                            Modifier.weight(1f, fill = false)
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable(enabled = song != null) {
+                                    song?.let { open(Screen.Album(it.albumFolder)) }
+                                }
+                                .basicMarquee(),
                     )
                     // Apart from the album, so that it stays in view while a long name scrolls.
                     if (year.isNotEmpty()) {
+                        val search = remember(year) { Screen.Search(year, System.nanoTime()) }
                         Text(
                             " \u00b7 $year",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
+                            modifier =
+                                Modifier.clip(MaterialTheme.shapes.small)
+                                    .clickable(
+                                        onClickLabel = stringResource(R.string.albums_from, year)
+                                    ) {
+                                        open(search)
+                                    },
                         )
                     }
                 }
