@@ -1,12 +1,17 @@
 package io.github.ladysharkyshark.obelus.ui
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ladysharkyshark.obelus.R
@@ -60,16 +65,43 @@ class NavigationTest : AppTest() {
     }
 
     @Test
-    fun albumAndYearInThePlayerLeadToTheAlbum() {
+    fun albumInThePlayerLeadsToTheAlbum() {
         queue(shortAlbum.title)
         openPlayer()
-        val album = hasText(shortAlbum.title) and hasText("2001", substring = true)
-        eventually("the album and its year are shown") { isOnScreen(album) }
+        val album = hasText(shortAlbum.title) and hasClickAction()
+        eventually("the album is shown") { isOnScreen(album) }
         compose.onNode(album).performClick()
         eventually("the player is closed") {
             !isOnScreen(hasContentDescription(string(R.string.position)))
         }
         waitForText("Bravo")
+    }
+
+    @Test
+    fun yearInThePlayerFindsItsAlbums() {
+        queue(shortAlbum.title)
+        openPlayer()
+        tapYear()
+        waitForText("Album 10")
+        // Otherwise the keyboard would cover them.
+        val field = compose.onNode(hasSetTextAction())
+        field.assertIsNotFocused()
+        field.performTextReplacement("ong 12")
+        waitForText("Song 12")
+        field.performImeAction()
+
+        openPlayer()
+        // Not what was typed after the first time.
+        tapYear()
+        waitForText("Album 10")
+        pressBack()
+        waitForPlayerPage()
+    }
+
+    private fun tapYear() {
+        val year = hasText("2001", substring = true) and hasClickAction()
+        eventually("the year is shown") { isOnScreen(year) }
+        compose.onNode(year).performClick()
     }
 
     @Test

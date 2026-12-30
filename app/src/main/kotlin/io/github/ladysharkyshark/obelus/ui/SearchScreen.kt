@@ -70,9 +70,14 @@ import kotlinx.coroutines.withContext
 private class Found(val artists: List<Artist>, val albums: List<Album>, val songs: List<Song>)
 
 @Composable
-fun SearchScreen(player: Player?, open: (Screen) -> Unit, back: () -> Unit) {
+fun SearchScreen(
+    initialQuery: String,
+    player: Player?,
+    open: (Screen) -> Unit,
+    back: () -> Unit,
+) {
     val app = LocalContext.current.obelus
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf(initialQuery) }
     val index by
         produceState<SearchIndex?>(null) {
             combine(
@@ -118,8 +123,8 @@ fun SearchField(
 ) {
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    // Not when coming back from a result, where the keyboard would hide the others.
-    var isNew by rememberSaveable { mutableStateOf(true) }
+    // Not when there are results already, or when coming back from one. The keyboard would hide them.
+    var isNew by rememberSaveable { mutableStateOf(query.isEmpty()) }
     LaunchedEffect(Unit) {
         if (isNew) focus.requestFocus()
         isNew = false

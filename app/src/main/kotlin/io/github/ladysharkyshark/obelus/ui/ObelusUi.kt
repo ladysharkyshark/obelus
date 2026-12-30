@@ -92,7 +92,11 @@ sealed interface Screen : NavKey {
 
     @Serializable data object UnsortedGenres : Screen
 
-    @Serializable data object Search : Screen
+    /**
+     * Pages that are equal share what was typed. A new [id] keeps a search that starts with a
+     * [query] apart from an earlier one, where something else may have been typed since.
+     */
+    @Serializable data class Search(val query: String = "", val id: Long = 0) : Screen
 
     @Serializable data object Player : Screen
 
@@ -160,7 +164,7 @@ private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
     LaunchedEffect(shortcut, player) {
         if (shortcut == null) return@LaunchedEffect
         if (shortcut == Shortcut.Search) {
-            open(Screen.Search)
+            open(Screen.Search())
         } else {
             val connected = player ?: return@LaunchedEffect
             when (shortcut) {
@@ -197,7 +201,7 @@ private fun Screens(shortcut: Shortcut?, onShortcutDone: () -> Unit) {
                     entry<Screen.Genre> { GenreScreen(it.key, player, open, back) }
                     entry<Screen.GenreFamily> { GenreFamilyScreen(it.key, player, open, back) }
                     entry<Screen.UnsortedGenres> { UnsortedGenresScreen(open, back) }
-                    entry<Screen.Search> { SearchScreen(player, open, back) }
+                    entry<Screen.Search> { SearchScreen(it.query, player, open, back) }
                     entry<Screen.Settings> { SettingsScreen(open, back) }
                     entry<Screen.SettingsSearch> { SettingsSearchScreen(open, back) }
                     entry<Screen.ScanReport> { ScanReportScreen(back) }

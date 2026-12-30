@@ -30,7 +30,7 @@ class SearchIndex(
     /** The order of equally good matches. */
     names: Comparator<String>,
 ) {
-    private class Entry<T>(val item: T, name: String, more: String) {
+    private class Entry<T>(val item: T, name: String, more: String, val year: String = "") {
         val name = searchable(name)
         val all = "${this.name} ${searchable(more)}"
     }
@@ -45,11 +45,16 @@ class SearchIndex(
             Entry(artist, (listOf(artist.name, artist.sortName) + spellings).distinct().joinToString(" "), "")
         }
     private val albums =
-        albums.sortedWith(compareBy(names) { it.title }).map { Entry(it, it.title, "${it.artist} ${it.artistSort}") }
+        albums.sortedWith(compareBy(names) { it.title }).map {
+            Entry(it, it.title, "${it.artist} ${it.artistSort}", it.year)
+        }
     private val songs =
         songs.sortedWith(compareBy(names) { it.title }).map { Entry(it.path, it.title, "${it.album} ${it.people}") }
 
-    /** Finds what contains every word of [query], in any order and also inside of words. */
+    /**
+     * Finds what contains every word of [query], in any order and also inside of words. Albums are
+     * also found by their year, but only by all of it, or a single digit would find most of them.
+     */
     fun search(query: String): SearchResults {
         val text = searchable(query)
         return SearchResults(
@@ -64,7 +69,7 @@ class SearchIndex(
         val words = query.split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return emptyList()
         return entries
-            .filter { entry -> words.all { it in entry.all } }
+            .filter { entry -> words.all { it in entry.all || it == entry.year } }
             .sortedBy {
                 when {
                     it.name.startsWith(query) -> 0

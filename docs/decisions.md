@@ -37,6 +37,7 @@ mixer, vibration to the music.
 - Opus gain tags aren't trusted, and what is missing is measured. Songs that can't be leveled yet play at -8 dB.
 - By default other apps interrupt the music, like everywhere on Android. "Play alongside" is a switch.
 - A tap in search plays only that song, by default.
+- Searching for a year finds the albums from it, but not their songs.
 - Clearing the queue only asks first while music plays.
 - A play counts after 30 seconds or half of the song, by default.
 - Automatic playlists are only favorites and forgotten favorites.
@@ -48,7 +49,8 @@ mixer, vibration to the music.
 - **Controls are at the bottom, within the thumb's reach,** never in the top corners, and the player gets no
   button that it could do without. That is why holding the visualizer button opens the list of visualizers.
 - The queue is a page of its own, below the player. Swiping down closes the player, but never from the queue.
-- Album and year are above the title in the player, and tapping the album opens it.
+- Album and year are above the title in the player. Tapping the album opens it, and tapping the year searches
+  for it.
 - The five visualizers were picked from twelve, and living cover has to stay calm.
 - The icon is black and white: bars rising out of a liquid. Nothing in it may look like a cross or dagger.
 - Larger changes to how a screen looks get a sketch first, with only what Compose can do.
@@ -72,6 +74,8 @@ without reopening anything:
 - **Scanner:** damaged text is only repaired if there is one possible reading, and otherwise reported. Genres
   are split at commas and semicolons only. If the embedded cover and the file are equally large, the embedded
   one wins. Covers in the folders of discs are ignored. Releases without a type are albums.
+- **Search:** a year only counts as a whole. "198" doesn't find the eighties, because a single digit would find
+  most albums.
 - **Genres:** metal and punk are families of their own, not a part of rock. MusicBrainz is only asked about songs
   without any genre.
 - **ReplayGain:** a boost of 15 dB at most. An album uses only tags or only measurements, never both.
