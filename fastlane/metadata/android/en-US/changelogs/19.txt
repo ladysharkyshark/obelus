@@ -1,0 +1,2 @@
+- Search finds albums by their year, also together with other words, such as "1987 prince"
+- Tap the year in the player to see the albums from it. Tapping the album still opens the album
